@@ -1,0 +1,231 @@
+/**
+ * Паритет со старым сайтом: одни и те же случайные сборки считаются старым
+ * js/formulas.js и новым src/formulas.ts — результаты должны совпасть полностью
+ * (числа до бита, строки разбивки, порядок записей).
+ */
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import * as calc from "../src/index";
+import type { CalcState, SkillRelicRef } from "../src/index";
+import { legacyAvailable, legacyRoot, loadLegacy } from "./legacy";
+
+const SCENARIOS_PER_CLASS = 150;
+const OPS_SEQUENCES = 300;
+
+type Rng = ReturnType<typeof rng>;
+
+// Детерминированный ГПСЧ, чтобы падения воспроизводились
+function rng(seed: number) {
+  let a = seed >>> 0;
+  const next = () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  function pick<T>(arr: readonly T[]): T {
+    return arr[Math.floor(next() * arr.length)]!;
+  }
+  return {
+    next,
+    pick,
+    int: (min: number, max: number) => min + Math.floor(next() * (max - min + 1)),
+    num: (min: number, max: number) => Math.round((min + next() * (max - min)) * 100) / 100,
+    bool: (p = 0.5) => next() < p,
+  };
+}
+
+/** JSON-копия: убирает различия прототипов между контекстами vm */
+function plain<T>(x: T): T {
+  return JSON.parse(JSON.stringify(x));
+}
+
+function randomState(classId: string, r: Rng): CalcState {
+  const s = calc.buildDefaultState();
+  s.classId = classId;
+  for (const id of Object.keys(s.stats)) {
+    s.stats[id] = id === "level" ? r.int(1, 34) : r.bool(0.3) ? 0 : r.num(-5, 120);
+  }
+  for (const id of Object.keys(s.damageGrid)) {
+    s.damageGrid[id] = {
+      value: r.bool(0.3) ? 0 : r.num(0, 600),
+      percentValue: r.bool(0.5) ? 0 : r.num(0, 25),
+      mode: r.pick(["fixed", "percent"] as const),
+      type: r.pick(["physical", "magic"] as const),
+    };
+  }
+  s.equipmentMode = r.pick(["basic", "advanced"] as const);
+  s.equipmentAggregate = {
+    physical: { fixed: r.num(0, 3000), percent: r.num(0, 40) },
+    magic: { fixed: r.num(0, 3000), percent: r.num(0, 40) },
+  };
+
+  const talents = calc.WS_TALENTS[classId] ?? [];
+  for (const t of talents) {
+    if (r.bool(0.45)) s.talents[t.id] = r.int(1, Math.max(1, t.maxLevel));
+    if (r.bool(0.5)) s.talentInputs[t.id] = r.num(0, 100);
+  }
+
+  s.buffInputs = {
+    potion: { optionId: r.pick(calc.WS_POTION_OPTIONS.map((o) => o.id)) },
+    scroll: {
+      mode: r.pick(["fixed", "percent"] as const),
+      value: r.bool(0.4) ? 0 : r.num(0, 200),
+      type: r.pick(["physical", "magic"] as const),
+    },
+    guild: { percent: r.pick([0, 3, 6, 10]) },
+    castle: { stacks: r.int(0, 5) },
+    battle: { active: r.bool() },
+    groupBuffs: Object.fromEntries(calc.WS_GROUP_BUFFS.map((b) => [b.id, r.bool(0.4)])),
+  };
+  s.targetId = r.pick(calc.WS_TARGETS.map((t) => t.id));
+
+  const cls = calc.WS_CLASSES.find((c) => c.id === classId)!;
+  for (const sk of cls.skills) {
+    if (sk.debuffDamageTakenByLevel && r.bool(0.6)) {
+      s.targetDebuffs[sk.id] = { active: r.bool(0.7), level: r.int(1, sk.maxLevel) };
+    }
+    const relics: SkillRelicRef[] = [];
+    for (const relic of calc.WS_RELICS) {
+      if (r.bool(0.25)) {
+        const ref: SkillRelicRef = { id: relic.id, stacks: relic.stackable ? r.int(1, relic.maxStacks ?? 1) : 1 };
+        if (relic.variableByGroupSize) ref.groupSize = r.int(1, 4);
+        relics.push(ref);
+      }
+    }
+    if (r.bool(0.85)) s.skillsConfig[sk.id] = { level: r.int(1, sk.maxLevel), relics };
+  }
+  return s;
+}
+
+describe("паритет со старым сайтом", { skip: legacyAvailable ? false : `старый сайт не найден: ${legacyRoot}` }, () => {
+  const old = legacyAvailable ? loadLegacy() : null;
+  const F = old?.WsFormulas;
+
+  it("данные совпадают", () => {
+    assert.deepEqual(plain(calc.WS_CLASSES), plain(old.WS_CLASSES));
+    assert.deepEqual(plain(calc.WS_TALENTS), plain(old.WS_TALENTS));
+    assert.deepEqual(plain(calc.WS_TARGETS), plain(old.WS_TARGETS));
+    assert.deepEqual(plain(calc.WS_RELICS), plain(old.WS_RELICS));
+    assert.deepEqual(plain(calc.WS_DAMAGE_GRID), plain(old.WS_DAMAGE_GRID));
+    assert.deepEqual(plain(calc.WS_POTION_OPTIONS), plain(old.WS_POTION_OPTIONS));
+    assert.deepEqual(plain(calc.WS_GROUP_BUFFS), plain(old.WS_GROUP_BUFFS));
+    assert.deepEqual(plain(calc.WS_STATS), plain(old.WS_STATS));
+  });
+
+  it("состояние по умолчанию и mergeWithDefaults совпадают", () => {
+    old.WsState.restore({});
+    assert.deepEqual(plain(calc.buildDefaultState()), plain(old.WsState.snapshot()));
+    const partial = { classId: "mage", stats: { level: 20 }, buffInputs: { guild: { percent: 6 } }, talents: { x: 1 } };
+    assert.deepEqual(plain(calc.mergeWithDefaults(partial)), plain(old.WsState.mergeWithDefaults(partial)));
+  });
+
+  for (const cls of calc.WS_CLASSES) {
+    it(`формулы: ${cls.id} (${SCENARIOS_PER_CLASS} случайных сборок)`, () => {
+      const r = rng(cls.id.split("").reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7));
+      const oldCls = old.WS_CLASSES.find((c: { id: string }) => c.id === cls.id);
+      for (let i = 0; i < SCENARIOS_PER_CLASS; i++) {
+        const state = randomState(cls.id, r);
+        const oldState = plain(state);
+        const ctx = `класс ${cls.id}, сценарий ${i}`;
+
+        const eff = calc.getEffectiveStats(state);
+        assert.deepEqual(plain(eff), plain(F.getEffectiveStats(oldState)), `effectiveStats, ${ctx}`);
+        for (const type of ["physical", "magic"] as const) {
+          assert.deepEqual(
+            plain(calc.getPowerBreakdown(state, type)),
+            plain(F.getPowerBreakdown(oldState, type)),
+            `powerBreakdown ${type}, ${ctx}`,
+          );
+        }
+        assert.equal(calc.getCritDamageMultiplier(state), F.getCritDamageMultiplier(oldState), `crit, ${ctx}`);
+        assert.equal(calc.getDepthsWrathMultiplier(state), F.getDepthsWrathMultiplier(oldState), `depths, ${ctx}`);
+
+        const target = calc.getTarget(state.targetId);
+        const oldTarget = F.getTarget(state.targetId);
+        for (const skill of cls.skills) {
+          const oldSkill = oldCls.skills.find((s: { id: string }) => s.id === skill.id);
+          for (const phantom of [false, true]) {
+            assert.deepEqual(
+              plain(calc.getSkillDamageBreakdown(skill, eff, target, state.skillsConfig[skill.id], state, phantom)),
+              plain(F.getSkillDamageBreakdown(oldSkill, plain(eff), oldTarget, oldState.skillsConfig[skill.id], oldState, phantom)),
+              `навык ${skill.id}, фантом=${phantom}, ${ctx}`,
+            );
+          }
+          assert.equal(
+            calc.getCritDamageMultiplier(state, skill.id),
+            F.getCritDamageMultiplier(oldState, skill.id),
+            `crit ${skill.id}, ${ctx}`,
+          );
+        }
+      }
+    });
+  }
+
+  it(`мутаторы состояния (${OPS_SEQUENCES} случайных цепочек)`, () => {
+    const r = rng(42);
+    const S = old.WsState;
+    for (let n = 0; n < OPS_SEQUENCES; n++) {
+      const cls = r.pick(calc.WS_CLASSES);
+      const state = randomState(cls.id, r);
+      S.restore(plain(state));
+      const talents = calc.WS_TALENTS[cls.id] ?? [];
+      const affIds: (string | null)[] = [...calc.TALENT_BRANCH_IDS, ...calc.TALENT_GUILD_IDS, null];
+
+      for (let k = 0; k < 25; k++) {
+        const skill = cls.skills.length ? r.pick(cls.skills) : null;
+        const op = r.int(0, 9);
+        if (op === 0 && talents.length) {
+          const t = r.pick(talents);
+          const lvl = r.int(0, t.maxLevel);
+          calc.setTalentLevel(state, t.id, lvl);
+          S.setTalentLevel(t.id, lvl);
+        } else if (op === 1 && skill) {
+          const relic = r.pick(calc.WS_RELICS);
+          calc.addSkillRelic(state, skill.id, relic.id);
+          S.addSkillRelic(skill.id, relic.id);
+        } else if (op === 2 && skill) {
+          const relic = r.pick(calc.WS_RELICS);
+          calc.removeSkillRelic(state, skill.id, relic.id);
+          S.removeSkillRelic(skill.id, relic.id);
+        } else if (op === 3 && skill) {
+          const lvl = r.int(1, skill.maxLevel);
+          calc.setSkillLevel(state, skill.id, lvl);
+          S.setSkillLevel(skill.id, lvl);
+        } else if (op === 4) {
+          const slot = r.pick(["branch", "guild"] as const);
+          const v = r.pick(affIds);
+          calc.setTalentAffiliation(state, cls.id, slot, v);
+          S.setTalentAffiliation(cls.id, slot, v);
+        } else if (op === 5 && skill) {
+          const patch = { active: r.bool(), level: r.int(1, 4) };
+          calc.setTargetDebuff(state, skill.id, patch);
+          S.setTargetDebuff(skill.id, patch);
+        } else if (op === 6) {
+          const cell = r.pick(calc.WS_DAMAGE_GRID);
+          const patch = { value: r.num(0, 500), mode: r.pick(["fixed", "percent"] as const) };
+          calc.setDamageGridCell(state, cell.id, patch);
+          S.setDamageGridCell(cell.id, patch);
+        } else if (op === 7) {
+          const patch = { percent: r.pick([0, 3, 6, 10]) };
+          calc.setBuffInput(state, "guild", patch);
+          S.setBuffInput("guild", patch);
+        } else if (op === 8 && skill) {
+          const relic = calc.WS_RELICS.find((x) => x.variableByGroupSize) ?? r.pick(calc.WS_RELICS);
+          calc.addSkillRelic(state, skill.id, relic.id);
+          S.addSkillRelic(skill.id, relic.id);
+          const g = r.int(1, 4);
+          calc.setSkillRelicGroupSize(state, skill.id, relic.id, g);
+          S.setSkillRelicGroupSize(skill.id, relic.id, g);
+        } else if (op === 9) {
+          const type = r.pick(["physical", "magic"] as const);
+          const patch = { fixed: r.num(0, 1000) };
+          calc.setEquipmentAggregate(state, type, patch);
+          S.setEquipmentAggregate(type, patch);
+        }
+        assert.deepEqual(plain(state), plain(S.snapshot()), `цепочка ${n}, шаг ${k}, операция ${op}`);
+      }
+    }
+  });
+});

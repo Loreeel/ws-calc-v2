@@ -1,0 +1,195 @@
+/**
+ * Типы данных калькулятора. Перенесены со старого сайта (ws-calc/data/*.js)
+ * по фактическим полям данных; смысл полей описан в комментариях к данным.
+ */
+
+export type DamageType = "physical" | "magic";
+/** Значения по уровням: { 1: x, 2: y, ... } */
+export type ByLevel = Record<number, number>;
+
+export interface DamageFormula {
+  baseByLevel: ByLevel;
+  /** Нет у гибридных формул (hybridPercentByLevel) */
+  percentByLevel?: ByLevel;
+  /** Переопределяет тип силы для этой формулы (напр. Цепная молния) */
+  type?: DamageType;
+  label?: string;
+  /** Два независимых коэффициента от физ. и маг. силы */
+  hybridPercentByLevel?: {
+    physical: ByLevel;
+    magic: ByLevel;
+    combine?: "sum" | "max";
+  };
+  /** Второй источник урона навыка */
+  secondary?: DamageFormula;
+}
+
+export interface Skill {
+  id: string;
+  name: string;
+  type: DamageType;
+  maxLevel: number;
+  damageDelivery?: "instant" | "periodic";
+  damageFormula?: DamageFormula;
+  powerSource?: "max" | "hybrid_sum" | "hybrid_avg";
+  note?: string;
+  debuffDamageTakenByLevel?: ByLevel;
+  noRelics?: boolean;
+  mirrorsSkills?: string[];
+  /** Информационное поле, в расчёте не участвует */
+  debuff?: Record<string, unknown>;
+  healBasedDamage?: { percentOfHeal: number; capPercentMaxHp: number };
+}
+
+export type TalentEffectType =
+  | "skillPowerScalingBonus"
+  | "bothPowerPercent"
+  | "targetTypeDamagePercent"
+  | "targetTypeCritDamagePercent"
+  | "allSkillsCritDamagePercent"
+  | "allSkillsDamagePercent"
+  | "skillDamagePercent"
+  | "statPercent"
+  | "playerCountBothPowerPercent"
+  | "damageDeliveryTypePercent"
+  | "finalSkillDamagePercent"
+  | "skillCritDamagePercent"
+  | "targetHpBelowDamagePercent"
+  | "debuffEffectPercent"
+  | "missingHpStackStatPercent"
+  | "missingHpStackBonusPercent";
+
+export interface TalentEffect {
+  type: TalentEffectType;
+  stat?: string;
+  skills?: string[];
+  part?: "primary" | "secondary";
+  baseValue?: number;
+  valuePerLevel?: number;
+  targetTypes?: string[];
+  perPlayer?: number;
+  cap?: number;
+  deliveryType?: "instant" | "periodic";
+  direction?: "above" | "below";
+  threshold?: number;
+  percentPerStack?: number;
+  stackHpStep?: number;
+  stackHpStepByLevel?: ByLevel;
+  bonusPerStack?: number;
+}
+
+export interface Talent {
+  id: string;
+  name: string;
+  category?: string;
+  maxLevel: number;
+  description?: string;
+  /** null — талант без эффекта в расчёте */
+  effect?: TalentEffect | null;
+  note?: string;
+  branch?: string | string[];
+  exclusiveGroup?: string;
+  defaultLevel?: number;
+  subTalentOf?: string;
+  forcesMissingHpFor?: string;
+  forcedMissingHpValue?: number;
+  skillHint?: string;
+}
+
+/** Справочная запись о дебаффе на цели (в расчёте пока не участвует) */
+export interface TargetDebuffInfo {
+  id: string;
+  name: string;
+  note?: string;
+}
+
+export interface ClassDef {
+  id: string;
+  name: string;
+  union: string;
+  faction: string;
+  role: string;
+  damageTypes: DamageType[];
+  skills: Skill[];
+}
+
+export interface Union {
+  id: string;
+  name: string;
+}
+
+export interface Faction {
+  id: string;
+  name: string;
+  union: string;
+}
+
+export interface StatDef {
+  id: string;
+  name: string;
+  group: string;
+  basic: boolean;
+  default: number;
+  min?: number;
+  max?: number;
+  cap?: number;
+  note?: string;
+}
+
+export interface StatsDef {
+  meta: StatDef[];
+  state: StatDef[];
+  attack: StatDef[];
+  defense: StatDef[];
+}
+
+export interface Target {
+  id: string;
+  name: string;
+  defMod: number;
+  resMod: number;
+}
+
+export interface Relic {
+  id: string;
+  name: string;
+  icon?: string;
+  damageBonusPercent?: number;
+  stackable?: boolean;
+  maxStacks?: number;
+  allowedSkills?: string[];
+  variableByGroupSize?: Record<number, number>;
+}
+
+export interface BuffItem {
+  id: string;
+  name: string;
+  inputKind: string;
+}
+
+export interface PotionOption {
+  id: string;
+  name: string;
+  /** Нет у варианта «без зелья» */
+  kind?: string;
+  damageType?: DamageType;
+  percent?: number;
+}
+
+export interface GroupBuff {
+  id: string;
+  name: string;
+  kind: string;
+  percent?: number;
+  note?: string;
+}
+
+export interface DamageGridCell {
+  id: string;
+  row: number;
+  col: number;
+  mode: "fixed" | "choice" | "dual";
+  name: string | null;
+  locked?: boolean;
+  magicOnly?: boolean;
+}

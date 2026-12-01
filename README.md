@@ -8,17 +8,25 @@
 |---|---|---|
 | Фронт | `apps/web` | React + Vite (SPA) |
 | Бек | `apps/api` | Fastify + TypeScript, приём экипировки, Telegram webhook |
+| Калькулятор | `packages/calc` | данные классов/талантов/навыков, формулы урона и состояние сборки — перенесены со старого сайта, совпадение проверяется тестом |
 | Общие данные | `packages/game-data` | типы предметов, контракт приёма экипировки (zod) — используются и фронтом, и беком |
 
 ## Запуск
 
+Нужны Node 22+ и GNU Make (Windows: `winget install ezwinports.make`).
+
 ```bash
-npm install
-cp .env.example .env      # задать ключи
-npm run dev               # api на :3000, сайт на :5173 (/api проксируется)
-npm run typecheck
-npm run build
+make install   # зависимости
+make dev       # API на :3000 и сайт на :5173 (/api проксируется); .env создаётся из .env.example
+make check     # типы, тесты, сборка
+make help      # все команды
 ```
+
+Без make те же действия доступны через `npm run dev`, `npm run typecheck`, `npm run build`.
+
+## Тест совпадения со старым сайтом
+
+`packages/calc/test/parity.test.ts` загружает старые `js/formulas.js` и `js/state.js` из папки `ws-calc` рядом с монорепо (или из `LEGACY_WS_CALC`) и прогоняет тысячи случайных сборок по всем классам через старую и новую реализацию — результаты должны совпасть полностью. Если старого сайта рядом нет, тест пропускается.
 
 ## API
 
@@ -54,5 +62,6 @@ https://api.telegram.org/bot<BOT_TOKEN>/setWebhook?url=https://<домен-api>/
 ## Что дальше
 
 - Postgres (Drizzle) вместо хранилища в памяти в `apps/api/src/routes/ingest.ts`
+- Перенос интерфейса старого сайта на React (вкладки класса, статов, талантов, баффов, цели, итогов, сохранений, сравнения)
 - Разбор `warspear.pak` в `packages/game-data`: статы, экипировка по типам, предметы; дев-каталог предметов
 - Вход на сайт через Telegram Login и выпуск ключей источников в профиле пользователя

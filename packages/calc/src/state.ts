@@ -1,0 +1,284 @@
+/*
+ * Состояние калькулятора. Перенесено из ws-calc/js/state.js.
+ *
+ * Мутаторы (set*, add*, remove*) меняют переданный объект на месте — их удобно
+ * вызывать внутри immer/zustand (`set(produce(draft => setStat(draft, ...)))`).
+ * Глобального состояния и подписок здесь нет — это забота UI.
+ */
+import { WS_DAMAGE_GRID } from "./data/damage-grid";
+import { WS_RELICS } from "./data/relics";
+import { WS_STATS } from "./data/stats";
+import { WS_TALENTS } from "./data/talents";
+import type { DamageType } from "./types";
+
+export interface DamageGridCellState {
+  /** Фиксированный ДД (или % ДД, если mode === "percent" у "choice"-ячейки) */
+  value: number;
+  /** % ДД — используется только у "dual"-ячеек, где оба поля активны одновременно */
+  percentValue: number;
+  /** Для "fixed"-ячеек неизменяем, для "choice" переключает активное поле */
+  mode: "fixed" | "percent";
+  type: DamageType;
+}
+
+export interface SkillRelicRef {
+  id: string;
+  stacks: number;
+  /** Для реликвий с бонусом «по числу членов группы» (1–4) */
+  groupSize?: number;
+}
+
+export interface SkillConfig {
+  level: number;
+  relics: SkillRelicRef[];
+}
+
+export interface TargetDebuffState {
+  active: boolean;
+  level: number;
+}
+
+export interface BuffInputs {
+  /** Один эффект одновременно, id из WS_POTION_OPTIONS */
+  potion: { optionId: string };
+  /** Привязан к одному типу урона */
+  scroll: { mode: "fixed" | "percent"; value: number; type: DamageType };
+  /** 0 | 3 | 6 | 10 — на физ. и маг. ДД одновременно */
+  guild: { percent: number };
+  /** 0–5 стаков по 1.5% — на физ. и маг. ДД одновременно */
+  castle: { stacks: number };
+  /** +10% — на физ. и маг. ДД одновременно */
+  battle: { active: boolean };
+  /** Независимые вкл/выкл бафы от группы (WS_GROUP_BUFFS) */
+  groupBuffs: Record<string, boolean>;
+}
+
+export interface TargetStats {
+  physDef: number;
+  magicDef: number;
+  /** Устойчивость, % */
+  resilience: number;
+  /** Прямой срез урона (резист) */
+  flatReduction: number;
+}
+
+export interface CalcState {
+  /** "dev" открывает незавершённый функционал (напр. защиту) */
+  envMode: "prod" | "dev";
+  classId: string | null;
+  stats: Record<string, number>;
+  /** Сетка ДД экипировки, см. WS_DAMAGE_GRID */
+  damageGrid: Record<string, DamageGridCellState>;
+  /** Режим ввода ДД экипировки */
+  equipmentMode: "basic" | "advanced";
+  /** Используется только в "basic"-режиме экипировки */
+  equipmentAggregate: Record<DamageType, { fixed: number; percent: number }>;
+  /** { [talentId]: level } — 0 или отсутствие ключа = не выбран */
+  talents: Record<string, number>;
+  /** Доп. ручной ввод для талантов вроде «% потерянного HP» */
+  talentInputs: Record<string, number>;
+  /** Выбранная ветка и гильдия (независимо друг от друга) для фильтра вкладок талантов */
+  talentAffiliation: Record<string, { branch?: string | null; guild?: string | null }>;
+  buffInputs: BuffInputs;
+  targetId: string;
+  targetStats: TargetStats;
+  /** Дебаффы на цели, повышающие входящий урон (напр. Яростное пламя у Мага) */
+  targetDebuffs: Record<string, TargetDebuffState>;
+  skillsConfig: Record<string, SkillConfig>;
+}
+
+function buildDefaultStats(): Record<string, number> {
+  const stats: Record<string, number> = {};
+  [...WS_STATS.meta, ...WS_STATS.state, ...WS_STATS.attack, ...WS_STATS.defense].forEach((def) => {
+    stats[def.id] = def.default != null ? def.default : 0;
+  });
+  return stats;
+}
+
+function buildDefaultDamageGrid(): Record<string, DamageGridCellState> {
+  const grid: Record<string, DamageGridCellState> = {};
+  WS_DAMAGE_GRID.forEach((cell) => {
+    grid[cell.id] = { value: 0, percentValue: 0, mode: "fixed", type: cell.magicOnly ? "magic" : "physical" };
+  });
+  return grid;
+}
+
+export function buildDefaultState(): CalcState {
+  return {
+    envMode: "prod",
+    classId: null,
+    stats: buildDefaultStats(),
+    damageGrid: buildDefaultDamageGrid(),
+    equipmentMode: "advanced",
+    equipmentAggregate: {
+      physical: { fixed: 0, percent: 0 },
+      magic: { fixed: 0, percent: 0 },
+    },
+    talents: {},
+    talentInputs: {},
+    talentAffiliation: {},
+    buffInputs: {
+      potion: { optionId: "none" },
+      scroll: { mode: "percent", value: 0, type: "physical" },
+      guild: { percent: 0 },
+      castle: { stacks: 0 },
+      battle: { active: false },
+      groupBuffs: {},
+    },
+    targetId: "normal",
+    targetStats: { physDef: 0, magicDef: 0, resilience: 0, flatReduction: 0 },
+    targetDebuffs: {},
+    skillsConfig: {},
+  };
+}
+
+/**
+ * Сливает загруженную сборку с дефолтной структурой (а не заменяет целиком) —
+ * старые сборки, сохранённые до появления новых полей, догружают недостающее из
+ * дефолтов. Чистая функция: используется и при загрузке, и при сравнении чужой сборки.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function mergeWithDefaults(snap: any): CalcState {
+  const fresh = buildDefaultState();
+  const loaded = JSON.parse(JSON.stringify(snap || {}));
+  const bi = loaded.buffInputs;
+
+  return {
+    envMode: loaded.envMode || fresh.envMode,
+    classId: loaded.classId != null ? loaded.classId : fresh.classId,
+    stats: { ...fresh.stats, ...loaded.stats },
+    damageGrid: { ...fresh.damageGrid, ...loaded.damageGrid },
+    equipmentMode: loaded.equipmentMode || fresh.equipmentMode,
+    equipmentAggregate: {
+      physical: { ...fresh.equipmentAggregate.physical, ...(loaded.equipmentAggregate && loaded.equipmentAggregate.physical) },
+      magic: { ...fresh.equipmentAggregate.magic, ...(loaded.equipmentAggregate && loaded.equipmentAggregate.magic) },
+    },
+    talents: loaded.talents || {},
+    talentInputs: loaded.talentInputs || {},
+    talentAffiliation: { ...fresh.talentAffiliation, ...loaded.talentAffiliation },
+    buffInputs: {
+      potion: { ...fresh.buffInputs.potion, ...(bi && bi.potion) },
+      scroll: { ...fresh.buffInputs.scroll, ...(bi && bi.scroll) },
+      guild: { ...fresh.buffInputs.guild, ...(bi && bi.guild) },
+      castle: { ...fresh.buffInputs.castle, ...(bi && bi.castle) },
+      battle: { ...fresh.buffInputs.battle, ...(bi && bi.battle) },
+      groupBuffs: { ...fresh.buffInputs.groupBuffs, ...(bi && bi.groupBuffs) },
+    },
+    targetId: loaded.targetId || fresh.targetId,
+    targetStats: { ...fresh.targetStats, ...loaded.targetStats },
+    targetDebuffs: loaded.targetDebuffs || {},
+    skillsConfig: loaded.skillsConfig || {},
+  };
+}
+
+// ---------- Мутаторы (меняют state на месте) ----------
+
+export function getSkillConfig(state: CalcState, skillId: string): SkillConfig {
+  if (!state.skillsConfig[skillId]) {
+    state.skillsConfig[skillId] = { level: 1, relics: [] };
+  }
+  return state.skillsConfig[skillId];
+}
+
+export function setSkillLevel(state: CalcState, skillId: string, level: number): void {
+  getSkillConfig(state, skillId).level = level;
+}
+
+/** Добавляет реликвию на навык; если она уже есть и стакается — увеличивает stacks (до maxStacks). */
+export function addSkillRelic(state: CalcState, skillId: string, relicId: string): void {
+  const cfg = getSkillConfig(state, skillId);
+  const relicDef = WS_RELICS.find((r) => r.id === relicId);
+  const existing = cfg.relics.find((r) => r.id === relicId);
+
+  if (existing) {
+    const maxStacks = relicDef && relicDef.stackable ? (relicDef.maxStacks ?? 1) : 1;
+    if (existing.stacks < maxStacks) existing.stacks++;
+  } else {
+    const relicRef: SkillRelicRef = { id: relicId, stacks: 1 };
+    // Реликвии с бонусом «по числу членов группы» — доп. поле groupSize (1–4), по умолчанию 1.
+    if (relicDef && relicDef.variableByGroupSize) relicRef.groupSize = 1;
+    cfg.relics.push(relicRef);
+  }
+}
+
+export function setSkillRelicGroupSize(state: CalcState, skillId: string, relicId: string, groupSize: number): void {
+  const relicRef = getSkillConfig(state, skillId).relics.find((r) => r.id === relicId);
+  if (relicRef) relicRef.groupSize = groupSize;
+}
+
+/** Снимает один стак реликвии с навыка; при stacks=1 убирает реликвию целиком. */
+export function removeSkillRelic(state: CalcState, skillId: string, relicId: string): void {
+  const cfg = getSkillConfig(state, skillId);
+  const idx = cfg.relics.findIndex((r) => r.id === relicId);
+  if (idx === -1) return;
+  const relic = cfg.relics[idx]!;
+  if (relic.stacks > 1) relic.stacks--;
+  else cfg.relics.splice(idx, 1);
+}
+
+export function setTalentLevel(state: CalcState, talentId: string, level: number): void {
+  const classTalents = (state.classId && WS_TALENTS[state.classId]) || [];
+  const talent = classTalents.find((t) => t.id === talentId);
+
+  if (level > 0) {
+    state.talents[talentId] = level;
+    // Взаимоисключающие ветки: включение таланта одной ветки снимает выбранные
+    // таланты другой ветки той же exclusiveGroup (напр. Пиромантия / Тайная магия / Геомантия).
+    if (talent && talent.exclusiveGroup) {
+      classTalents.forEach((other) => {
+        if (other.id === talentId) return;
+        if (other.exclusiveGroup === talent.exclusiveGroup && other.branch !== talent.branch) {
+          delete state.talents[other.id];
+        }
+      });
+    }
+  } else {
+    delete state.talents[talentId];
+  }
+}
+
+export function setTalentInput(state: CalcState, talentId: string, value: number): void {
+  state.talentInputs[talentId] = value;
+}
+
+export const TALENT_BRANCH_IDS = ["pyromancy", "geomancy", "arcane_magic"];
+export const TALENT_GUILD_IDS = ["guild_adventurers", "guild_assassins", "guild_mages"];
+
+/**
+ * Выбор текущей ветки или гильдии Альмахада для фильтра вкладок талантов — два
+ * независимых слота. При смене сбрасывает уровни выбранных талантов из того же
+ * слота, чей branch не совпадает с новым значением, — иначе скрытый, но активный
+ * талант другой ветки/гильдии продолжал бы незаметно влиять на расчёт.
+ */
+export function setTalentAffiliation(state: CalcState, classId: string, slot: "branch" | "guild", value: string | null): void {
+  const current = { ...state.talentAffiliation[classId] };
+  current[slot] = value || null;
+  state.talentAffiliation[classId] = current;
+
+  const relevantIds = slot === "branch" ? TALENT_BRANCH_IDS : TALENT_GUILD_IDS;
+  const classTalents = WS_TALENTS[classId] || [];
+  classTalents.forEach((t) => {
+    if (!t.branch) return;
+    const branches = Array.isArray(t.branch) ? t.branch : [t.branch];
+    const inThisSlot = branches.some((b) => relevantIds.indexOf(b) !== -1);
+    if (!inThisSlot) return;
+    const matches = value != null && branches.indexOf(value) !== -1;
+    if (!matches) delete state.talents[t.id];
+  });
+}
+
+export function setBuffInput<K extends keyof BuffInputs>(state: CalcState, buffId: K, patch: Partial<BuffInputs[K]>): void {
+  state.buffInputs[buffId] = { ...state.buffInputs[buffId], ...patch };
+}
+
+export function setTargetDebuff(state: CalcState, skillId: string, patch: Partial<TargetDebuffState>): void {
+  state.targetDebuffs[skillId] = { active: false, level: 1, ...state.targetDebuffs[skillId], ...patch };
+}
+
+export function setDamageGridCell(state: CalcState, cellId: string, patch: Partial<DamageGridCellState>): void {
+  state.damageGrid[cellId] = { ...state.damageGrid[cellId]!, ...patch };
+}
+
+export function setEquipmentAggregate(state: CalcState, type: DamageType, patch: Partial<{ fixed: number; percent: number }>): void {
+  state.equipmentAggregate[type] = { ...state.equipmentAggregate[type], ...patch };
+}

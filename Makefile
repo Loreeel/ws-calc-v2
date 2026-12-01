@@ -1,0 +1,40 @@
+# Локальный запуск WS Calc v2. Все цели работают в Git Bash, PowerShell и Linux/macOS.
+# Список команд: make help
+
+.DEFAULT_GOAL := help
+.PHONY: help install env dev api web build start typecheck test check clean
+
+help: ## Показать список команд
+	@node -e "require('fs').readFileSync('Makefile','utf8').split(/\r?\n/).forEach(l=>{const m=l.match(/^([a-z-]+):.*?## (.*)$$/);if(m)console.log('  make '+m[1].padEnd(10)+' '+m[2])})"
+
+install: ## Установить зависимости
+	npm install
+
+env: ## Создать .env из .env.example (если его ещё нет)
+	@node -e "const fs=require('fs');if(fs.existsSync('.env')){console.log('.env уже есть')}else{fs.copyFileSync('.env.example','.env');console.log('создан .env')}"
+
+dev: env ## Запустить API (:3000) и сайт (:5173) вместе, с перезагрузкой
+	npm run dev
+
+api: env ## Запустить только API
+	npm run dev -w @wscalc/api
+
+web: ## Запустить только сайт
+	npm run dev -w @wscalc/web
+
+build: ## Собрать API и сайт
+	npm run build
+
+start: env build ## Собрать и запустить API как в проде
+	npm run start -w @wscalc/api
+
+typecheck: ## Проверить типы во всех пакетах
+	npm run typecheck
+
+test: ## Запустить тесты
+	npm test --workspaces --if-present
+
+check: typecheck test build ## Всё сразу: типы, тесты, сборка
+
+clean: ## Удалить сборки
+	node -e "for (const d of ['apps/api/dist','apps/web/dist']) require('fs').rmSync(d,{recursive:true,force:true})"
