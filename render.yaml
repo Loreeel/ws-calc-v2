@@ -1,0 +1,33 @@
+# Render Blueprint: бекенд (apps/api). Сайт живёт на GitHub Pages.
+# Создание: Render → New → Blueprint → этот репозиторий.
+services:
+  - type: web
+    name: ws-calc-api
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: main
+    buildCommand: npm ci --include=dev && npm run build -w @wscalc/api
+    startCommand: node apps/api/dist/index.js
+    healthCheckPath: /api/health
+    autoDeploy: true
+    # Пересобирать только при изменениях бекенда
+    buildFilter:
+      paths:
+        - apps/api/**
+        - packages/game-data/**
+        - package-lock.json
+        - render.yaml
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: WEB_ORIGIN
+        value: https://loreeel.github.io,http://localhost:5173
+      # Ключ для внешнего сниффера: Render сгенерирует, посмотреть можно в Environment
+      - key: INGEST_API_KEYS
+        generateValue: true
+      - key: TELEGRAM_WEBHOOK_SECRET
+        generateValue: true
+      # Токен от @BotFather: Render спросит его при создании (можно оставить пустым — бот выключен)
+      - key: BOT_TOKEN
+        sync: false

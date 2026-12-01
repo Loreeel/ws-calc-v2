@@ -39,6 +39,8 @@ jobs:
         env:
           # Путь сайта на Pages: https://<user>.github.io/<repo>/
           BASE_PATH: ${{ steps.pages.outputs.base_path }}/
+          # Адрес бекенда: переменная репозитория API_URL (Settings → Variables). Пусто — сайт работает без API
+          VITE_API_URL: ${{ vars.API_URL }}
       - uses: actions/upload-pages-artifact@v5
         with:
           path: apps/web/dist

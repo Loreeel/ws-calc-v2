@@ -62,11 +62,22 @@ make help      # все команды
 
 ### Telegram
 
-Задать `BOT_TOKEN` и `TELEGRAM_WEBHOOK_SECRET`, затем зарегистрировать webhook:
+Нужно задать `BOT_TOKEN` и `TELEGRAM_WEBHOOK_SECRET`. Вебхук API регистрирует сам при старте, если известен его публичный адрес. Адрес берётся из `PUBLIC_URL`, а на Render приходит сам в `RENDER_EXTERNAL_URL`.
 
-```
-https://api.telegram.org/bot<BOT_TOKEN>/setWebhook?url=https://<домен-api>/api/telegram/webhook&secret_token=<TELEGRAM_WEBHOOK_SECRET>
-```
+## Деплой
+
+**Сайт** выкладывается на GitHub Pages через `.github/workflows/pages.yml` при пуше в `main`. Адрес: https://loreeel.github.io/ws-calc-v2/.
+Адрес бекенда для сайта задаётся переменной репозитория `API_URL` (Settings → Secrets and variables → Actions → Variables). Если переменная пустая, сайт работает без API.
+
+**Бекенд** выкладывается на Render (бесплатный план) по blueprint из `render.yaml`.
+
+Первая настройка, один раз:
+1. В Render: **New → Blueprint**, выбрать этот репозиторий. Render спросит `BOT_TOKEN`. Это токен от @BotFather, можно оставить пустым, тогда бот будет выключен.
+   - `INGEST_API_KEYS` и `TELEGRAM_WEBHOOK_SECRET` Render сгенерирует сам. Ключ для сниффера потом можно посмотреть в Environment.
+2. Когда сервис поднимется, записать его адрес (`https://ws-calc-api-….onrender.com`) в переменную `API_URL` и перезапустить workflow Pages.
+
+Дальше Render пересобирает бекенд сам при пуше в `main`, если изменились `apps/api`, `packages/game-data` или lockfile.
+Бесплатный сервис засыпает через 15 минут простоя, и первый запрос после сна идёт примерно 30–50 секунд.
 
 ## Что дальше
 
