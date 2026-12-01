@@ -133,8 +133,12 @@ async function main() {
     console.log("✔ ошибок в консоли нет");
   } finally {
     await browser.close();
-    preview.kill();
-    if (process.platform === "win32" && preview.pid) spawn("taskkill", ["/pid", String(preview.pid), "/T", "/F"], { stdio: "ignore" });
+    // На Windows preview запущен через оболочку — убиваем всё дерево процессов, иначе vite останется висеть
+    if (process.platform === "win32" && preview.pid) {
+      await new Promise((r) => spawn("taskkill", ["/pid", String(preview.pid), "/T", "/F"], { stdio: "ignore" }).on("exit", r));
+    } else {
+      preview.kill();
+    }
   }
 }
 
