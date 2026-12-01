@@ -87,6 +87,11 @@ export interface CalcState {
   /** Дебаффы на цели, повышающие входящий урон (напр. Яростное пламя у Мага) */
   targetDebuffs: Record<string, TargetDebuffState>;
   skillsConfig: Record<string, SkillConfig>;
+  /**
+   * Отметки узлов игрового дерева талантов, которых нет в расчёте: { "<treeId>:<talentId>": ранг }.
+   * Нового сайта; на урон не влияют. Поля нет, пока ничего не отмечено, — старый сайт его не знает и игнорирует.
+   */
+  treePicks?: Record<string, number>;
 }
 
 function buildDefaultStats(): Record<string, number> {
@@ -170,6 +175,7 @@ export function mergeWithDefaults(snap: any): CalcState {
     targetStats: { ...fresh.targetStats, ...loaded.targetStats },
     targetDebuffs: loaded.targetDebuffs || {},
     skillsConfig: loaded.skillsConfig || {},
+    ...(loaded.treePicks ? { treePicks: loaded.treePicks } : {}),
   };
 }
 
@@ -269,6 +275,15 @@ export function setTalentAffiliation(state: CalcState, classId: string, slot: "b
   });
 }
 
+/** Отметка узла дерева, не участвующего в расчёте (см. CalcState.treePicks). 0 — снять. */
+export function setTreePick(state: CalcState, key: string, rank: number): void {
+  const picks = { ...state.treePicks };
+  if (rank > 0) picks[key] = rank;
+  else delete picks[key];
+  if (Object.keys(picks).length) state.treePicks = picks;
+  else delete state.treePicks;
+}
+
 export function setBuffInput<K extends keyof BuffInputs>(state: CalcState, buffId: K, patch: Partial<BuffInputs[K]>): void {
   state.buffInputs[buffId] = { ...state.buffInputs[buffId], ...patch };
 }
@@ -324,5 +339,6 @@ export function normalizeForClass(state: CalcState): void {
 export function selectClass(state: CalcState, classId: string): void {
   state.classId = classId;
   state.talents = {};
+  delete state.treePicks;
   normalizeForClass(state);
 }

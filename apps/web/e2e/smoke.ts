@@ -17,7 +17,7 @@ const webRoot = path.resolve(import.meta.dirname, "..");
 
 async function startPreview() {
   const proc = spawn(`npx vite preview --port ${PORT} --strictPort`, { cwd: webRoot, shell: true, stdio: "ignore" });
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < 160; i++) { // до 40 с: при параллельной сборке preview стартует дольше
     try {
       if ((await fetch(URL)).ok) return proc;
     } catch {
@@ -61,8 +61,11 @@ async function main() {
 
     await page.getByRole("tab", { name: "Навыки и таланты" }).click();
     await page.getByRole("radio", { name: "Таланты" }).click();
-    await page.getByLabel("Ветка").selectOption("pyromancy");
-    await page.getByRole("checkbox", { name: "Пиромантия: Магмовая глыба" }).check();
+    // У Мага таланты — игровое дерево: ветка и узел «Магмовая глыба»
+    await page.getByRole("radio", { name: "Пиромантия" }).click();
+    await page.locator('[data-node="14:396"]').click();
+    // узел без привязки к расчёту («Точность: I ранг») — отмечается, на урон не влияет
+    await page.locator('[data-node="14:46"]').click();
     await page.getByRole("checkbox", { name: "Гильдия Альмахада: Сила стихий" }).check();
 
     await page.getByRole("tab", { name: "Бафы" }).click();
@@ -97,7 +100,7 @@ async function main() {
     // --- Сверка экрана с расчётом ---
     const shownPower = await num(page, "dt:text-is('Magic Power') + dd");
     const shownSkillPower = await page.locator("dt:text-is('Сила навыков') + dd").innerText();
-    const card = page.locator("div.pixel-inset", { has: page.locator("span", { hasText: /^Огненный шар$/ }) }).first();
+    const card = page.locator("div.surface", { has: page.locator("span", { hasText: /^Огненный шар$/ }) }).first();
     const shownFb = Number(await card.locator("span.text-lg").first().innerText());
     const shownCrit = Number((await card.getByText(/^крит:/).first().innerText()).replace(/\D/g, ""));
 
@@ -120,6 +123,7 @@ async function main() {
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("ws_calc_builds") || "[]"));
     assert.equal(saved.length, 1);
     assert.equal(saved[0].data.classId, "mage");
+    assert.deepEqual(saved[0].data.treePicks, { "14:46": 1 }, "отметки узлов дерева сохраняются в сборке");
     console.log("✔ сохранение и загрузка сборки (ключ ws_calc_builds, как у старого сайта)");
 
     // --- Окно сравнения ---

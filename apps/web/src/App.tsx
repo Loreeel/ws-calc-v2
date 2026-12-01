@@ -46,11 +46,11 @@ export function App() {
   return (
     <div className="mx-auto flex min-h-screen max-w-[100rem] flex-col gap-5 p-4 md:p-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl text-accent-foreground">WS Calc</h1>
+        <h1 className="text-2xl">WS <span className="text-primary">Calc</span></h1>
         <div className="flex items-center gap-4">
           <label className="flex cursor-pointer items-center gap-2 text-sm" title="Dev-режим открывает незавершённый функционал (напр. защиту)">
             <PixelCheckbox aria-label="Dev-режим" checked={envMode === "dev"} onChange={(on) => setEnvMode(on ? "dev" : "prod")} />
-            <span className="font-heading">Dev-режим</span>
+            <span>Dev-режим</span>
           </label>
           {(import.meta.env.DEV || import.meta.env.VITE_API_URL) && <ApiStatus />}
         </div>

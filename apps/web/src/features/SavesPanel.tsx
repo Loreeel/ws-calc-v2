@@ -48,10 +48,10 @@ export function SavesPanel() {
       {builds.length === 0 ? (
         <Hint>Пока нет сохранённых сборок.</Hint>
       ) : (
-        <ul className="pixel-inset px-2">
+        <ul className="surface px-2">
           {builds.map((b) => (
-            <li key={b.id} className="flex flex-wrap items-center gap-2 border-b-2 border-black/30 py-2 last:border-0">
-              <span className="min-w-0 flex-1 truncate font-heading text-sm" title={b.savedAt ? "Сохранено: " + new Date(b.savedAt).toLocaleString() : undefined}>
+            <li key={b.id} className="flex flex-wrap items-center gap-2 border-b py-2 last:border-0">
+              <span className="min-w-0 flex-1 truncate font-medium text-sm" title={b.savedAt ? "Сохранено: " + new Date(b.savedAt).toLocaleString() : undefined}>
                 {b.name}
               </span>
               <Button size="xs" variant="secondary" onClick={() => restore(b.data)}>Загрузить</Button>
@@ -93,7 +93,7 @@ function CompareColumn({ builds }: { builds: SavedBuild[] }) {
         <Hint>В этой сборке не выбран класс.</Hint>
       ) : (
         <>
-          <p className="font-heading text-sm text-accent-foreground">{WS_CLASSES.find((c) => c.id === computed.state.classId)?.name}</p>
+          <p className="font-medium text-sm text-primary">{WS_CLASSES.find((c) => c.id === computed.state.classId)?.name}</p>
           <Summary state={computed.state} eff={computed.eff} withTooltips={false} />
           <CompareSkills state={computed.state} eff={computed.eff} />
         </>
@@ -131,9 +131,9 @@ function CompareSkills({ state, eff }: { state: ReturnType<typeof mergeWithDefau
   return (
     <ul className="flex flex-col text-sm">
       {rows.map((r) => (
-        <li key={r.key} className="flex items-baseline gap-2 border-b-2 border-black/30 py-1 last:border-0">
+        <li key={r.key} className="flex items-baseline gap-2 border-b py-1 last:border-0">
           <span className={r.sub ? "flex-1 pl-3 text-xs text-muted-foreground" : "flex-1"}>{r.sub ? "↳ " : ""}{r.name}</span>
-          <span className="font-bold tabular-nums text-accent-foreground">{Math.round(r.dmg)}</span>
+          <span className="font-bold tabular-nums text-primary">{Math.round(r.dmg)}</span>
           {r.crit != null && <span className="w-20 text-right text-xs tabular-nums text-rarity-legendary">крит: {Math.round(r.crit)}</span>}
         </li>
       ))}
@@ -149,7 +149,7 @@ function CompareDialog({ builds }: { builds: SavedBuild[] }) {
       </DialogTrigger>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-4xl">
         <DialogHeader>
-          <DialogTitle className="font-heading text-xl text-accent-foreground">Сравнение сборок</DialogTitle>
+          <DialogTitle className="font-medium text-xl text-primary">Сравнение сборок</DialogTitle>
           <DialogDescription>Сборки считаются отдельно — текущая сессия не меняется.</DialogDescription>
         </DialogHeader>
         <div className="grid gap-4 md:grid-cols-2">

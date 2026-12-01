@@ -2,17 +2,14 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-/* Шрифты: пиксельный для интерфейса, читаемый для текста и чисел. Оба с кириллицей. */
-@import "@fontsource/pixelify-sans/400.css";
-@import "@fontsource/pixelify-sans/600.css";
-@import "@fontsource/pt-sans/400.css";
-@import "@fontsource/pt-sans/700.css";
+/* Inter: один шрифт для всего интерфейса, с кириллицей и табличными цифрами */
+@import "@fontsource-variable/inter";
 
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-heading: "Pixelify Sans", ui-monospace, monospace;
-  --font-sans: "PT Sans", system-ui, sans-serif;
+  --font-heading: "Inter Variable", system-ui, sans-serif;
+  --font-sans: "Inter Variable", system-ui, sans-serif;
 
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -46,150 +43,75 @@
   --color-foreground: var(--foreground);
   --color-background: var(--background);
 
-  /* Редкость предметов — условные цвета, уточнить по .pak */
-  --color-rarity-common: var(--rarity-common);
-  --color-rarity-uncommon: var(--rarity-uncommon);
-  --color-rarity-rare: var(--rarity-rare);
-  --color-rarity-epic: var(--rarity-epic);
-  --color-rarity-legendary: var(--rarity-legendary);
-
-  /* Пиксельный стиль: никаких скруглений */
-  --radius-sm: 0px;
-  --radius-md: 0px;
-  --radius-lg: 0px;
-  --radius-xl: 0px;
-  --radius-2xl: 0px;
-  --radius-3xl: 0px;
-  --radius-4xl: 0px;
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* Одна тёмная тема: ночь, камень, бронза, золото, пергамент */
+/* Одна тёмная тема: нейтральный графит и один акцент (янтарь) для выбора и ключевых чисел */
 :root {
   color-scheme: dark;
-  --radius: 0px;
+  --radius: 0.625rem;
 
-  --background: #14111a;
-  --foreground: #eadfc8;
-  --card: #221c26;
-  --card-foreground: #eadfc8;
-  --popover: #120e16;
-  --popover-foreground: #eadfc8;
-  --primary: #c99a3e;
-  --primary-foreground: #1a1206;
-  --secondary: #4a4256;
-  --secondary-foreground: #eadfc8;
-  --muted: #2a2330;
-  --muted-foreground: #a89a86;
-  --accent: #3a2f42;
-  --accent-foreground: #f2d58c;
-  --destructive: #e0574a;
-  --border: #5e4423;
-  --input: #17131c;
-  --ring: #f2d58c;
+  --background: oklch(0.16 0.005 270);
+  --foreground: oklch(0.96 0 0);
+  --card: oklch(0.205 0.006 270);
+  --card-foreground: oklch(0.96 0 0);
+  --popover: oklch(0.23 0.006 270);
+  --popover-foreground: oklch(0.96 0 0);
+  --primary: oklch(0.8 0.15 75);
+  --primary-foreground: oklch(0.22 0.04 60);
+  --secondary: oklch(0.27 0.006 270);
+  --secondary-foreground: oklch(0.96 0 0);
+  --muted: oklch(0.25 0.006 270);
+  --muted-foreground: oklch(0.7 0.01 270);
+  --accent: oklch(0.27 0.006 270);
+  --accent-foreground: oklch(0.96 0 0);
+  --destructive: oklch(0.7 0.19 22);
+  --border: oklch(1 0 0 / 9%);
+  --input: oklch(1 0 0 / 12%);
+  --ring: oklch(0.8 0.15 75 / 70%);
 
-  --chart-1: #c99a3e;
-  --chart-2: #4aa3ff;
-  --chart-3: #5fd35f;
-  --chart-4: #b46cff;
-  --chart-5: #e0574a;
+  --chart-1: oklch(0.8 0.15 75);
+  --chart-2: oklch(0.7 0.14 245);
+  --chart-3: oklch(0.75 0.15 150);
+  --chart-4: oklch(0.68 0.17 300);
+  --chart-5: oklch(0.7 0.19 22);
 
-  --sidebar: #1a1520;
-  --sidebar-foreground: #eadfc8;
-  --sidebar-primary: #c99a3e;
-  --sidebar-primary-foreground: #1a1206;
-  --sidebar-accent: #2a2330;
-  --sidebar-accent-foreground: #eadfc8;
-  --sidebar-border: #5e4423;
-  --sidebar-ring: #f2d58c;
-
-  --rarity-common: #d8d2c4;
-  --rarity-uncommon: #5fd35f;
-  --rarity-rare: #4aa3ff;
-  --rarity-epic: #b46cff;
-  --rarity-legendary: #ff9d2e;
-
-  /*
-   * Пиксельные рамки (9-slice). Каждая — SVG 8×8 или 10×10 «пикселей»,
-   * растягивается через border-image с масштабом ×2.
-   * Цвета: контур, светлая фаска, тёмная фаска, заливка.
-   */
-  --frame-panel: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10' shape-rendering='crispEdges'><path fill='%230b0809' d='M1 0h8v1h1v8h-1v1h-8v-1h-1v-8h1z'/><path fill='%23b8893f' d='M1 1h8v1h-8zM1 2h1v7h-1z'/><path fill='%235e4423' d='M2 8h7v1h-7zM8 2h1v6h-1z'/><path fill='%230b0809' d='M2 2h6v6h-6z'/><path fill='%23221c26' d='M3 3h4v4h-4z'/></svg>");
-  --frame-btn-gold: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='8' height='8' viewBox='0 0 8 8' shape-rendering='crispEdges'><path fill='%230b0809' d='M1 0h6v1h1v6h-1v1h-6v-1h-1v-6h1z'/><path fill='%23f2d58c' d='M1 1h6v1h-6zM1 2h1v5h-1z'/><path fill='%237a5a1e' d='M2 6h5v1h-5zM6 2h1v4h-1z'/><path fill='%23c99a3e' d='M2 2h4v4h-4z'/></svg>");
-  --frame-btn-gold-pressed: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='8' height='8' viewBox='0 0 8 8' shape-rendering='crispEdges'><path fill='%230b0809' d='M1 0h6v1h1v6h-1v1h-6v-1h-1v-6h1z'/><path fill='%237a5a1e' d='M1 1h6v1h-6zM1 2h1v5h-1z'/><path fill='%23f2d58c' d='M2 6h5v1h-5zM6 2h1v4h-1z'/><path fill='%23b3862f' d='M2 2h4v4h-4z'/></svg>");
-  --frame-btn-stone: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='8' height='8' viewBox='0 0 8 8' shape-rendering='crispEdges'><path fill='%230b0809' d='M1 0h6v1h1v6h-1v1h-6v-1h-1v-6h1z'/><path fill='%237a6f86' d='M1 1h6v1h-6zM1 2h1v5h-1z'/><path fill='%232a2430' d='M2 6h5v1h-5zM6 2h1v4h-1z'/><path fill='%234a4256' d='M2 2h4v4h-4z'/></svg>");
-  --frame-btn-stone-pressed: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='8' height='8' viewBox='0 0 8 8' shape-rendering='crispEdges'><path fill='%230b0809' d='M1 0h6v1h1v6h-1v1h-6v-1h-1v-6h1z'/><path fill='%232a2430' d='M1 1h6v1h-6zM1 2h1v5h-1z'/><path fill='%237a6f86' d='M2 6h5v1h-5zM6 2h1v4h-1z'/><path fill='%23423a4d' d='M2 2h4v4h-4z'/></svg>");
-  --frame-inset: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='8' height='8' viewBox='0 0 8 8' shape-rendering='crispEdges'><path fill='%230b0809' d='M1 0h6v1h1v6h-1v1h-6v-1h-1v-6h1z'/><path fill='%230d0a10' d='M1 1h6v1h-6zM1 2h1v5h-1z'/><path fill='%234a3f55' d='M2 6h5v1h-5zM6 2h1v4h-1z'/><path fill='%2317131c' d='M2 2h4v4h-4z'/></svg>");
-  --frame-tooltip: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='8' height='8' viewBox='0 0 8 8' shape-rendering='crispEdges'><path fill='%230b0809' d='M1 0h6v1h1v6h-1v1h-6v-1h-1v-6h1z'/><path fill='%23c99a3e' d='M1 1h6v6h-6z'/><path fill='%23120e16' d='M2 2h4v4h-4z'/></svg>");
+  --sidebar: oklch(0.205 0.006 270);
+  --sidebar-foreground: oklch(0.96 0 0);
+  --sidebar-primary: oklch(0.8 0.15 75);
+  --sidebar-primary-foreground: oklch(0.22 0.04 60);
+  --sidebar-accent: oklch(0.27 0.006 270);
+  --sidebar-accent-foreground: oklch(0.96 0 0);
+  --sidebar-border: oklch(1 0 0 / 9%);
+  --sidebar-ring: oklch(0.8 0.15 75 / 70%);
 }
 
-/* ---------- Пиксельные утилиты (работают с hover:, active: и т. д.) ---------- */
-
-@utility pixel-frame {
-  border-style: solid;
-  border-color: transparent;
-  border-image-repeat: stretch;
-  image-rendering: pixelated;
-  background-color: transparent;
+/* Вложенная область внутри карточки: списки, карточки навыков */
+@utility surface {
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background-color: color-mix(in oklch, var(--muted) 45%, transparent);
 }
 
-/* Панель/окно: бронзовая рамка, тёмная заливка, жёсткая тень */
-@utility pixel-panel {
-  @apply pixel-frame;
-  border-width: 8px;
-  border-image-source: var(--frame-panel);
-  border-image-slice: 4 fill;
-  border-image-width: 8px;
-  filter: drop-shadow(0 4px 0 rgb(0 0 0 / 0.45));
-}
-
-/* Кнопки */
-@utility pixel-btn {
-  @apply pixel-frame;
-  border-width: 6px;
-  border-image-source: var(--frame-btn-gold);
-  border-image-slice: 3 fill;
-  border-image-width: 6px;
-  text-shadow: 0 1px 0 rgb(255 240 200 / 0.35);
-}
-@utility pixel-btn-pressed {
-  border-image-source: var(--frame-btn-gold-pressed);
-  transform: translateY(1px);
-}
-@utility pixel-btn-stone {
-  @apply pixel-frame;
-  border-width: 6px;
-  border-image-source: var(--frame-btn-stone);
-  border-image-slice: 3 fill;
-  border-image-width: 6px;
-  text-shadow: 0 1px 0 rgb(0 0 0 / 0.6);
-}
-@utility pixel-btn-stone-pressed {
-  border-image-source: var(--frame-btn-stone-pressed);
-  transform: translateY(1px);
-}
-
-/* Вдавленная ячейка: слот экипировки, поле ввода, список табов */
-@utility pixel-inset {
-  @apply pixel-frame;
-  border-width: 6px;
-  border-image-source: var(--frame-inset);
-  border-image-slice: 3 fill;
-  border-image-width: 6px;
-}
-
-/* Тултип: тонкая золотая рамка */
-@utility pixel-tooltip {
-  @apply pixel-frame;
-  border-width: 6px;
-  border-image-source: var(--frame-tooltip);
-  border-image-slice: 3 fill;
-  border-image-width: 6px;
-  filter: drop-shadow(0 3px 0 rgb(0 0 0 / 0.5));
-}
-
-/* Иконки из .pak: увеличивать только целыми множителями */
-@utility pixelated {
-  image-rendering: pixelated;
+/* Поле ввода и select */
+@utility control {
+  border-radius: var(--radius-md);
+  border: 1px solid var(--input);
+  background-color: color-mix(in oklch, var(--input) 30%, transparent);
+  transition: border-color 0.15s, box-shadow 0.15s;
+  &:hover:not(:disabled) {
+    border-color: color-mix(in oklch, var(--foreground) 25%, transparent);
+  }
+  &:focus-visible {
+    border-color: var(--ring);
+    box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring) 35%, transparent);
+  }
 }
 
 @layer base {
@@ -198,39 +120,19 @@
   }
   html {
     @apply font-sans;
+    font-feature-settings: "cv11", "ss01";
   }
   body {
     @apply bg-background text-foreground antialiased;
   }
   h1, h2, h3, h4 {
-    @apply font-heading tracking-wide;
+    @apply font-semibold tracking-tight;
   }
   button:not(:disabled),
   [role="button"]:not(:disabled) {
     cursor: pointer;
   }
-}
-
-/* Чекбокс: вдавленная ячейка, при выборе — золотой квадрат внутри */
-@layer components {
-  .pixel-checkbox {
-    border: 4px solid transparent;
-    border-image-source: var(--frame-inset);
-    border-image-slice: 3;
-    border-image-width: 4px;
-    border-image-repeat: stretch;
-    image-rendering: pixelated;
-    padding: 2px;
-    background: #17131c;
-  }
-  .pixel-checkbox:checked {
-    background: linear-gradient(var(--primary), var(--primary)) content-box, #17131c;
-  }
-  .pixel-checkbox:focus-visible {
-    outline: 2px solid var(--ring);
-    outline-offset: 2px;
-  }
-  .pixel-checkbox:hover {
-    filter: brightness(1.25);
+  select option {
+    background-color: var(--popover);
   }
 }

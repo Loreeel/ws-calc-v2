@@ -4,6 +4,8 @@
  */
 import { getTargetDebuffDamageBonusPercent, WS_CLASSES, WS_TARGETS, type TargetStats } from "@wscalc/calc";
 import { ChoiceRow, Field, NumberField, PixelCheckbox, SectionTitle, Stepper } from "@/components/form";
+import { GameIcon } from "@/components/GameIcon";
+import { getGameData } from "@/data/game";
 import { useCalc, useCalcState } from "@/state/store";
 
 const TARGET_STAT_FIELDS: { id: keyof TargetStats; label: string }[] = [
@@ -40,7 +42,7 @@ export function TargetPanel() {
       {debuffSkills.length > 0 && (
         <section className="flex flex-col gap-2">
           <SectionTitle>Дебаффы на цели (доп. урон)</SectionTitle>
-          <div className="pixel-inset px-2">
+          <div className="surface px-2">
             {debuffSkills.map((skill) => {
               const cfg = state.targetDebuffs[skill.id] || { active: false, level: 1 };
               const levels = Object.keys(skill.debuffDamageTakenByLevel!).map(Number).sort((a, b) => a - b);
@@ -48,11 +50,12 @@ export function TargetPanel() {
               // % именно этого дебаффа: считаем формулой с одним этим дебаффом
               const percent = getTargetDebuffDamageBonusPercent({ ...state, targetDebuffs: { [skill.id]: cfg } });
               return (
-                <div key={skill.id} className="flex flex-wrap items-center gap-2 border-b-2 border-black/30 py-2 last:border-0">
+                <div key={skill.id} className="flex flex-wrap items-center gap-2 border-b py-2 last:border-0">
                   <PixelCheckbox aria-label={skill.name} checked={!!cfg.active} onChange={(active) => setTargetDebuff(skill.id, { active })} />
-                  <span className="flex-1 font-heading text-sm">{skill.name}</span>
+                  <GameIcon id={getGameData(state.classId)?.skillIcons[skill.id]} size={24} className="rounded-sm" />
+                  <span className="flex-1 font-medium text-sm">{skill.name}</span>
                   <Stepper label={`${skill.name}: уровень`} value={cfg.level || 1} min={1} max={maxLevel} onChange={(level) => setTargetDebuff(skill.id, { level })} />
-                  <span className="w-full text-xs text-accent-foreground sm:w-auto">
+                  <span className="w-full text-xs text-primary sm:w-auto">
                     {cfg.active ? `+${Math.round(percent * 100) / 100}% урона по цели` : "неактивен"}
                   </span>
                 </div>

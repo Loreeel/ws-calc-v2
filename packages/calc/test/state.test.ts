@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { buildDefaultState, getDamageTypes, normalizeForClass, selectClass, WS_DAMAGE_GRID } from "../src/index";
+import { buildDefaultState, getDamageTypes, mergeWithDefaults, normalizeForClass, selectClass, setTreePick, WS_DAMAGE_GRID } from "../src/index";
 
 describe("нормализация под класс", () => {
   it("класс с одним типом урона переводит сетку ДД и свиток на свой тип", () => {
@@ -43,5 +43,25 @@ describe("нормализация под класс", () => {
     assert.equal(s.damageGrid.dd_r1c1!.type, "magic");
     assert.equal(s.buffInputs.potion.optionId, "phys_dd_15");
     assert.deepEqual(s.talents, {});
+  });
+});
+
+describe("отметки узлов дерева (treePicks)", () => {
+  it("пустые отметки не добавляют поле, снятие последней убирает его", () => {
+    const s = buildDefaultState();
+    assert.equal("treePicks" in s, false);
+    setTreePick(s, "14:46", 2);
+    assert.deepEqual(s.treePicks, { "14:46": 2 });
+    setTreePick(s, "14:46", 0);
+    assert.equal("treePicks" in s, false);
+  });
+
+  it("переживают загрузку сборки и сбрасываются при смене класса", () => {
+    const s = buildDefaultState();
+    selectClass(s, "mage");
+    setTreePick(s, "14:46", 1);
+    assert.deepEqual(mergeWithDefaults(JSON.parse(JSON.stringify(s))).treePicks, { "14:46": 1 });
+    selectClass(s, "priest");
+    assert.equal("treePicks" in s, false);
   });
 });

@@ -5,7 +5,7 @@
  * внутри «Талантов» — Основные / Малые. Для Мага — два НЕЗАВИСИМЫХ фильтра: ветка и
  * гильдия Альмахада (видны на «Основных», применяются к Основным и Малым).
  */
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import {
   getMissingHpForTalent,
   getMissingHpStackPercent,
@@ -16,8 +16,13 @@ import {
   type CalcState,
   type Talent,
 } from "@wscalc/calc";
-import { ChoiceRow, Hint, NumberField, PixelCheckbox, PixelSelect, Stepper } from "@/components/form";
+import { Button } from "@/components/ui/button";
+import { ChoiceRow, Hint, NumberField, PixelCheckbox, PixelSelect, SectionTitle, Stepper } from "@/components/form";
+import { GameIcon } from "@/components/GameIcon";
+import { boundTalentIds, findTree, getGameData, talentIcon, type ClassGameData, type GameTree } from "@/data/game";
 import { useCalc, useCalcState } from "@/state/store";
+import { currentArea, nodeState, resetTree, selectArea } from "./talent-tree/logic";
+import { TalentTree } from "./talent-tree/TalentTree";
 
 type TopTab = "skills" | "talents" | "ship_graveyard" | "golden_sands";
 type SubTab = "talents_main" | "talents_minor";
@@ -61,7 +66,7 @@ function AffiliationSelect({ label, options, value, onChange }: {
 }) {
   return (
     <label className="flex items-center gap-2 text-sm">
-      <span className="font-heading text-xs text-muted-foreground">{label}</span>
+      <span className="font-medium text-xs text-muted-foreground">{label}</span>
       <PixelSelect
         className="w-52"
         aria-label={label}
@@ -120,13 +125,14 @@ function TalentInput({ t, list, state, level }: { t: Talent; list: Talent[]; sta
         disabled={disabled}
         onChange={(v) => setTalentInput(t.id, v)}
       />
-      <span className="tabular-nums text-accent-foreground">{result}</span>
+      <span className="tabular-nums text-primary">{result}</span>
     </div>
   );
 }
 
 function TalentRow({ t, list }: { t: Talent; list: Talent[] }) {
   const state = useCalcState();
+  const icon = talentIcon(getGameData(state.classId), t.id);
   const setTalentLevel = useCalc((x) => x.setTalentLevel);
   const level = state.talents[t.id] || 0;
   const maxLevel = t.maxLevel || 1;
@@ -149,14 +155,15 @@ function TalentRow({ t, list }: { t: Talent; list: Talent[] }) {
       t.effect.type === "playerCountBothPowerPercent");
 
   return (
-    <div className="flex items-start gap-3 border-b-2 border-black/30 py-2 last:border-0">
+    <div className="flex items-start gap-3 border-b py-2 last:border-0">
       <PixelCheckbox
         aria-label={t.name}
         checked={level > 0}
         onChange={(on) => setTalentLevel(t.id, on ? t.defaultLevel || 1 : 0)}
       />
+      {icon != null && <GameIcon id={icon} size={24} className="-my-0.5 rounded-sm" />}
       <div className="min-w-0 flex-1">
-        <div className="font-heading text-sm leading-tight">{t.name}</div>
+        <div className="font-medium text-sm leading-tight">{t.name}</div>
         {description && <div className="text-xs text-muted-foreground">{description}</div>}
         {t.note && <div className="text-xs text-rarity-legendary/80 italic">{t.note}</div>}
         {needsInput && <TalentInput t={t} list={list} state={state} level={level} />}
@@ -185,6 +192,144 @@ function TalentRow({ t, list }: { t: Talent; list: Talent[] }) {
   );
 }
 
+/** Таланты калькулятора, видимые при выбранных ветке/гильдии (общие видны всегда) */
+function filterByAffiliation(list: Talent[], state: CalcState, classId: string): Talent[] {
+  if (!CLASS_BRANCH_OPTIONS[classId] && !CLASS_GUILD_OPTIONS[classId]) return list;
+  const affiliation = state.talentAffiliation[classId] || {};
+  return list.filter((t) => {
+    if (!t.branch) return true;
+    const branches = Array.isArray(t.branch) ? t.branch : [t.branch];
+    return branches.includes(affiliation.branch as string) || branches.includes(affiliation.guild as string);
+  });
+}
+
+function TalentList({ list, empty }: { list: Talent[]; empty?: string }) {
+  if (list.length === 0) return empty ? <Hint>{empty}</Hint> : null;
+  return (
+    <div className="surface px-3">
+      {list
+        .filter((t) => !t.subTalentOf)
+        .map((t) => (
+          <TalentRow key={t.id} t={t} list={list} />
+        ))}
+    </div>
+  );
+}
+
+/** Дерево из игры + отмеченные в нём таланты калькулятора (уровни, ручной ввод) + таланты, которых в дереве нет */
+function TreeSection({ data, tree, extra, header }: { data: ClassGameData; tree: GameTree; extra: Talent[]; header?: ReactNode }) {
+  const state = useCalcState();
+  const mutate = useCalc((x) => x.mutate);
+  const all = WS_TALENTS[state.classId!] || [];
+
+  // Отмеченные в этом дереве узлы с привязкой — без повторов (один талант бывает в нескольких узлах)
+  const picked: Talent[] = [];
+  let pickedCount = 0;
+  for (const node of tree.nodes) {
+    const st = nodeState(state, data, tree, node);
+    if (st.rank > 0) pickedCount++;
+    if (st.rank > 0 && st.talent && !picked.includes(st.talent)) picked.push(st.talent);
+  }
+  // вложенные «+»-таланты показываются внутри родителя
+  const pickedWithSubs = [...picked, ...all.filter((t) => t.subTalentOf && picked.some((p) => p.id === t.subTalentOf))];
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {header ?? <span />}
+        <div className="flex items-center gap-3 text-xs text-muted-foreground">
+          <span className="flex items-center gap-1.5">
+            <span className="size-2 rounded-full bg-primary" /> влияет на расчёт
+          </span>
+          <span className="tabular-nums">Изучено: {pickedCount}</span>
+          <Button size="xs" variant="ghost" disabled={pickedCount === 0} onClick={() => mutate((s) => resetTree(s, data, tree))}>
+            Сбросить
+          </Button>
+        </div>
+      </div>
+      <Hint>ЛКМ по узлу — +1 ранг, ПКМ — −1. Наведите курсор, чтобы увидеть описание.</Hint>
+      <TalentTree data={data} tree={tree} />
+      {picked.length > 0 && (
+        <section className="flex flex-col gap-2">
+          <SectionTitle>Изученные таланты в расчёте</SectionTitle>
+          <TalentList list={pickedWithSubs} />
+        </section>
+      )}
+      {extra.length > 0 && (
+        <section className="flex flex-col gap-2">
+          <SectionTitle>Нет в дереве игры</SectionTitle>
+          <Hint>Таланты калькулятора, для которых не нашлось узла в дереве: отмечаются списком.</Hint>
+          <TalentList list={extra} />
+        </section>
+      )}
+    </div>
+  );
+}
+
+/** Таланты класса с игровыми деревьями (пока Маг) */
+function GameTreeTabs({ data, topTab }: { data: ClassGameData; topTab: TopTab }) {
+  const state = useCalcState();
+  const mutate = useCalc((x) => x.mutate);
+  const classId = state.classId!;
+  const all = WS_TALENTS[classId] || [];
+  const bound = boundTalentIds(data);
+  const notInTree = (cats: string[]) =>
+    filterByAffiliation(all.filter((t) => cats.includes(categoryOf(t)) && !bound.has(t.id)), state, classId);
+  const b = data.binding;
+
+  if (topTab === "talents") {
+    const guildOptions = CLASS_GUILD_OPTIONS[classId];
+    return (
+      <TreeSection
+        data={data}
+        tree={findTree(data, b.classTreeId)}
+        extra={notInTree(["talents_main", "talents_minor"])}
+        header={
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <ChoiceRow
+              label="Ветка"
+              size="xs"
+              items={b.branches.map((x) => ({ id: x.id, label: x.name }))}
+              value={currentArea(state, "branch")}
+              onChange={(id) => mutate((s) => selectArea(s, data, "branch", id))}
+            />
+            {guildOptions && (
+              <AffiliationSelect
+                label="Гильдия Альмахада"
+                options={guildOptions}
+                value={currentArea(state, "guild")}
+                onChange={(v) => mutate((s) => selectArea(s, data, "guild", v))}
+              />
+            )}
+          </div>
+        }
+      />
+    );
+  }
+  if (topTab === "ship_graveyard") {
+    return <TreeSection data={data} tree={findTree(data, b.shipGraveyardTreeId)} extra={notInTree(["ship_graveyard"])} />;
+  }
+  // Золотые пески: деревья гильдий Альмахада, выбирается одна
+  const guild = currentArea(state, "guild");
+  const shown = b.guildTrees.find((g) => g.guild === guild) ?? b.guildTrees[0]!;
+  return (
+    <TreeSection
+      data={data}
+      tree={findTree(data, shown.treeId)}
+      extra={notInTree(["golden_sands"])}
+      header={
+        <ChoiceRow
+          label="Гильдия Альмахада"
+          size="xs"
+          items={b.guildTrees.map((g) => ({ id: g.guild, label: g.name }))}
+          value={guild}
+          onChange={(id) => mutate((s) => selectArea(s, data, "guild", id))}
+        />
+      }
+    />
+  );
+}
+
 export function TalentsPanel() {
   const state = useCalcState();
   const setTalentAffiliation = useCalc((x) => x.setTalentAffiliation);
@@ -195,22 +340,23 @@ export function TalentsPanel() {
   if (!classId) return <Hint>Сначала выберите класс.</Hint>;
 
   const all = WS_TALENTS[classId] || [];
+  const gameData = getGameData(classId);
+  if (gameData && topTab !== "skills") {
+    return (
+      <div className="flex flex-col gap-3">
+        <ChoiceRow label="Раздел" size="xs" items={TOP_TABS} value={topTab} onChange={setTopTab} />
+        <GameTreeTabs data={gameData} topTab={topTab} />
+      </div>
+    );
+  }
+
   const category = topTab === "talents" ? subTab : topTab;
   let visible = all.filter((t) => categoryOf(t) === category);
 
   const branchOptions = CLASS_BRANCH_OPTIONS[classId];
   const guildOptions = CLASS_GUILD_OPTIONS[classId];
   const affiliation = state.talentAffiliation[classId] || {};
-  if (topTab === "talents" && (branchOptions || guildOptions)) {
-    const branch = affiliation.branch || null;
-    const guild = affiliation.guild || null;
-    // Видны общие таланты (без branch) и таланты выбранной ветки ИЛИ выбранной гильдии
-    visible = visible.filter((t) => {
-      if (!t.branch) return true;
-      const branches = Array.isArray(t.branch) ? t.branch : [t.branch];
-      return branches.includes(branch as string) || branches.includes(guild as string);
-    });
-  }
+  if (topTab === "talents") visible = filterByAffiliation(visible, state, classId);
 
   return (
     <div className="flex flex-col gap-3">
@@ -226,18 +372,7 @@ export function TalentsPanel() {
           )}
         </div>
       )}
-
-      {visible.length === 0 ? (
-        <Hint>Для этого класса пока нет данных по талантам.</Hint>
-      ) : (
-        <div className="pixel-inset px-2">
-          {visible
-            .filter((t) => !t.subTalentOf)
-            .map((t) => (
-              <TalentRow key={t.id} t={t} list={visible} />
-            ))}
-        </div>
-      )}
+      <TalentList list={visible} empty="Для этого класса пока нет данных по талантам." />
     </div>
   );
 }

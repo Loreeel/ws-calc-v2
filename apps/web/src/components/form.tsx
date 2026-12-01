@@ -8,7 +8,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { cn } from "@/lib/utils";
 
 const controlBase =
-  "pixel-inset h-9 min-w-0 px-1 font-sans text-sm text-foreground outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-40";
+  "control h-9 min-w-0 px-2 text-sm text-foreground outline-none disabled:cursor-not-allowed disabled:opacity-40";
 
 /**
  * Числовое поле. Пока поле в фокусе, внешнее значение не перетирает ввод
@@ -124,7 +124,7 @@ export function PixelCheckbox({
       aria-label={ariaLabel}
       checked={checked}
       onChange={(e) => onChange(e.target.checked)}
-      className="pixel-checkbox size-5 shrink-0 cursor-pointer appearance-none"
+      className="size-4 shrink-0 cursor-pointer accent-primary"
     />
   );
 }
@@ -235,7 +235,7 @@ export function InfoHint({ text }: { text: string }) {
       <TooltipTrigger asChild>
         <span
           tabIndex={0}
-          className="inline-grid size-4 shrink-0 cursor-help place-items-center border border-border font-heading text-[10px] text-accent-foreground"
+          className="inline-grid size-4 shrink-0 cursor-help place-items-center rounded-full border border-border text-[10px] font-medium text-muted-foreground hover:text-foreground"
         >
           ?
         </span>
@@ -258,7 +258,7 @@ export function FormulaTooltip({ text, children }: { text: string; children: Rea
 export function SectionTitle({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-2">
-      <h3 className="font-heading text-sm text-accent-foreground">{children}</h3>
+      <h3 className="text-sm font-semibold text-foreground">{children}</h3>
       {aside}
     </div>
   );

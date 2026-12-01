@@ -2,10 +2,10 @@
 # Список команд: make help
 
 .DEFAULT_GOAL := help
-.PHONY: help install env dev api web build start typecheck test e2e check clean
+.PHONY: help install env dev api web build start typecheck test e2e check clean import-pak
 
 help: ## Показать список команд
-	@node -e "require('fs').readFileSync('Makefile','utf8').split(/\r?\n/).forEach(l=>{const m=l.match(/^([a-z-]+):.*?## (.*)$$/);if(m)console.log('  make '+m[1].padEnd(10)+' '+m[2])})"
+	@node -e "require('fs').readFileSync('Makefile','utf8').split(/\r?\n/).forEach(l=>{const m=l.match(/^([a-z0-9-]+):.*?## (.*)$$/);if(m)console.log('  make '+m[1].padEnd(10)+' '+m[2])})"
 
 install: ## Установить зависимости
 	npm install
@@ -41,3 +41,6 @@ check: typecheck test build ## Всё сразу: типы, тесты, сбор
 
 clean: ## Удалить сборки
 	node -e "for (const d of ['apps/api/dist','apps/web/dist']) require('fs').rmSync(d,{recursive:true,force:true})"
+
+import-pak: ## Импорт деревьев талантов и иконок из распакованного архива игры (../ws-calc)
+	npx tsx tools/import-pak-data.mjs

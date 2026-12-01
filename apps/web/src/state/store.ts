@@ -31,6 +31,8 @@ interface Actions {
   addSkillRelic: (skillId: string, relicId: string) => void;
   removeSkillRelic: (skillId: string, relicId: string) => void;
   setSkillRelicGroupSize: (skillId: string, relicId: string, groupSize: number) => void;
+  /** Несколько изменений одним шагом (напр. отметка узла дерева со сменой ветки), см. features/talent-tree/logic.ts */
+  mutate: (recipe: (s: CalcState) => void) => void;
   /** Загрузка сохранённой сборки (старые сборки догружают недостающие поля из дефолтов) */
   restore: (snapshot: unknown) => void;
 }
@@ -64,6 +66,7 @@ export const useCalc = create<CalcStore>()(
       removeSkillRelic: (skillId, relicId) => mut((s) => calc.removeSkillRelic(s, skillId, relicId)),
       setSkillRelicGroupSize: (skillId, relicId, groupSize) =>
         mut((s) => calc.setSkillRelicGroupSize(s, skillId, relicId, groupSize)),
+      mutate: (recipe) => mut(recipe),
       restore: (snapshot) =>
         set((d) => {
           const s = calc.mergeWithDefaults(snapshot);

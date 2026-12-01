@@ -4,6 +4,8 @@
  * Перенесено из ws-calc/js/ui-results.js.
  */
 import { useMemo } from "react";
+import { GameIcon } from "@/components/GameIcon";
+import { getGameData } from "@/data/game";
 import { X } from "lucide-react";
 import {
   getCritDamageMultiplier,
@@ -41,11 +43,11 @@ export function Summary({ state, eff, withTooltips = true }: { state: CalcState;
         const row = (
           <div
             tabIndex={withTooltips && r.type ? 0 : undefined}
-            className="flex items-baseline justify-between gap-3 border-b-2 border-black/30 py-1.5 last:border-0 data-[tip=true]:cursor-help"
+            className="flex items-baseline justify-between gap-3 border-b py-1.5 last:border-0 data-[tip=true]:cursor-help"
             data-tip={withTooltips && !!r.type}
           >
             <dt className="text-sm text-muted-foreground">{r.label}</dt>
-            <dd className="text-lg font-bold tabular-nums text-accent-foreground">{formatSummaryValue(eff[r.id] || 0, r.type)}</dd>
+            <dd className="text-lg font-bold tabular-nums text-primary">{formatSummaryValue(eff[r.id] || 0, r.type)}</dd>
           </div>
         );
         return withTooltips && r.type ? (
@@ -85,7 +87,7 @@ function Relics({ skill, cfg }: { skill: Skill; cfg: SkillConfig }) {
           ? `${relic.name} (+${relic.variableByGroupSize[ref.groupSize || 1] || 0}% при ${ref.groupSize || 1} чел. рядом)`
           : `${relic.name} (+${relic.damageBonusPercent}% x${ref.stacks})`;
         return (
-          <span key={ref.id} title={title} className="pixel-inset flex h-8 items-center gap-1 px-0.5 text-sm">
+          <span key={ref.id} title={title} className="surface flex h-8 items-center gap-1 px-0.5 text-sm">
             <span aria-hidden>{relic.icon}</span>
             {ref.stacks > 1 && <span className="text-xs font-bold">×{ref.stacks}</span>}
             {relic.variableByGroupSize && (
@@ -128,13 +130,16 @@ function SkillCard({ skill, state, eff, target }: { skill: Skill; state: CalcSta
   const crit = critDamage(b.final, state, skill.id);
 
   return (
-    <div className="pixel-inset flex flex-col gap-1.5 p-1">
+    <div className="surface flex flex-col gap-1.5 p-2">
       <div className="flex items-start justify-between gap-2">
-        <span className="font-heading text-sm leading-tight">{skill.name}</span>
+        <span className="flex min-w-0 items-center gap-2">
+          <GameIcon id={getGameData(state.classId)?.skillIcons[skill.id]} className="rounded-md" />
+          <span className="font-medium text-sm leading-tight">{skill.name}</span>
+        </span>
         {!isMirror && (
           <span className="flex shrink-0 items-baseline gap-2 tabular-nums">
             <FormulaTooltip text={formulaTooltip(b.lines, b.final)}>
-              <span tabIndex={0} className="cursor-help text-lg font-bold text-accent-foreground">{Math.round(b.final)}</span>
+              <span tabIndex={0} className="cursor-help text-lg font-bold text-primary">{Math.round(b.final)}</span>
             </FormulaTooltip>
             <FormulaTooltip text={critSkillDamageTooltip(b.final, state, skill.id)}>
               <span tabIndex={0} className="cursor-help text-xs text-rarity-legendary">крит: {Math.round(crit)}</span>

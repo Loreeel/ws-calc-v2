@@ -19,8 +19,8 @@ const GROUP_BUFF_KIND_LABELS: Record<string, string> = {
 
 function Row({ name, children, suffix }: { name: ReactNode; children?: ReactNode; suffix?: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center gap-2 border-b-2 border-black/30 py-2 last:border-0">
-      <span className="w-20 shrink-0 font-heading text-sm">{name}</span>
+    <div className="flex flex-wrap items-center gap-2 border-b py-2 last:border-0">
+      <span className="w-20 shrink-0 font-medium text-sm">{name}</span>
       {children}
       {suffix && <span className="text-xs text-muted-foreground">{suffix}</span>}
     </div>
@@ -41,7 +41,7 @@ export function BuffsPanel() {
     <div className="flex flex-col gap-4">
       <section className="flex flex-col gap-1">
         <SectionTitle>Основные</SectionTitle>
-        <div className="pixel-inset px-2">
+        <div className="surface px-2">
           <Row name="Зелье">
             <PixelSelect className="w-48" aria-label="Зелье" value={b.potion.optionId || "none"} options={potionOptions} onChange={(optionId) => setBuffInput("potion", { optionId })} />
           </Row>
@@ -83,7 +83,7 @@ export function BuffsPanel() {
           </Row>
           <label className="flex cursor-pointer flex-wrap items-center gap-2 py-2">
             <PixelCheckbox aria-label="Битва" checked={b.battle.active} onChange={(active) => setBuffInput("battle", { active })} />
-            <span className="font-heading text-sm">Битва</span>
+            <span className="font-medium text-sm">Битва</span>
             <span className="text-xs text-muted-foreground">+10% физ. + маг. ДД</span>
           </label>
         </div>
@@ -91,22 +91,22 @@ export function BuffsPanel() {
 
       <section className="flex flex-col gap-1">
         <SectionTitle>Группа</SectionTitle>
-        <div className="pixel-inset px-2">
+        <div className="surface px-2">
           {WS_GROUP_BUFFS.map((buff) => {
             const suffix =
               buff.kind === "unmodeled"
                 ? buff.note || "эффект пока не учитывается в расчёте"
                 : `+${buff.percent}% ${GROUP_BUFF_KIND_LABELS[buff.kind] || buff.kind}`;
             return (
-              <label key={buff.id} className="flex cursor-pointer items-start gap-2 border-b-2 border-black/30 py-2 last:border-0" title={buff.note}>
+              <label key={buff.id} className="flex cursor-pointer items-start gap-2 border-b py-2 last:border-0" title={buff.note}>
                 <PixelCheckbox
                   aria-label={buff.name}
                   checked={!!b.groupBuffs[buff.id]}
                   onChange={(on) => setBuffInput("groupBuffs", { [buff.id]: on })}
                 />
                 <span className="min-w-0 flex-1">
-                  <span className="block font-heading text-sm">{buff.name}</span>
-                  <span className={buff.kind === "unmodeled" ? "block text-xs text-muted-foreground/70 italic" : "block text-xs text-accent-foreground"}>
+                  <span className="block font-medium text-sm">{buff.name}</span>
+                  <span className={buff.kind === "unmodeled" ? "block text-xs text-muted-foreground/70 italic" : "block text-xs text-primary"}>
                     {suffix}
                   </span>
                 </span>

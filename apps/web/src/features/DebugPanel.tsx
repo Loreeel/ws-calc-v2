@@ -48,7 +48,7 @@ export function DebugPanel() {
               <input
                 id={id}
                 type="number"
-                className="pixel-inset h-9 w-full px-1 text-sm outline-none focus-visible:outline-2 focus-visible:outline-ring"
+                className="control h-9 w-full px-2 text-sm outline-none"
                 value={observed[k]}
                 onChange={(e) => setObserved((p) => ({ ...p, [k]: e.target.value }))}
               />
@@ -59,7 +59,7 @@ export function DebugPanel() {
       <div>
         <Button onClick={run}>Сравнить с формулой</Button>
       </div>
-      {result && <pre className="pixel-inset p-1 font-sans text-sm whitespace-pre-wrap">{result}</pre>}
+      {result && <pre className="surface p-2 text-sm whitespace-pre-wrap">{result}</pre>}
     </div>
   );
 }
