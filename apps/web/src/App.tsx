@@ -52,7 +52,7 @@ export function App() {
             <PixelCheckbox aria-label="Dev-режим" checked={envMode === "dev"} onChange={(on) => setEnvMode(on ? "dev" : "prod")} />
             <span className="font-heading">Dev-режим</span>
           </label>
-          <ApiStatus />
+          {(import.meta.env.DEV || import.meta.env.VITE_API_URL) && <ApiStatus />}
         </div>
       </header>
 
