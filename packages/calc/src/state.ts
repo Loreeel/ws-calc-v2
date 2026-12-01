@@ -5,6 +5,8 @@
  * вызывать внутри immer/zustand (`set(produce(draft => setStat(draft, ...)))`).
  * Глобального состояния и подписок здесь нет — это забота UI.
  */
+import { WS_POTION_OPTIONS } from "./data/buffs";
+import { WS_CLASSES } from "./data/classes";
 import { WS_DAMAGE_GRID } from "./data/damage-grid";
 import { WS_RELICS } from "./data/relics";
 import { WS_STATS } from "./data/stats";
@@ -281,4 +283,46 @@ export function setDamageGridCell(state: CalcState, cellId: string, patch: Parti
 
 export function setEquipmentAggregate(state: CalcState, type: DamageType, patch: Partial<{ fixed: number; percent: number }>): void {
   state.equipmentAggregate[type] = { ...state.equipmentAggregate[type], ...patch };
+}
+
+// ---------- Нормализация под класс ----------
+
+/** Типы урона класса; для неизвестного класса — оба. */
+export function getDamageTypes(classId: string | null): DamageType[] {
+  const cls = WS_CLASSES.find((c) => c.id === classId);
+  return (cls && cls.damageTypes) || ["physical", "magic"];
+}
+
+/**
+ * Приводит состояние в соответствие с типами урона класса. В старом сайте это делалось
+ * незаметно при отрисовке (ui-stats.js, ui-buffs.js); здесь — явно, при смене класса и
+ * загрузке сборки:
+ *  - класс с одним типом урона: ячейки сетки ДД (кроме locked/magicOnly) и свиток
+ *    жёстко на этом типе;
+ *  - зелье на силу типа урона, которого у класса нет, сбрасывается на «Нет».
+ */
+export function normalizeForClass(state: CalcState): void {
+  const damageTypes = getDamageTypes(state.classId);
+
+  if (damageTypes.length === 1) {
+    const only = damageTypes[0]!;
+    WS_DAMAGE_GRID.forEach((cell) => {
+      if (cell.locked || cell.magicOnly) return;
+      const cfg = state.damageGrid[cell.id];
+      if (cfg && cfg.type !== only) cfg.type = only;
+    });
+    if (state.buffInputs.scroll.type !== only) state.buffInputs.scroll.type = only;
+  }
+
+  const potion = WS_POTION_OPTIONS.find((o) => o.id === state.buffInputs.potion.optionId);
+  if (potion && potion.kind === "power" && potion.damageType && damageTypes.indexOf(potion.damageType) === -1) {
+    state.buffInputs.potion.optionId = "none";
+  }
+}
+
+/** Смена класса: как в старом сайте — сбрасывает выбранные таланты. */
+export function selectClass(state: CalcState, classId: string): void {
+  state.classId = classId;
+  state.talents = {};
+  normalizeForClass(state);
 }

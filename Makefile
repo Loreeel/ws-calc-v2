@@ -2,7 +2,7 @@
 # Список команд: make help
 
 .DEFAULT_GOAL := help
-.PHONY: help install env dev api web build start typecheck test check clean
+.PHONY: help install env dev api web build start typecheck test e2e check clean
 
 help: ## Показать список команд
 	@node -e "require('fs').readFileSync('Makefile','utf8').split(/\r?\n/).forEach(l=>{const m=l.match(/^([a-z-]+):.*?## (.*)$$/);if(m)console.log('  make '+m[1].padEnd(10)+' '+m[2])})"
@@ -33,6 +33,9 @@ typecheck: ## Проверить типы во всех пакетах
 
 test: ## Запустить тесты
 	npm test --workspaces --if-present
+
+e2e: ## Проверить сайт в браузере (нужен установленный Edge или Chrome)
+	npm run e2e -w @wscalc/web
 
 check: typecheck test build ## Всё сразу: типы, тесты, сборка
 

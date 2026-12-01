@@ -1,0 +1,144 @@
+/**
+ * E2E-проверка калькулятора в настоящем браузере (установленный Edge или Chrome,
+ * через playwright-core — браузеры не скачиваются).
+ *
+ * Кликает по интерфейсу как пользователь, затем сверяет числа на экране с расчётом
+ * @wscalc/calc для той же сборки. Запуск: `make e2e` (собирает сайт и поднимает preview).
+ */
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import path from "node:path";
+import { chromium, type Page } from "playwright-core";
+import * as calc from "@wscalc/calc";
+
+const PORT = 4318;
+const URL = `http://localhost:${PORT}/`;
+const webRoot = path.resolve(import.meta.dirname, "..");
+
+async function startPreview() {
+  const proc = spawn(`npx vite preview --port ${PORT} --strictPort`, { cwd: webRoot, shell: true, stdio: "ignore" });
+  for (let i = 0; i < 60; i++) {
+    try {
+      if ((await fetch(URL)).ok) return proc;
+    } catch {
+      /* ещё не поднялся */
+    }
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  proc.kill();
+  throw new Error("vite preview не запустился");
+}
+
+async function launch() {
+  for (const channel of ["msedge", "chrome"]) {
+    try {
+      return await chromium.launch({ channel, headless: true });
+    } catch {
+      /* пробуем следующий */
+    }
+  }
+  throw new Error("Не найден ни Edge, ни Chrome");
+}
+
+const num = async (page: Page, locator: string) => Number((await page.locator(locator).first().innerText()).replace(/[^\d.-]/g, ""));
+
+async function main() {
+  const preview = await startPreview();
+  const browser = await launch();
+  const errors: string[] = [];
+  try {
+    const page = await browser.newPage({ viewport: { width: 1600, height: 1200 } });
+    page.on("pageerror", (e) => errors.push(String(e)));
+    page.on("console", (m) => m.type() === "error" && !m.text().includes("/api/health") && !m.text().includes("Failed to load resource") && errors.push(m.text()));
+    await page.goto(URL);
+
+    // --- Действия пользователя ---
+    await page.getByRole("radio", { name: "Mage (Маг)" }).click();
+    await page.getByLabel("Оружие 1", { exact: true }).fill("500");
+    await page.getByLabel("Амулет: режим").selectOption("percent");
+    await page.getByLabel("Амулет", { exact: true }).fill("10");
+    await page.getByLabel("Сила навыков (%)").fill("12");
+
+    await page.getByRole("tab", { name: "Навыки и таланты" }).click();
+    await page.getByRole("radio", { name: "Таланты" }).click();
+    await page.getByLabel("Ветка").selectOption("pyromancy");
+    await page.getByRole("checkbox", { name: "Пиромантия: Магмовая глыба" }).check();
+    await page.getByRole("checkbox", { name: "Гильдия Альмахада: Сила стихий" }).check();
+
+    await page.getByRole("tab", { name: "Бафы" }).click();
+    await page.getByLabel("Гильдия", { exact: true }).selectOption("10");
+    await page.getByRole("checkbox", { name: "Битва" }).check();
+
+    await page.getByRole("radio", { name: "Элитный" }).click();
+    await page.getByLabel("Огненный шар: уровень").fill("3");
+    await page.getByLabel("Огненный шар: добавить реликвию").selectOption("relic_punishing_minor");
+
+    // --- Та же сборка напрямую через calc ---
+    const s = calc.buildDefaultState();
+    calc.selectClass(s, "mage");
+    calc.setDamageGridCell(s, "dd_r2c1", { value: 500 });
+    calc.setDamageGridCell(s, "dd_r1c3", { mode: "percent" });
+    calc.setDamageGridCell(s, "dd_r1c3", { value: 10 });
+    s.stats.skillPower = 12;
+    calc.setTalentAffiliation(s, "mage", "branch", "pyromancy");
+    calc.setTalentLevel(s, "mage_magma_boulder", 1);
+    calc.setTalentLevel(s, "guild_of_almahada_elemental_power", 1);
+    calc.setBuffInput(s, "guild", { percent: 10 });
+    calc.setBuffInput(s, "battle", { active: true });
+    s.targetId = "elite";
+    calc.setSkillLevel(s, "mage_fireball", 3);
+    calc.addSkillRelic(s, "mage_fireball", "relic_punishing_minor");
+
+    const eff = calc.getEffectiveStats(s);
+    const fireball = calc.WS_CLASSES.find((c) => c.id === "mage")!.skills.find((x) => x.id === "mage_fireball")!;
+    const fb = calc.getSkillDamageBreakdown(fireball, eff, calc.getTarget("elite"), s.skillsConfig.mage_fireball, s);
+    const fbCrit = fb.final * calc.getCritDamageMultiplier(s, "mage_fireball") * calc.getDepthsWrathMultiplier(s);
+
+    // --- Сверка экрана с расчётом ---
+    const shownPower = await num(page, "dt:text-is('Magic Power') + dd");
+    const shownSkillPower = await page.locator("dt:text-is('Сила навыков') + dd").innerText();
+    const card = page.locator("div.pixel-inset", { has: page.locator("span", { hasText: /^Огненный шар$/ }) }).first();
+    const shownFb = Number(await card.locator("span.text-lg").first().innerText());
+    const shownCrit = Number((await card.getByText(/^крит:/).first().innerText()).replace(/\D/g, ""));
+
+    assert.equal(shownPower, Math.round(eff.magicPower!), "Magic Power");
+    assert.equal(shownSkillPower, Math.round(eff.skillPower! * 100) / 100 + "%", "Сила навыков");
+    assert.equal(shownFb, Math.round(fb.final), "урон Огненного шара");
+    assert.equal(shownCrit, Math.round(fbCrit), "крит Огненного шара");
+    assert.ok(shownFb > 0, "урон должен быть больше нуля");
+    console.log(`✔ экран = расчёт: Magic Power ${shownPower}, Огненный шар ${shownFb} / крит ${shownCrit}`);
+
+    // --- Сохранение и загрузка сборки ---
+    await page.getByLabel("Название сборки").fill("e2e-маг");
+    await page.getByRole("button", { name: "Сохранить текущую" }).click();
+    await page.getByRole("radio", { name: "Paladin (Паладин)" }).click();
+    assert.equal(await card.count(), 0, "у Паладина нет Огненного шара");
+    await page.locator("li", { hasText: "e2e-маг" }).getByRole("button", { name: "Загрузить" }).click();
+    assert.equal(await num(page, "dt:text-is('Magic Power') + dd"), shownPower, "Magic Power после загрузки сборки");
+    assert.equal(Number(await card.locator("span.text-lg").first().innerText()), shownFb, "Огненный шар после загрузки сборки");
+    assert.equal(await page.getByLabel("Огненный шар: уровень").inputValue(), "3", "уровень навыка после загрузки");
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("ws_calc_builds") || "[]"));
+    assert.equal(saved.length, 1);
+    assert.equal(saved[0].data.classId, "mage");
+    console.log("✔ сохранение и загрузка сборки (ключ ws_calc_builds, как у старого сайта)");
+
+    // --- Окно сравнения ---
+    await page.getByRole("button", { name: "Сравнить сборки" }).click();
+    await page.getByRole("dialog").getByLabel("Сборка для сравнения").first().selectOption({ label: "e2e-маг" });
+    const cmpFb = page.getByRole("dialog").locator("li", { hasText: "Огненный шар" }).first();
+    assert.match(await cmpFb.innerText(), new RegExp(`\\b${Math.round(fb.final)}\\b`), "урон в окне сравнения");
+    console.log("✔ окно сравнения считает сохранённую сборку");
+
+    assert.deepEqual(errors, [], "ошибки в консоли браузера");
+    console.log("✔ ошибок в консоли нет");
+  } finally {
+    await browser.close();
+    preview.kill();
+    if (process.platform === "win32" && preview.pid) spawn("taskkill", ["/pid", String(preview.pid), "/T", "/F"], { stdio: "ignore" });
+  }
+}
+
+main().catch((e) => {
+  console.error("✖", e.message ?? e);
+  process.exit(1);
+});

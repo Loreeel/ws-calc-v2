@@ -210,3 +210,27 @@
     cursor: pointer;
   }
 }
+
+/* Чекбокс: вдавленная ячейка, при выборе — золотой квадрат внутри */
+@layer components {
+  .pixel-checkbox {
+    border: 4px solid transparent;
+    border-image-source: var(--frame-inset);
+    border-image-slice: 3;
+    border-image-width: 4px;
+    border-image-repeat: stretch;
+    image-rendering: pixelated;
+    padding: 2px;
+    background: #17131c;
+  }
+  .pixel-checkbox:checked {
+    background: linear-gradient(var(--primary), var(--primary)) content-box, #17131c;
+  }
+  .pixel-checkbox:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  .pixel-checkbox:hover {
+    filter: brightness(1.25);
+  }
+}
