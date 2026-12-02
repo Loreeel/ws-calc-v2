@@ -28,15 +28,16 @@ export const WS_PALADIN_TALENTS: Talent[] = [
     name: "Солнечная печать +",
     category: "talents_minor",
     maxLevel: 1,
-    description: "Увеличивает множитель от % ДД у «Солнечной печати» на 8%.",
-    effect: { type: "skillPowerScalingBonus", skills: ["paladin_solar_seal"], valuePerLevel: 8 }
+    description: "Увеличивает множитель от % маг. ДД у «Солнечной печати» на 8% (в игре — «прирост силы навыка от магического урона»).",
+    effect: { type: "skillPowerScalingBonus", skills: ["paladin_solar_seal"], power: "magic", valuePerLevel: 8 }
   },
   {
     id: "paladin_harad_banner_plus_retribution",
     name: "Воздаяние: Призыв Харада +",
     category: "talents_minor",
     maxLevel: 1,
-    description: "Увеличивает множитель от % ДД у «Знамени Харада» на 8%.",
-    effect: { type: "skillPowerScalingBonus", skills: ["paladin_harad_banner"], valuePerLevel: 8 }
+    description: "Увеличивает множитель от % маг. ДД у «Призыва Харада» на 8%.",
+    note: "Прежде прибавлялся к «Знамени Харада» — «Призыва Харада» в калькуляторе не было. В дереве игры (Воздаяние) — «Призыв Харада +».",
+    effect: { type: "skillPowerScalingBonus", skills: ["paladin_harad_call"], power: "magic", valuePerLevel: 8 }
   }
 ];

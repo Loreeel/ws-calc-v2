@@ -22,6 +22,12 @@ export interface DamageFormula {
   };
   /** Второй источник урона навыка */
   secondary?: DamageFormula;
+  /** Тип нанесения этой части урона, если он не как у навыка (напр. кровотечение от мгновенной атаки) */
+  delivery?: "instant" | "periodic";
+  /** Условная прибавка урона (напр. по оглушённой цели): учитывается, если отмечена у навыка (SkillConfig.conditionOn) */
+  conditional?: { label: string; percentByLevel: ByLevel };
+  /** Урон больше на 1% за каждый 1% недостающего здоровья цели (ввод у навыка — SkillConfig.targetMissingHp) */
+  perTargetMissingHp?: true;
 }
 
 export interface Skill {
@@ -57,7 +63,8 @@ export type TalentEffectType =
   | "targetHpBelowDamagePercent"
   | "debuffEffectPercent"
   | "missingHpStackStatPercent"
-  | "missingHpStackBonusPercent";
+  | "missingHpStackBonusPercent"
+  | "talentEffectPercent";
 
 export interface TalentEffect {
   type: TalentEffectType;
@@ -66,6 +73,12 @@ export interface TalentEffect {
   part?: "primary" | "secondary";
   baseValue?: number;
   valuePerLevel?: number;
+  /** Значения по уровням, когда они не линейные (пассивные навыки из архива игры); важнее baseValue/valuePerLevel */
+  valueByLevel?: ByLevel;
+  /** talentEffectPercent: талант, чей эффект усиливается на (valuePerLevel × уровень)% */
+  talent?: string;
+  /** skillPowerScalingBonus у гибридной формулы: только к части от этой силы («прирост силы навыка от магического урона») */
+  power?: DamageType;
   targetTypes?: string[];
   perPlayer?: number;
   cap?: number;
@@ -94,6 +107,8 @@ export interface Talent {
   forcesMissingHpFor?: string;
   forcedMissingHpValue?: number;
   skillHint?: string;
+  /** Навык серии доспехов: 0 ткань, 1 кожа, 2 латы — есть только у классов, которые носят этот доспех (CLASS_ARMOR) */
+  armor?: 0 | 1 | 2;
 }
 
 /** Справочная запись о дебаффе на цели (в расчёте пока не участвует) */

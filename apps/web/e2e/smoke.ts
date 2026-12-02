@@ -67,9 +67,11 @@ async function main() {
     // узел без привязки к расчёту («Точность: I ранг») — отмечается, на урон не влияет
     await page.locator('[data-node="14:46"]').click();
     await page.getByRole("checkbox", { name: "Гильдия Альмахада: Сила стихий" }).check();
+    // Навыки гильдии: «Сила гильдии» 3 ур. — 10% силы
+    await page.getByRole("radio", { name: "Гильдия", exact: true }).click();
+    await page.getByLabel("Сила гильдии: уровень").selectOption("3");
 
     await page.getByRole("tab", { name: "Бафы" }).click();
-    await page.getByLabel("Гильдия", { exact: true }).selectOption("10");
     await page.getByRole("checkbox", { name: "Битва" }).check();
 
     await page.getByRole("radio", { name: "Элитный" }).click();
@@ -86,7 +88,7 @@ async function main() {
     calc.setTalentAffiliation(s, "mage", "branch", "pyromancy");
     calc.setTalentLevel(s, "mage_magma_boulder", 1);
     calc.setTalentLevel(s, "guild_of_almahada_elemental_power", 1);
-    calc.setBuffInput(s, "guild", { percent: 10 });
+    calc.setGuildSkill(s, 18, 3);
     calc.setBuffInput(s, "battle", { active: true });
     s.targetId = "elite";
     calc.setSkillLevel(s, "mage_fireball", 3);

@@ -60,29 +60,40 @@ import { WS_BEASTMASTER_TALENTS } from "./classes/beastmaster/talents";
  * у Искателя фиксирует ввод "Внутренней ярости" на 70%).
  */
 
-export function WS_CLASS_TALENTS(specific?: Talent[]): Talent[] {
-  return (specific || []).concat(WS_SHARED_MINOR_TALENTS);
+/**
+ * Доспехи класса: 0 ткань, 1 кожа, 2 латы — из архива игры (classes.csd, public/game-data/equipment.json «classes»).
+ * Навыки серий доспехов (Talent.armor) достаются только классам, которые носят этот доспех.
+ */
+export const CLASS_ARMOR: Record<string, number[]> = {
+  paladin: [1, 2], priest: [0], mage: [0], barbarian: [1, 2], rogue: [1], shaman: [0], blade_dancer: [1, 2],
+  ranger: [1], druid: [0], death_knight: [1, 2], necromancer: [0], warlock: [0], seeker: [1], hunter: [1],
+  warden: [1, 2], charmer: [0, 2], templar: [0, 2], chieftain: [0, 1], beastmaster: [0, 1], reaper: [1, 2],
+};
+
+export function WS_CLASS_TALENTS(classId: string, specific?: Talent[]): Talent[] {
+  const armor = CLASS_ARMOR[classId] ?? [0, 1, 2];
+  return (specific || []).concat(WS_SHARED_MINOR_TALENTS.filter((t) => t.armor == null || armor.includes(t.armor)));
 }
 
 export const WS_TALENTS: Record<string, Talent[]> = {
-  paladin: WS_CLASS_TALENTS(WS_PALADIN_TALENTS),
-  mage: WS_CLASS_TALENTS(WS_MAGE_TALENTS),
-  priest: WS_CLASS_TALENTS(WS_PRIEST_TALENTS),
-  seeker: WS_CLASS_TALENTS(WS_SEEKER_TALENTS),
-  templar: WS_CLASS_TALENTS(WS_TEMPLAR_TALENTS),
-  blade_dancer: WS_CLASS_TALENTS(WS_BLADE_DANCER_TALENTS),
-  ranger: WS_CLASS_TALENTS(WS_RANGER_TALENTS),
-  druid: WS_CLASS_TALENTS(WS_DRUID_TALENTS),
-  warden: WS_CLASS_TALENTS(WS_WARDEN_TALENTS),
-  beastmaster: WS_CLASS_TALENTS(WS_BEASTMASTER_TALENTS),
-  barbarian: WS_CLASS_TALENTS(),
-  rogue: WS_CLASS_TALENTS(),
-  shaman: WS_CLASS_TALENTS(),
-  hunter: WS_CLASS_TALENTS(),
-  chieftain: WS_CLASS_TALENTS(),
-  necromancer: WS_CLASS_TALENTS(),
-  warlock: WS_CLASS_TALENTS(),
-  death_knight: WS_CLASS_TALENTS(),
-  charmer: WS_CLASS_TALENTS(),
-  reaper: WS_CLASS_TALENTS()
+  paladin: WS_CLASS_TALENTS("paladin", WS_PALADIN_TALENTS),
+  mage: WS_CLASS_TALENTS("mage", WS_MAGE_TALENTS),
+  priest: WS_CLASS_TALENTS("priest", WS_PRIEST_TALENTS),
+  seeker: WS_CLASS_TALENTS("seeker", WS_SEEKER_TALENTS),
+  templar: WS_CLASS_TALENTS("templar", WS_TEMPLAR_TALENTS),
+  blade_dancer: WS_CLASS_TALENTS("blade_dancer", WS_BLADE_DANCER_TALENTS),
+  ranger: WS_CLASS_TALENTS("ranger", WS_RANGER_TALENTS),
+  druid: WS_CLASS_TALENTS("druid", WS_DRUID_TALENTS),
+  warden: WS_CLASS_TALENTS("warden", WS_WARDEN_TALENTS),
+  beastmaster: WS_CLASS_TALENTS("beastmaster", WS_BEASTMASTER_TALENTS),
+  barbarian: WS_CLASS_TALENTS("barbarian"),
+  rogue: WS_CLASS_TALENTS("rogue"),
+  shaman: WS_CLASS_TALENTS("shaman"),
+  hunter: WS_CLASS_TALENTS("hunter"),
+  chieftain: WS_CLASS_TALENTS("chieftain"),
+  necromancer: WS_CLASS_TALENTS("necromancer"),
+  warlock: WS_CLASS_TALENTS("warlock"),
+  death_knight: WS_CLASS_TALENTS("death_knight"),
+  charmer: WS_CLASS_TALENTS("charmer"),
+  reaper: WS_CLASS_TALENTS("reaper")
 };

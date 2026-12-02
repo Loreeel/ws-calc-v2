@@ -10,6 +10,14 @@ import type { Talent } from "../../../types";
 
 export const WS_TEMPLAR_TALENTS: Talent[] = [
   {
+    id: "templar_grace",
+    name: "Благодать",
+    category: "skills",
+    maxLevel: 5,
+    description: "Эффект на персонажа на 22 / 24 / 26 / 28 / 30 сек. (597): физическая и магическая сила +10 / 13 / 15 / 18 / 22%. Отметьте уровень, если эффект на персонаже.",
+    effect: { type: "bothPowerPercent", valueByLevel: { 1: 10, 2: 13, 3: 15, 4: 18, 5: 22 } }
+  },
+  {
     id: "templar_censure_plus_oath_keeper",
     name: "Хранитель клятвы: Порицание +",
     category: "talents_minor",
@@ -23,7 +31,7 @@ export const WS_TEMPLAR_TALENTS: Talent[] = [
     category: "talents_minor",
     maxLevel: 3,
     description: "Увеличивает множитель от % ДД (физ. часть) у «Вихря покаяния» на 2% / 4% / 6% (по уровням 1-3).",
-    effect: { type: "skillPowerScalingBonus", skills: ["templar_whirlwind_of_repentance"], baseValue: 2, valuePerLevel: 2 }
+    effect: { type: "skillPowerScalingBonus", skills: ["templar_whirlwind_of_repentance"], power: "physical", baseValue: 2, valuePerLevel: 2 }
   },
   {
     id: "templar_forbidden_technique_plus_faith_bastion",

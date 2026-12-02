@@ -151,6 +151,14 @@ function Relics({ skill, cfg }: { skill: Skill; cfg: SkillConfig }) {
 
 function SkillCard({ skill, state, eff, target }: { skill: Skill; state: CalcState; eff: EffectiveStats; target: Target }) {
   const setSkillLevel = useCalc((x) => x.setSkillLevel);
+  const mutate = useCalc((x) => x.mutate);
+  const conditional = skill.damageFormula?.conditional;
+  const setCondition = (on: boolean) =>
+    mutate((s) => {
+      const c = skillConfigOf(s, skill.id);
+      s.skillsConfig[skill.id] = { ...c, ...(on ? { conditionOn: true } : {}) };
+      if (!on) delete s.skillsConfig[skill.id]!.conditionOn;
+    });
   const cfg = skillConfigOf(state, skill.id);
   const b = getSkillDamageBreakdown(skill, eff, target, cfg, state);
   const isMirror = !!skill.mirrorsSkills;
@@ -211,6 +219,34 @@ function SkillCard({ skill, state, eff, target }: { skill: Skill; state: CalcSta
             onChange={(v) => setSkillLevel(skill.id, v || 1)}
           />
         </label>
+        {skill.damageFormula?.perTargetMissingHp && (
+          <label className="flex items-center gap-1 text-xs text-muted-foreground" title="+1% урона за каждый 1% недостающего здоровья цели">
+            Нет HP цели, %
+            <NumberField
+              className="h-8 w-16"
+              aria-label={`${skill.name}: недостающее здоровье цели, %`}
+              min={0}
+              max={100}
+              value={cfg.targetMissingHp ?? 0}
+              onChange={(v) =>
+                mutate((s) => {
+                  const c = skillConfigOf(s, skill.id);
+                  s.skillsConfig[skill.id] = { ...c, targetMissingHp: Math.min(Math.max(v || 0, 0), 100) };
+                  if (!s.skillsConfig[skill.id]!.targetMissingHp) delete s.skillsConfig[skill.id]!.targetMissingHp;
+                })
+              }
+            />
+          </label>
+        )}
+        {conditional && (
+          <label
+            className="flex cursor-pointer items-center gap-1 text-xs text-muted-foreground"
+            title={`+${conditional.percentByLevel[cfg.level] ?? 0}% урона навыка`}
+          >
+            <PixelCheckbox aria-label={`${skill.name}: ${conditional.label}`} checked={!!cfg.conditionOn} onChange={setCondition} />
+            {conditional.label}
+          </label>
+        )}
         {!skill.noRelics && <Relics skill={skill} cfg={cfg} />}
       </div>
     </div>

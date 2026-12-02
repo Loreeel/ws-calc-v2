@@ -69,15 +69,6 @@ export function BuffsPanel() {
               onChange={(value) => setBuffInput("scroll", { value })}
             />
           </Row>
-          <Row name="Гильдия" suffix="физ. + маг. ДД">
-            <PixelSelect
-              className="w-24"
-              aria-label="Гильдия"
-              value={b.guild.percent}
-              options={[[0, "Нет"], [3, "3%"], [6, "6%"], [10, "10%"]] as const}
-              onChange={(percent) => setBuffInput("guild", { percent })}
-            />
-          </Row>
           <Row name="Замок" suffix="× 1.5% физ. + маг. ДД">
             <Stepper label="Замок: стаки" value={b.castle.stacks || 0} min={0} max={5} onChange={(stacks) => setBuffInput("castle", { stacks })} />
           </Row>

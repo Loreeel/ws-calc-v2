@@ -8,6 +8,23 @@ import type { Talent } from "../../../types";
 
 export const WS_PRIEST_TALENTS: Talent[] = [
   {
+    id: "priest_valor_aura",
+    name: "Аура доблести",
+    category: "skills",
+    maxLevel: 4,
+    defaultLevel: 4,
+    description: "Навык постоянного действия (87): физическая и магическая сила персонажа и группы на локации +9 / 12 / 15 / 18%.",
+    effect: { type: "bothPowerPercent", valueByLevel: { 1: 9, 2: 12, 3: 15, 4: 18 } }
+  },
+  {
+    id: "priest_divine_help",
+    name: "Помощь богов",
+    category: "skills",
+    maxLevel: 4,
+    description: "Эффект на персонажа или члена группы на 15 / 20 / 25 / 30 сек. (136): «Сила критического урона» +10 / 15 / 20 / 30%, «Критический удар» +4 / 6 / 8 / 10%, скорость атаки +5 / 7 / 9 / 12%. Отметьте уровень, если эффект на персонаже.",
+    effect: { type: "allSkillsCritDamagePercent", valueByLevel: { 1: 10, 2: 15, 3: 20, 4: 30 } }
+  },
+  {
     id: "priest_tears_of_harad_plus_covenant",
     name: "Служение свету: Слёзы Харада +",
     category: "talents_minor",

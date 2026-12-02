@@ -99,6 +99,9 @@ function randomState(classId: string, r: Rng): CalcState {
   return s;
 }
 
+/** Классы, сверенные с архивом игры: данные и формулы — свои */
+const REVIEWED = ["seeker", "paladin", "priest", "templar"];
+
 describe("паритет со старым сайтом", { skip: legacyAvailable ? false : `старый сайт не найден: ${legacyRoot}` }, () => {
   const old = legacyAvailable ? loadLegacy() : null;
   const F = old?.WsFormulas;
@@ -108,7 +111,24 @@ describe("паритет со старым сайтом", { skip: legacyAvailabl
     const mage = old.WS_TALENTS.mage as { id: string }[];
     const i = mage.findIndex((t) => t.id === "mage_fireball_plus_pyro_geo");
     if (i >= 0) mage[i] = plain(calc.WS_TALENTS.mage!.find((t) => t.id === "mage_fireball_plus_pyro_geo_ranked")!);
+    // Избранные (Искатель, Паладин, Жрец, Храмовник) сверены с архивом игры: числа навыков, пассивные навыки по
+    // уровням, кровотечения, условия, гибридные формулы — того, чего у старого сайта нет. Их данные заменяются,
+    // формулы проверяются своими тестами (seeker.test.ts, chosen.test.ts).
+    for (const id of REVIEWED) old.WS_TALENTS[id] = plain(calc.WS_TALENTS[id]);
+    // Навыки серий доспехов (Talent.armor) — только у классов с этим доспехом и с числами из архива игры; у старого
+    // сайта «Сокрушительная воля» была у всех. Остальные таланты по-прежнему сравниваются со старыми.
+    for (const [cls, list] of Object.entries(calc.WS_TALENTS)) {
+      const oldList = old.WS_TALENTS[cls] as { id: string }[];
+      old.WS_TALENTS[cls] = list.map((t) => (t.armor != null ? plain(t) : oldList.find((o) => o.id === t.id) ?? plain(t)));
+    }
+    const oldClasses = old.WS_CLASSES as { id: string; skills: unknown }[];
+    for (const id of REVIEWED) oldClasses.find((c) => c.id === id)!.skills = plain(calc.WS_CLASSES.find((c) => c.id === id)!.skills);
   }
+  // Формулы своими тестами: сверенные классы и Легион — у него теперь фракционные навыки «Сила гор» / «Преданность»
+  // (FACTION_PASSIVES), которых у старого сайта не было; остальное у Легиона — заглушки навыков.
+  const OWN_FORMULAS = new Set([...REVIEWED, ...calc.WS_CLASSES.filter((c) => c.union === "legion").map((c) => c.id)]);
+  // Мутаторы: Искатель — ветки дерева (TALENT_BRANCH_IDS), которых старый сайт не знает
+  const OWN_MUTATORS = new Set(["seeker"]);
 
   it("данные совпадают", () => {
     assert.deepEqual(plain(calc.WS_CLASSES), plain(old.WS_CLASSES));
@@ -124,11 +144,12 @@ describe("паритет со старым сайтом", { skip: legacyAvailabl
   it("состояние по умолчанию и mergeWithDefaults совпадают", () => {
     old.WsState.restore({});
     assert.deepEqual(plain(calc.buildDefaultState()), plain(old.WsState.snapshot()));
-    const partial = { classId: "mage", stats: { level: 20 }, buffInputs: { guild: { percent: 6 } }, talents: { x: 1 } };
+    // Бафф «Гильдия» переносится на вкладку «Гильдия» (state.ts migrateGuildBuff) — проверяется в chosen.test.ts
+    const partial = { classId: "mage", stats: { level: 20 }, buffInputs: { castle: { stacks: 2 } }, talents: { x: 1 } };
     assert.deepEqual(plain(calc.mergeWithDefaults(partial)), plain(old.WsState.mergeWithDefaults(partial)));
   });
 
-  for (const cls of calc.WS_CLASSES) {
+  for (const cls of calc.WS_CLASSES.filter((c) => !OWN_FORMULAS.has(c.id))) {
     it(`формулы: ${cls.id} (${SCENARIOS_PER_CLASS} случайных сборок)`, () => {
       const r = rng(cls.id.split("").reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7));
       const oldCls = old.WS_CLASSES.find((c: { id: string }) => c.id === cls.id);
@@ -175,6 +196,7 @@ describe("паритет со старым сайтом", { skip: legacyAvailabl
     const S = old.WsState;
     for (let n = 0; n < OPS_SEQUENCES; n++) {
       const cls = r.pick(calc.WS_CLASSES);
+      if (OWN_MUTATORS.has(cls.id)) continue;
       const state = randomState(cls.id, r);
       S.restore(plain(state));
       const talents = calc.WS_TALENTS[cls.id] ?? [];

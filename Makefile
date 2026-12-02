@@ -2,7 +2,7 @@
 # Список команд: make help
 
 .DEFAULT_GOAL := help
-.PHONY: help install env dev api web build start typecheck test e2e check clean import-skills import-equipment update-talent-ranks
+.PHONY: help install env dev api web build start typecheck test e2e check clean import-skills import-equipment update-talent-ranks import-guild-skills
 
 help: ## Показать список команд
 	@node -e "require('fs').readFileSync('Makefile','utf8').split(/\r?\n/).forEach(l=>{const m=l.match(/^([a-z0-9-]+):.*?## (.*)$$/);if(m)console.log('  make '+m[1].padEnd(10)+' '+m[2])})"
@@ -50,3 +50,6 @@ update-talent-ranks: ## Настоящие ранги и числа талант
 
 import-equipment: ## Импорт предметов, чар и ограничений классов из warspear.pak (WARSPEAR_PAK или ../ws-dd-counter/game-files)
 	node tools/import-equipment.mjs
+
+import-guild-skills: ## Навыки гильдии (уровни 1–3 с описаниями) из warspear.pak в packages/calc/src/data/guild-skills.ts
+	node tools/import-guild-skills.mjs

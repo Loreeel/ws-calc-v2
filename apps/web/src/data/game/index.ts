@@ -2,8 +2,9 @@
  * Игровые данные из архива игры (tools/import-skills.mjs): деревья талантов всех классов, иконки навыков
  * и талантов калькулятора. Деревья (public/game-data/trees.json, ≈0.9 МБ) загружаются по запросу
  * (loadGameTrees / useGameTrees); до загрузки getGameData отдаёт класс без деревьев.
- * Привязка узлов к талантам калькулятора — пока только у Мага (mage-binding.ts), у остальных узлы отмечаются
- * для сборки (state.treePicks).
+ * Привязка узлов к талантам калькулятора: у Мага — mage-binding.ts; у остальных классов — общие для всех классов
+ * таланты (COMMON_NODES, id таланта игры один во всех деревьях) и свои узлы класса (CLASS_NODES). Узлы без
+ * привязки отмечаются для сборки (state.treePicks).
  */
 import { useEffect, useState } from "react";
 import classesJson from "./classes.json";
@@ -97,6 +98,74 @@ const GUILD_TREES = [
 ];
 const HOLIDAY_TREES = [41, 42, 45];
 
+/** Таланты, общие для всех классов: id таланта игры → талант калькулятора (_shared-minor-talents.ts) */
+const COMMON_NODES: Record<number, string> = {
+  45: "feral_fury_1", 140: "feral_fury_2", 141: "feral_fury_3", 142: "feral_fury_4",
+  157: "animal_rage_1", 159: "animal_rage_2", 161: "animal_rage_3", 163: "animal_rage_4",
+  52: "power_attack_rank1", 150: "power_attack_rank2", 463: "power_attack_rank3",
+  // «Силовая атака: III ранг» в каждой ветке — 4-й ранг калькулятора (значения те же)
+  464: "power_attack_rank4", 528: "power_attack_rank4", 535: "power_attack_rank4",
+  51: "long_death", 53: "moment_of_power", 478: "predator_frenzy_1", 479: "predator_frenzy_2",
+};
+/** Общие деревья: "<дерево>:<талант>" → талант калькулятора */
+const COMMON_TREE_NODES: Record<string, string> = {
+  "52:1137": "guild_of_mages_battle_phalanx",
+  "1:40": "underwater_territory_long_standoff",
+};
+
+/**
+ * Свои узлы классов (кроме Мага): ветки дерева класса по подветке игры и "<дерево>:<талант>" → талант калькулятора.
+ * Искатель (дерево 21): см. data/classes/seeker/talents.ts.
+ */
+const CLASS_NODES: Record<string, { branches: Record<number, string>; talents: Record<string, string> }> = {
+  // Паладин (дерево 17): Воздаяние 0–2, Святой воин 3–5, Оплот веры 6–8
+  paladin: {
+    branches: {},
+    talents: {
+      "17:686": "paladin_cleansing_plus_holy_warrior",
+      "17:682": "paladin_cleansing_plus_retribution",
+      "17:683": "paladin_solar_seal_plus",
+      "17:681": "paladin_harad_banner_plus_retribution",
+    },
+  },
+  // Жрец (дерево 26): Служение свету 0–2, Инквизиция 3–5, Священный гнев 6–8
+  priest: {
+    branches: {},
+    talents: {
+      "26:647": "priest_tears_of_harad_plus_covenant",
+      "26:648": "priest_tears_of_harad_plus_inquisition",
+      "26:652": "priest_tears_of_harad_plus_holy_wrath",
+      "26:649": "priest_retribution_plus_inquisition",
+      "26:651": "priest_mystical_mark_plus_inquisition",
+      "26:655": "priest_light_judgment_plus_holy_wrath",
+    },
+  },
+  // Храмовник (дерево 13): Твердыня веры 0–2, Хранитель клятвы 3–5, Тактик 6–8
+  templar: {
+    branches: {},
+    talents: {
+      "13:696": "templar_censure_plus_oath_keeper",
+      "13:692": "templar_whirlwind_plus_faith_bastion",
+      "13:245": "templar_forbidden_technique_plus_faith_bastion",
+      "13:246": "templar_life_particle_plus",
+    },
+  },
+  seeker: {
+    branches: { 53: "seeker_steel_whirlwind", 54: "seeker_ruthlessness", 55: "seeker_righteous_fury" },
+    talents: {
+      "21:241": "seeker_dangerous_strike_plus_minor",
+      "21:207": "seeker_debilitating_pain",
+      // Стальной смерч
+      "21:659": "seeker_inner_rage_plus",
+      // Беспощадность
+      "21:660": "seeker_hardening_plus",
+      "21:663": "seeker_bloodlust_plus_ruthlessness",
+      // Праведная ярость
+      "21:667": "seeker_slash_plus_righteous_fury",
+    },
+  },
+};
+
 // ---------- Загрузка деревьев ----------
 
 let TREES: Record<number, GameTree> | null = null;
@@ -142,17 +211,29 @@ export function useGameTrees(): { ready: boolean; error: string | null } {
 
 // ---------- Данные класса ----------
 
-/** Ветки дерева класса по подветкам игры: строка выбора + 1, по три столбца вокруг узла подветки */
-function autoBinding(classTree: GameTree | undefined): TreeBinding {
+/** Ветки дерева класса по подветкам игры: строка выбора + 1, по три столбца вокруг узла подветки; общие таланты */
+function autoBinding(classId: string, classTree: GameTree | undefined): TreeBinding {
   const subs = classTree?.subtrees ?? [];
+  const own = CLASS_NODES[classId];
+  const talents: Record<string, string> = { ...COMMON_TREE_NODES };
+  for (const node of classTree?.nodes ?? []) {
+    const id = COMMON_NODES[node.id];
+    if (id) talents[`${classTree!.id}:${node.id}`] = id;
+  }
   return {
     classTreeId: classTree?.id ?? -1,
     branchStartRow: subs.length ? Math.min(...subs.map((s) => s.row)) : Infinity,
-    branches: subs.map((s) => ({ id: `branch_${s.id}`, name: s.name, cols: [s.col - 1, s.col, s.col + 1], subtree: s.id, icon: s.icon })),
+    branches: subs.map((s) => ({
+      id: own?.branches[s.id] ?? `branch_${s.id}`,
+      name: s.name,
+      cols: [s.col - 1, s.col, s.col + 1],
+      subtree: s.id,
+      icon: s.icon,
+    })),
     guildTrees: GUILD_TREES,
     shipGraveyardTreeId: SHIP_GRAVEYARD,
     holidayTreeIds: HOLIDAY_TREES,
-    talents: {},
+    talents: { ...talents, ...own?.talents },
   };
 }
 
@@ -165,7 +246,7 @@ export function getGameData(classId: string | null): ClassGameData | null {
   if (hit) return hit;
   const ids = [info.tree, SHIP_GRAVEYARD, ...GUILD_TREES.map((g) => g.treeId), ...HOLIDAY_TREES];
   const trees = TREES ? ids.map((id) => TREES![id]).filter((t): t is GameTree => !!t) : [];
-  const auto = autoBinding(trees[0]);
+  const auto = autoBinding(classId, trees[0]);
   const binding: TreeBinding =
     classId === "mage"
       ? {

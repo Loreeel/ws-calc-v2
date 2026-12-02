@@ -9,6 +9,9 @@ export const SKILL_GAME_IDS: Record<string, number> = {
   paladin_cleansing: 39,
   paladin_solar_seal: 106,
   paladin_harad_banner: 103,
+  paladin_harad_call: 124,
+  paladin_stunning_blow: 125,
+  paladin_prayer: 385,
   mage_fireball: 56,
   mage_time_warp: 57,
   mage_stone_shards: 58,
@@ -64,10 +67,29 @@ export const SKILL_GAME_TALENT_IDS: Record<string, number> = {
   mage_magic_phantom: 1116,
 };
 
+/**
+ * Пассивный навык игры, который в калькуляторе разделён по оружию (Ожесточение): при переносе ставится тот талант,
+ * чьё оружие экипировано («двуручное» — любое двуручное ближнего боя, «кинжалы» — кинжал в правой руке)
+ */
+export const TALENT_GAME_SKILL_WEAPON: Record<string, "twoHanded" | "dagger"> = {
+  seeker_hardening_2h_skill: "twoHanded",
+  seeker_hardening_daggers_skill: "dagger",
+};
+
 /** Талант калькулятора, который в игре — навык (пассивные навыки класса): уровень — уровень навыка */
 export const TALENT_GAME_SKILL_IDS: Record<string, number> = {
   mage_dragon_eye: 113,
   seeker_inspiration: 210,
+  priest_valor_aura: 87,
+  seeker_inner_rage: 240,
+  seeker_solar_might: 221,
+  seeker_hardening_2h_skill: 211,
+  seeker_hardening_daggers_skill: 211,
+  // Навыки серий доспехов без эффекта в расчёте — отмечаются, если серия надета (у «Закалённого оружия»
+  // и «Сокрушительной воли» уровень — условие или число баффов, их отмечают вручную)
+  leather_unyielding_rage: 587,
+  leather_deadly_illusion: 461,
+  leather_guillotine: 901,
   bd_parrying: 15,
   bd_enlightenment: 133,
   bd_blade_power: 167,

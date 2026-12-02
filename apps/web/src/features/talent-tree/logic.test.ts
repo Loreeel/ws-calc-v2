@@ -73,3 +73,62 @@ describe("дерево талантов Мага", () => {
     assert.equal(s.treePicks, undefined);
   });
 });
+
+describe("дерево талантов Искателя", () => {
+  const sd = getGameData("seeker")!;
+  const tree = findTree(sd, 21);
+  const seeker = () => {
+    const s = buildDefaultState();
+    selectClass(s, "seeker");
+    s.talents = {};
+    return s;
+  };
+
+  it("общие и свои узлы привязаны к существующим талантам; ветки — по подветкам игры", () => {
+    const s = seeker();
+    assert.deepEqual(sd.binding.branches.map((b) => [b.id, b.name, b.cols]), [
+      ["seeker_steel_whirlwind", "Стальной смерч", [0, 1, 2]],
+      ["seeker_ruthlessness", "Беспощадность", [3, 4, 5]],
+      ["seeker_righteous_fury", "Праведная ярость", [6, 7, 8]],
+    ]);
+    for (const [key, talentId] of Object.entries(sd.binding.talents)) {
+      const [treeId, nodeId] = key.split(":").map(Number);
+      const t = findTree(sd, treeId!);
+      const n = node(t, nodeId!);
+      assert.ok(n, `нет узла ${key}`);
+      assert.equal(nodeState(s, sd, t, n).talent?.id, talentId, key);
+    }
+    assert.equal(sd.binding.talents["21:53"], "moment_of_power");
+    assert.equal(sd.binding.talents["21:528"], "power_attack_rank4");
+  });
+
+  it("узел ветки выбирает ветку и ставит уровень таланта; смена ветки его снимает", () => {
+    const s = seeker();
+    setNodeRank(s, sd, tree, node(tree, 667), 3); // Праведная ярость: Рассекание +
+    assert.equal(currentArea(s, "branch"), "seeker_righteous_fury");
+    assert.equal(s.talents.seeker_slash_plus_righteous_fury, 3);
+    setNodeRank(s, sd, tree, node(tree, 660), 1); // Беспощадность: Ожесточение +
+    assert.equal(currentArea(s, "branch"), "seeker_ruthlessness");
+    assert.equal(s.talents.seeker_slash_plus_righteous_fury, undefined);
+    assert.equal(s.talents.seeker_hardening_plus, 1);
+    assert.equal(nodeKey(tree, node(tree, 660)), "21:660");
+  });
+});
+
+describe("деревья Паладина, Жреца, Храмовника", () => {
+  for (const [classId, treeId, count] of [["paladin", 17, 4], ["priest", 26, 6], ["templar", 13, 4]] as const) {
+    it(`${classId}: привязки указывают на существующие узлы и таланты калькулятора`, () => {
+      const d = getGameData(classId)!;
+      const s = buildDefaultState();
+      selectClass(s, classId);
+      const own = Object.keys(d.binding.talents).filter((k) => k.startsWith(`${treeId}:`) && !/^\d+:(45|140|141|142|157|159|161|163|52|150|463|464|528|535|51|53|478|479)$/.test(k));
+      assert.equal(own.length, count);
+      for (const [key, talentId] of Object.entries(d.binding.talents)) {
+        const [t, n] = key.split(":").map(Number);
+        const tree = findTree(d, t!);
+        assert.ok(node(tree, n!), `нет узла ${key}`);
+        assert.equal(nodeState(s, d, tree, node(tree, n!)).talent?.id, talentId, key);
+      }
+    });
+  }
+});

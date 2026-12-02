@@ -13,6 +13,7 @@ import { WS_DAMAGE_GRID } from "./data/damage-grid";
 import { WS_TALENTS } from "./data/talents";
 import { WS_TARGETS } from "./data/targets";
 import { activeBookEffects, bookStatBonus } from "./books";
+import { guildPowerEntries, guildStatBonus } from "./guild";
 import { relicById } from "./relics";
 import type { CalcState, SkillConfig } from "./state";
 import type { DamageFormula, DamageType, Skill, Talent, TalentEffect, Target } from "./types";
@@ -67,6 +68,14 @@ function activeTalentEffects(state: CalcState): { t: Talent; eff: TalentEffect; 
     if (!t || !t.effect) return;
     out.push({ t, eff: t.effect, level });
   });
+  // «… +»: усиление эффекта другого таланта (Ожесточение + → Ожесточение) — его значение на текущем уровне × (1 + X/100)
+  for (const boost of out) {
+    if (boost.eff.type !== "talentEffectPercent") continue;
+    const target = out.find((x) => x.t.id === boost.eff.talent);
+    if (!target) continue;
+    const value = getTalentPercentValue(target.eff, target.level) * (1 + getTalentPercentValue(boost.eff, boost.level) / 100);
+    target.eff = { ...target.eff, valueByLevel: { [target.level]: Math.round(value * 1e4) / 1e4 } };
+  }
   return out;
 }
 
@@ -116,11 +125,23 @@ export function getPlayerCountPercent(talent: Talent, state: CalcState): number 
 }
 
 /**
+ * Фракционные навыки: «Духовность» (Избранные, 45) и «Сила гор» (Горные кланы, 5) — сила +2%, здоровье +4%;
+ * «Сосредоточенность» (Перворождённые, 11) и «Преданность» (Проклятые, 47) — сила +4%, здоровье +2%.
+ */
+export const FACTION_PASSIVES: Record<string, { label: string; power: number }> = {
+  chosen: { label: "Духовность (фракция Chosen)", power: 2 },
+  firstborn: { label: "Сосредоточенность (фракция Firstborn)", power: 4 },
+  mountain_clans: { label: "Сила гор (фракция Mountain Clans)", power: 2 },
+  forsaken: { label: "Преданность (фракция Forsaken)", power: 4 },
+};
+
+/**
  * Значение %-эффекта таланта на уровне. По умолчанию линейно (valuePerLevel*level).
  * Если задан baseValue — это значение на 1 уровне, valuePerLevel добавляется за каждый
  * уровень сверх первого (напр. Манипуляция пространством: 6/8/10/.../18 на ур. 1–7).
  */
 export function getTalentPercentValue(effect: TalentEffect, level: number): number {
+  if (effect.valueByLevel) return effect.valueByLevel[level] ?? 0;
   if (effect.baseValue != null) {
     return effect.baseValue + effect.valuePerLevel! * (level - 1);
   }
@@ -225,6 +246,8 @@ export function getPowerBreakdown(state: CalcState, type: DamageType): PowerBrea
   // Гильдия/Замок/Битва — на физ. И маг. ДД одновременно.
   const guildCfg = state.buffInputs && state.buffInputs.guild;
   if (guildCfg && guildCfg.percent) percentEntries.push({ label: "Гильдия", value: guildCfg.percent });
+  // Навыки гильдии: «Сила гильдии», «Страж гильдии»
+  percentEntries.push(...guildPowerEntries(state));
 
   const castleCfg = state.buffInputs && state.buffInputs.castle;
   if (castleCfg && castleCfg.stacks) percentEntries.push({ label: "Замок", value: castleCfg.stacks * 1.5 });
@@ -240,13 +263,10 @@ export function getPowerBreakdown(state: CalcState, type: DamageType): PowerBrea
     }
   });
 
-  // Фракционные навыки Sentinels: «Духовность» (Chosen, +2%) и «Сосредоточенность» (Firstborn, +4%).
+  // Фракционный навык (skills.csd, есть в skill_matrix каждого класса фракции): физ. и маг. сила
   const cls = WS_CLASSES.find((c) => c.id === state.classId);
-  if (cls && cls.faction === "chosen") {
-    percentEntries.push({ label: "Духовность (фракция Chosen)", value: 2 });
-  } else if (cls && cls.faction === "firstborn") {
-    percentEntries.push({ label: "Сосредоточенность (фракция Firstborn)", value: 4 });
-  }
+  const faction = cls && FACTION_PASSIVES[cls.faction];
+  if (faction) percentEntries.push({ label: faction.label, value: faction.power });
 
   const percentTotal = percentEntries.reduce((sum, e) => sum + e.value, 0);
   const finalValue = fixTotal * (1 + percentTotal / 100);
@@ -276,6 +296,12 @@ export function getEffectiveStats(state: CalcState): EffectiveStats {
   }
   for (const { effect } of books) {
     if (effect.per) s[effect.target] = (s[effect.target] || 0) + Math.floor((s[effect.per.stat] || 0) / effect.per.step) * effect.value;
+  }
+
+  // Навыки гильдии: сила крит. урона, скорость атаки, пробивная способность, точность (как в окне игры)
+  for (const stat of ["critDamagePower", "attackSpeed", "penetrationPower", "accuracy"]) {
+    const bonus = guildStatBonus(state, stat);
+    if (bonus) s[stat] = (s[stat] || 0) + bonus;
   }
 
   // Бафы, бьющие по «(%)»-статам, прибавляются к проценту напрямую.
@@ -370,8 +396,8 @@ export function getTargetHpBonusPercent(state: CalcState, talentInputsState: Rec
 }
 
 /** Бонус по типу нанесения урона (Момент силы — мгновенный, Долгая смерть — периодический). */
-export function getSkillDeliveryTypeDamageBonusPercent(skill: Skill, state: CalcState): number {
-  const deliveryType = skill.damageDelivery || "instant";
+export function getSkillDeliveryTypeDamageBonusPercent(skill: Skill, state: CalcState, delivery?: "instant" | "periodic"): number {
+  const deliveryType = delivery || skill.damageDelivery || "instant";
   let bonus = 0;
   for (const { eff, level } of activeTalentEffects(state)) {
     if (eff.type === "damageDeliveryTypePercent" && eff.deliveryType === deliveryType) {
@@ -447,7 +473,8 @@ export function getTalentCritDamageBonusPercent(state: CalcState, targetId?: str
  * Бонусы талантов НЕ прибавляются к самому стату critDamagePower; учебники — прибавляются (как в окне персонажа).
  */
 export function getCritDamageMultiplier(state: CalcState, skillId?: string): number {
-  const statPercent = (state.stats.critDamagePower || 0) + bookStatBonus(state, "critDamagePower");
+  const statPercent =
+    (state.stats.critDamagePower || 0) + bookStatBonus(state, "critDamagePower") + guildStatBonus(state, "critDamagePower");
   const talentPercent = getTalentCritDamageBonusPercent(state, state.targetId, skillId);
   const buffPercent = getBuffCritDamageBonusPercent(state);
   const relicPercent = skillId ? getSkillRelicCritDamagePercent(state.skillsConfig[skillId]) : 0;
@@ -504,11 +531,18 @@ export function getSkillRelicCritDamagePercent(skillConfig: SkillConfig | undefi
  * part фильтрует таланты для навыков с двумя источниками урона; таланты без effect.part
  * применяются к любой части.
  */
-export function getSkillPowerScalingBonus(skillId: string, state: CalcState, part?: "primary" | "secondary"): number {
+export function getSkillPowerScalingBonus(
+  skillId: string,
+  state: CalcState,
+  part?: "primary" | "secondary",
+  power?: DamageType,
+): number {
   let bonus = 0;
   for (const { eff, level } of activeTalentEffects(state)) {
     if (eff.type !== "skillPowerScalingBonus" || !eff.skills || eff.skills.indexOf(skillId) === -1) continue;
     if (eff.part && eff.part !== part) continue;
+    // У гибридной формулы талант «… +» может усиливать только физ. или только маг. часть (effect.power)
+    if (eff.power && power && eff.power !== power) continue;
     bonus += getTalentPercentValue(eff, level);
   }
   return bonus;
@@ -540,13 +574,19 @@ function computeSkillFormulaDamage(
   let powerPercent: number;
   let powerContribution: number;
 
+  let physBonusLine = 0;
+  let magicBonusLine = 0;
   if (formula.hybridPercentByLevel) {
     // Два независимых коэффициента: physPower*D% + magicPower*E% (или большее из двух
-    // при combine: "max"). Бонус талантов добавляется к обеим частям одинаково.
+    // при combine: "max"). Бонус талантов добавляется к обеим частям, кроме талантов с effect.power — только к своей.
     const physPct = formula.hybridPercentByLevel.physical[level] || 0;
     const magicPct = formula.hybridPercentByLevel.magic[level] || 0;
-    const physContribution = ((attackerStats.physPower || 0) * (physPct + powerScalingBonus)) / 100;
-    const magicContribution = ((attackerStats.magicPower || 0) * (magicPct + powerScalingBonus)) / 100;
+    const physBonus = state && !phantomCopy ? getSkillPowerScalingBonus(skill.id, state, part, "physical") : 0;
+    const magicBonus = state && !phantomCopy ? getSkillPowerScalingBonus(skill.id, state, part, "magic") : 0;
+    physBonusLine = physBonus;
+    magicBonusLine = magicBonus;
+    const physContribution = ((attackerStats.physPower || 0) * (physPct + physBonus)) / 100;
+    const magicContribution = ((attackerStats.magicPower || 0) * (magicPct + magicBonus)) / 100;
     powerContribution =
       formula.hybridPercentByLevel.combine === "max"
         ? Math.max(physContribution, magicContribution)
@@ -575,7 +615,10 @@ function computeSkillFormulaDamage(
 
   const targetTypeBonusPercent = state ? getTargetTypeDamageBonusPercent(state, target.id) : 0;
   const targetHpBonusPercent = state && !phantomCopy ? getTargetHpBonusPercent(state, state.talentInputs) : 0;
-  const deliveryBonusPercent = state ? getSkillDeliveryTypeDamageBonusPercent(skill, state) : 0;
+  const delivery = formula.delivery || skill.damageDelivery || "instant";
+  const deliveryBonusPercent = state ? getSkillDeliveryTypeDamageBonusPercent(skill, state, delivery) : 0;
+  const conditionalPercent = formula.conditional && skillConfig?.conditionOn ? formula.conditional.percentByLevel[level] || 0 : 0;
+  const missingHpPercent = formula.perTargetMissingHp ? Math.min(Math.max(skillConfig?.targetMissingHp || 0, 0), 100) : 0;
   const skillPowerPercent = attackerStats.skillPower || 0;
   const finalMultiplierBonus = state ? getFinalSkillDamageMultiplierBonusPercent(state) : 0;
   // Адресные бонусы урона навыку — ПОСЛЕ Силы стихий; фантому не передаются.
@@ -594,6 +637,8 @@ function computeSkillFormulaDamage(
   const finalBeforeMultiplier = final;
   final = final * (1 + finalMultiplierBonus / 100);
   final = final * (1 + skillTalentDamageBonusPercent / 100);
+  final = final * (1 + conditionalPercent / 100);
+  final = final * (1 + missingHpPercent / 100);
   final = final * (1 + targetDebuffBonusPercent / 100);
   final = final * (1 + depthsWrathPercent / 100);
 
@@ -607,8 +652,10 @@ function computeSkillFormulaDamage(
       label: "Гибридная формула (физ.+маг. сила независимо, " + (combineMode === "max" ? "берётся большее" : "суммируется") + ")",
       value: "Physical Power × " + powerPercent + "% " + (combineMode === "max" ? "vs" : "+") + " Magic Power × " + magicPctLine + "%",
     });
-    lines.push({ label: "Physical Power × " + powerPercent + "%", value: round2(attackerStats.physPower || 0) + " × " + powerPercent + "%" });
-    lines.push({ label: "Magic Power × " + magicPctLine + "%", value: round2(attackerStats.magicPower || 0) + " × " + magicPctLine + "%" });
+    const physLine = (formula.hybridPercentByLevel.physical[level] || 0) + physBonusLine;
+    const magicLineTotal = magicPctLine + magicBonusLine;
+    lines.push({ label: "Physical Power × " + physLine + "%", value: round2(attackerStats.physPower || 0) + " × " + physLine + "%" });
+    lines.push({ label: "Magic Power × " + magicLineTotal + "%", value: round2(attackerStats.magicPower || 0) + " × " + magicLineTotal + "%" });
     lines.push({ label: (combineMode === "max" ? "Большее из двух" : "Сумма") + " (итог засчитывается как физ. урон)", value: round2(powerContribution) });
   } else {
     lines.push({
@@ -630,7 +677,7 @@ function computeSkillFormulaDamage(
   }
   lines.push({ label: "Итог до множителя типа урона", value: String(round2(finalBeforeDelivery)) });
   lines.push({
-    label: "Множитель по типу урона (" + (skill.damageDelivery || "instant") + ", напр. Момент силы)",
+    label: "Множитель по типу урона (" + delivery + ", напр. Момент силы)",
     value: "× " + (1 + deliveryBonusPercent / 100),
   });
   if (finalMultiplierBonus) {
@@ -642,6 +689,12 @@ function computeSkillFormulaDamage(
       label: "Адресный бонус урона навыку (напр. Магмовая глыба) — ПОСЛЕ Силы стихий",
       value: "× " + (1 + skillTalentDamageBonusPercent / 100),
     });
+  }
+  if (conditionalPercent) {
+    lines.push({ label: formula.conditional!.label, value: "× " + (1 + conditionalPercent / 100) });
+  }
+  if (missingHpPercent) {
+    lines.push({ label: "Недостающее здоровье цели " + missingHpPercent + "% (+1% урона за 1%)", value: "× " + (1 + missingHpPercent / 100) });
   }
   if (targetDebuffBonusPercent) {
     lines.push({

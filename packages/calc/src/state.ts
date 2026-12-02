@@ -36,6 +36,10 @@ export interface SkillRelicRef {
 export interface SkillConfig {
   level: number;
   relics: SkillRelicRef[];
+  /** Условие формулы навыка выполнено (DamageFormula.conditional) */
+  conditionOn?: boolean;
+  /** Недостающее здоровье цели, % (DamageFormula.perTargetMissingHp) */
+  targetMissingHp?: number;
 }
 
 export interface TargetDebuffState {
@@ -113,6 +117,8 @@ export interface CalcState {
   gameStats?: Record<string, number>;
   /** Урон от бонусов серий надетых предметов (equipment.ts, setGearPick): в сетке ДД для них ячейки нет */
   gearSetDamage?: Record<DamageType, { fixed: number; percent: number }>;
+  /** Уровни навыков гильдии 1–3 по id навыка игры (guild.ts) */
+  guildSkills?: Record<string, number>;
 }
 
 function buildDefaultStats(): Record<string, number> {
@@ -172,6 +178,9 @@ export function buildDefaultState(): CalcState {
  */
 const TALENT_MIGRATIONS: Record<string, [string, (level: number) => number]> = {
   mage_fireball_plus_pyro_geo: ["mage_fireball_plus_pyro_geo_ranked", () => 3],
+  // «Ожесточение» было талантом с одним уровнем (22% / 25%); теперь — навык 1–5 уровня (архив игры), старое — 5 уровень
+  seeker_hardening_2h: ["seeker_hardening_2h_skill", () => 5],
+  seeker_hardening_daggers: ["seeker_hardening_daggers_skill", () => 5],
 };
 
 function migrateTalents(talents: Record<string, number> | undefined): void {
@@ -183,9 +192,22 @@ function migrateTalents(talents: Record<string, number> | undefined): void {
   }
 }
 
+/**
+ * Бафф «Гильдия» (3/6/10% силы) старого сайта — это навык «Сила гильдии» (id 18; в игре 3/5/10%): переносится
+ * на вкладку «Гильдия» уровнем 1/2/3, бафф обнуляется.
+ */
+function migrateGuildBuff(loaded: any): void {
+  const percent = loaded.buffInputs?.guild?.percent;
+  if (!percent) return;
+  const level = percent >= 10 ? 3 : percent >= 5 ? 2 : 1;
+  loaded.guildSkills = { ...loaded.guildSkills, 18: Math.max(loaded.guildSkills?.[18] ?? 0, level) };
+  loaded.buffInputs.guild.percent = 0;
+}
+
 export function mergeWithDefaults(snap: any): CalcState {
   const fresh = buildDefaultState();
   const loaded = JSON.parse(JSON.stringify(snap || {}));
+  migrateGuildBuff(loaded);
   const bi = loaded.buffInputs;
   migrateTalents(loaded.talents);
 
@@ -221,6 +243,7 @@ export function mergeWithDefaults(snap: any): CalcState {
     ...(loaded.bookConditions?.length ? { bookConditions: loaded.bookConditions } : {}),
     ...(loaded.gameStats ? { gameStats: loaded.gameStats } : {}),
     ...(loaded.gearSetDamage ? { gearSetDamage: loaded.gearSetDamage } : {}),
+    ...(loaded.guildSkills && Object.keys(loaded.guildSkills).length ? { guildSkills: loaded.guildSkills } : {}),
   };
 }
 
@@ -294,7 +317,10 @@ export function setTalentInput(state: CalcState, talentId: string, value: number
   state.talentInputs[talentId] = value;
 }
 
-export const TALENT_BRANCH_IDS = ["pyromancy", "geomancy", "arcane_magic"];
+export const TALENT_BRANCH_IDS = [
+  "pyromancy", "geomancy", "arcane_magic",
+  "seeker_steel_whirlwind", "seeker_ruthlessness", "seeker_righteous_fury",
+];
 export const TALENT_GUILD_IDS = ["guild_adventurers", "guild_assassins", "guild_mages"];
 
 /**

@@ -18,8 +18,9 @@
  * Узлы деревьев талантов переносит сайт (apps/web/src/features/transfer.ts): деревья есть только у него.
  */
 import { WS_CLASSES } from "./data/classes";
-import { SKILL_GAME_IDS, SKILL_GAME_TALENT_IDS, TALENT_GAME_SKILL_IDS } from "./data/game-ids";
+import { SKILL_GAME_IDS, SKILL_GAME_TALENT_IDS, TALENT_GAME_SKILL_IDS, TALENT_GAME_SKILL_WEAPON } from "./data/game-ids";
 import { bookStatBonus, gameBook, setBook } from "./books";
+import { guildStatBonus } from "./guild";
 import { relicById } from "./relics";
 import { WS_TALENTS } from "./data/talents";
 import {
@@ -29,6 +30,9 @@ import {
   GAME_CLASS_ID,
   GEAR_SLOTS,
   hasGreat,
+  isTwoHanded,
+  isWeapon,
+  itemSub,
   setGearPick,
   type EnchantDef,
   type EquipmentIndex,
@@ -242,9 +246,15 @@ export function applyCharacter(state: CalcState, t: CharacterTransfer, idx: Equi
       report.relics++;
     }
   }
+  // Пассивные навыки — таланты калькулятора; разделённые по оружию — по оружию в правой руке (ячейка 2)
+  const weaponId = t.e.find(([slot]) => slot === 2)?.[1];
+  const weapon = weaponId != null ? idx.item(weaponId) : undefined;
+  const wielded = weapon && isWeapon(weapon) ? (itemSub(weapon) === 0 ? "dagger" : isTwoHanded(itemSub(weapon)) ? "twoHanded" : null) : null;
   for (const talent of (report.classId && WS_TALENTS[report.classId]) || []) {
     const gameId = TALENT_GAME_SKILL_IDS[talent.id];
     const level = gameId != null ? levels.get(gameId) : undefined;
+    const needs = TALENT_GAME_SKILL_WEAPON[talent.id];
+    if (needs && needs !== wielded) continue;
     if (level) setTalentLevel(state, talent.id, Math.min(level, talent.maxLevel || 1));
   }
   // Внеклассовые учебники: активные в билде, уровень — из списка навыков
@@ -255,20 +265,33 @@ export function applyCharacter(state: CalcState, t: CharacterTransfer, idx: Equi
     report.books++;
   }
 
-  // Уровень и характеристики окна персонажа. В окне игры учебники уже учтены, а калькулятор прибавляет их
-  // сам — поэтому их прибавка вычитается (иначе посчиталась бы дважды)
+  // Уровень и характеристики окна персонажа
   if (t.l) state.stats.level = Math.min(Math.max(t.l, 1), 34);
   if (t.p?.length) {
     state.gameStats = Object.fromEntries(t.p.map(([k, v]) => [String(k), v]));
-    for (const [param, raw] of t.p) {
-      const def = GAME_PARAMS[param];
-      if (!def?.stat) continue;
-      state.stats[def.stat] = Math.round((gameParamValue(param, raw) - bookStatBonus(state, def.stat)) * 100) / 100;
-      report.stats++;
-    }
+    report.stats = deriveGameStats(state);
+    report.notes.push("В характеристиках окна игры уже учтены навыки гильдии — отметьте их уровни на вкладке «Гильдия», калькулятор вычтет их прибавку.");
   } else {
     delete state.gameStats;
     report.notes.push("Характеристик в коде нет — их даёт ddmeter с выгрузками комплектов после 2 декабря 2026.");
   }
   return report;
+}
+
+/**
+ * Характеристики калькулятора из параметров окна игры (state.gameStats). В окне учебники и навыки гильдии уже
+ * учтены, а калькулятор прибавляет их сам — поэтому их прибавка вычитается (иначе посчиталась бы дважды).
+ * Вызывается при переносе и при смене уровня навыка гильдии. Возвращает число заполненных характеристик.
+ */
+export function deriveGameStats(state: CalcState): number {
+  let n = 0;
+  for (const [key, raw] of Object.entries(state.gameStats ?? {})) {
+    const param = Number(key);
+    const def = GAME_PARAMS[param];
+    if (!def?.stat) continue;
+    const value = gameParamValue(param, raw) - bookStatBonus(state, def.stat) - guildStatBonus(state, def.stat);
+    state.stats[def.stat] = Math.round(value * 100) / 100;
+    n++;
+  }
+  return n;
 }
