@@ -19,12 +19,13 @@ import {
 import { Button } from "@/components/ui/button";
 import { ChoiceRow, Hint, NumberField, PixelCheckbox, PixelSelect, SectionTitle, Stepper } from "@/components/form";
 import { GameIcon } from "@/components/GameIcon";
-import { boundTalentIds, findTree, getGameData, talentIcon, type ClassGameData, type GameTree } from "@/data/game";
+import { boundTalentIds, findTree, getGameData, talentIcon, useGameTrees, type ClassGameData, type GameTree } from "@/data/game";
 import { useCalc, useCalcState } from "@/state/store";
 import { currentArea, nodeState, resetTree, selectArea } from "./talent-tree/logic";
 import { TalentTree } from "./talent-tree/TalentTree";
+import { BooksPanel } from "./books/BooksPanel";
 
-type TopTab = "skills" | "talents" | "ship_graveyard" | "golden_sands";
+type TopTab = "skills" | "talents" | "ship_graveyard" | "golden_sands" | "holiday" | "books";
 type SubTab = "talents_main" | "talents_minor";
 
 const TOP_TABS: { id: TopTab; label: string }[] = [
@@ -32,6 +33,8 @@ const TOP_TABS: { id: TopTab; label: string }[] = [
   { id: "talents", label: "Таланты" },
   { id: "ship_graveyard", label: "Кладбище Кораблей" },
   { id: "golden_sands", label: "Золотые пески" },
+  { id: "holiday", label: "Праздничные" },
+  { id: "books", label: "Учебники" },
 ];
 const SUB_TABS: { id: SubTab; label: string }[] = [
   { id: "talents_main", label: "Основные" },
@@ -217,7 +220,13 @@ function TalentList({ list, empty }: { list: Talent[]; empty?: string }) {
 }
 
 /** Дерево из игры + отмеченные в нём таланты калькулятора (уровни, ручной ввод) + таланты, которых в дереве нет */
-function TreeSection({ data, tree, extra, header }: { data: ClassGameData; tree: GameTree; extra: Talent[]; header?: ReactNode }) {
+function TreeSection({ data, tree, extra, header, nav }: {
+  data: ClassGameData;
+  tree: GameTree;
+  extra: Talent[];
+  header?: ReactNode;
+  nav?: { prev: () => void; next: () => void };
+}) {
   const state = useCalcState();
   const mutate = useCalc((x) => x.mutate);
   const all = WS_TALENTS[state.classId!] || [];
@@ -239,7 +248,7 @@ function TreeSection({ data, tree, extra, header }: { data: ClassGameData; tree:
         {header ?? <span />}
         <div className="flex items-center gap-3 text-xs text-muted-foreground">
           <span className="flex items-center gap-1.5">
-            <span className="size-2 rounded-full bg-primary" /> влияет на расчёт
+            <span className="size-1.5 rotate-45 bg-primary" /> влияет на расчёт · <span className="size-2 rounded-full bg-[#3fd14a]" /> активный талант
           </span>
           <span className="tabular-nums">Изучено: {pickedCount}</span>
           <Button size="xs" variant="ghost" disabled={pickedCount === 0} onClick={() => mutate((s) => resetTree(s, data, tree))}>
@@ -248,7 +257,7 @@ function TreeSection({ data, tree, extra, header }: { data: ClassGameData; tree:
         </div>
       </div>
       <Hint>ЛКМ по узлу — +1 ранг, ПКМ — −1. Наведите курсор, чтобы увидеть описание.</Hint>
-      <TalentTree data={data} tree={tree} />
+      <TalentTree data={data} tree={tree} nav={nav} />
       {picked.length > 0 && (
         <section className="flex flex-col gap-2">
           <SectionTitle>Изученные таланты в расчёте</SectionTitle>
@@ -266,7 +275,32 @@ function TreeSection({ data, tree, extra, header }: { data: ClassGameData; tree:
   );
 }
 
-/** Таланты класса с игровыми деревьями (пока Маг) */
+/** Праздничные деревья: Срединная ночь, Миророждение, Весенний Король — по одному на экране */
+function HolidayTrees({ data }: { data: ClassGameData }) {
+  const ids = data.binding.holidayTreeIds.filter((id) => data.trees.some((t) => t.id === id));
+  const [shown, setShown] = useState(ids[0]);
+  if (shown == null) return <Hint>Праздничных деревьев нет в данных.</Hint>;
+  const step = (d: number) => setShown(ids[(ids.indexOf(shown) + d + ids.length) % ids.length]);
+  return (
+    <TreeSection
+      data={data}
+      tree={findTree(data, shown)}
+      extra={[]}
+      nav={{ prev: () => step(-1), next: () => step(1) }}
+      header={
+        <ChoiceRow
+          label="Дерево"
+          size="xs"
+          items={ids.map((id) => ({ id: String(id), label: findTree(data, id).name }))}
+          value={String(shown)}
+          onChange={(id) => setShown(Number(id))}
+        />
+      }
+    />
+  );
+}
+
+/** Деревья талантов из игры (у всех классов; в расчёт сейчас идут узлы, привязанные к талантам калькулятора) */
 function GameTreeTabs({ data, topTab }: { data: ClassGameData; topTab: TopTab }) {
   const state = useCalcState();
   const mutate = useCalc((x) => x.mutate);
@@ -306,6 +340,7 @@ function GameTreeTabs({ data, topTab }: { data: ClassGameData; topTab: TopTab })
       />
     );
   }
+  if (topTab === "holiday") return <HolidayTrees data={data} />;
   if (topTab === "ship_graveyard") {
     return <TreeSection data={data} tree={findTree(data, b.shipGraveyardTreeId)} extra={notInTree(["ship_graveyard"])} />;
   }
@@ -335,13 +370,30 @@ export function TalentsPanel() {
   const setTalentAffiliation = useCalc((x) => x.setTalentAffiliation);
   const [topTab, setTopTab] = useState<TopTab>("skills");
   const [subTab, setSubTab] = useState<SubTab>("talents_main");
+  const trees = useGameTrees();
 
   const classId = state.classId;
   if (!classId) return <Hint>Сначала выберите класс.</Hint>;
 
   const all = WS_TALENTS[classId] || [];
   const gameData = getGameData(classId);
+  if (topTab === "books") {
+    return (
+      <div className="flex flex-col gap-3">
+        <ChoiceRow label="Раздел" size="xs" items={TOP_TABS} value={topTab} onChange={setTopTab} />
+        <BooksPanel />
+      </div>
+    );
+  }
   if (gameData && topTab !== "skills") {
+    if (!trees.ready) {
+      return (
+        <div className="flex flex-col gap-3">
+          <ChoiceRow label="Раздел" size="xs" items={TOP_TABS} value={topTab} onChange={setTopTab} />
+          <Hint>{trees.error ? `Не удалось загрузить деревья талантов: ${trees.error}` : "Загрузка деревьев талантов…"}</Hint>
+        </div>
+      );
+    }
     return (
       <div className="flex flex-col gap-3">
         <ChoiceRow label="Раздел" size="xs" items={TOP_TABS} value={topTab} onChange={setTopTab} />

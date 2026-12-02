@@ -1,0 +1,75 @@
+/*
+ * id игры для навыков, талантов и реликвий калькулятора — для переноса персонажа из ddmeter (transfer.ts).
+ * Сопоставлено по названию со справочником игры (../ws-dd-counter, skills.csd / talents.csd /
+ * skill_amplifier_items.csd); у всех совпадение единственное. Заглушки навыков не сопоставлены.
+ */
+
+/** Навык калькулятора → навык игры */
+export const SKILL_GAME_IDS: Record<string, number> = {
+  paladin_cleansing: 39,
+  paladin_solar_seal: 106,
+  paladin_harad_banner: 103,
+  mage_fireball: 56,
+  mage_time_warp: 57,
+  mage_stone_shards: 58,
+  mage_blazing_ground: 86,
+  mage_ice_arrow: 122,
+  mage_overload: 123,
+  mage_raging_flame: 165,
+  mage_fire_aura: 383,
+  priest_tears_of_harad: 67,
+  priest_retribution: 110,
+  priest_word_of_power: 66,
+  priest_mystical_mark: 163,
+  priest_light_judgment: 571,
+  priest_elusive_threat: 95,
+  seeker_slash: 208,
+  seeker_dangerous_strike: 219,
+  seeker_crushing_blow: 224,
+  seeker_bloodlust: 241,
+  seeker_draining_strike: 389,
+  seeker_attack_instinct: 573,
+  templar_censure: 594,
+  templar_whirlwind_of_repentance: 595,
+  templar_forbidden_technique: 608,
+  templar_life_particle: 624,
+  templar_onslaught: 626,
+  templar_haradan_teachings: 604,
+  bd_lightning_strike: 13,
+  bd_whirlwind_blade: 213,
+  bd_hamstring: 14,
+  bd_sonic_strike: 114,
+  bd_storm_of_strikes: 191,
+  bd_counterattack: 127,
+  ranger_powerful_shot: 36,
+  ranger_fiery_arrows: 90,
+  ranger_arrow_rain: 107,
+  ranger_bow_strike: 187,
+  ranger_vengeful_shot: 584,
+  druid_lightning: 30,
+  druid_water_force: 137,
+  druid_insect_swarm: 29,
+  druid_whirlwind: 101,
+  druid_elemental_support: 381,
+  warden_powerful_strike: 203,
+  warden_powerful_lunge: 228,
+  warden_shield_throw: 230,
+  warden_combat_healing: 194,
+  beastmaster_chain_lightning: 780,
+  beastmaster_moonlight: 785,
+};
+
+/** Навык калькулятора, который в игре — талант (навыки гильдий): уровень 1, если талант взят */
+export const SKILL_GAME_TALENT_IDS: Record<string, number> = {
+  mage_magic_phantom: 1116,
+};
+
+/** Талант калькулятора, который в игре — навык (пассивные навыки класса): уровень — уровень навыка */
+export const TALENT_GAME_SKILL_IDS: Record<string, number> = {
+  mage_dragon_eye: 113,
+  seeker_inspiration: 210,
+  bd_parrying: 15,
+  bd_enlightenment: 133,
+  bd_blade_power: 167,
+};
+

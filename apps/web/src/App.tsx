@@ -8,6 +8,7 @@ import { useCalc, useCalcState } from "./state/store";
 import { BuffsPanel } from "./features/BuffsPanel";
 import { ClassPanel } from "./features/ClassPanel";
 import { DebugPanel } from "./features/DebugPanel";
+import { EquipmentPanel } from "./features/equipment/EquipmentPanel";
 import { ResultsPanel } from "./features/ResultsPanel";
 import { SavesPanel } from "./features/SavesPanel";
 import { StatsPanel } from "./features/StatsPanel";
@@ -71,11 +72,15 @@ export function App() {
             <Tabs defaultValue="stats">
               <TabsList>
                 <TabsTrigger value="stats">Основная</TabsTrigger>
+                <TabsTrigger value="gear">Экипировка</TabsTrigger>
                 <TabsTrigger value="talents">Навыки и таланты</TabsTrigger>
                 <TabsTrigger value="buffs">Бафы</TabsTrigger>
               </TabsList>
               <TabsContent value="stats" className="pt-3">
                 <StatsPanel />
+              </TabsContent>
+              <TabsContent value="gear" className="pt-3">
+                <EquipmentPanel />
               </TabsContent>
               <TabsContent value="talents" className="pt-3">
                 <TalentsPanel />

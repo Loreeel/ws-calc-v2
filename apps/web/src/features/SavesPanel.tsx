@@ -21,6 +21,7 @@ import { critDamage } from "@/lib/tooltips";
 import { addBuild, removeBuild, updateBuild, useBuilds, type SavedBuild } from "@/state/builds";
 import { useCalc, useCalcState } from "@/state/store";
 import { Summary } from "./ResultsPanel";
+import { TransferButton } from "./transfer/TransferDialog";
 
 const snapshotOf = (x: unknown) => JSON.parse(JSON.stringify(x));
 
@@ -43,6 +44,7 @@ export function SavesPanel() {
         <Input className="min-w-48 flex-1" placeholder="Название сборки" aria-label="Название сборки" value={name} onChange={(e) => setName(e.target.value)} />
         <Button type="submit">Сохранить текущую</Button>
         <CompareDialog builds={builds} />
+        <TransferButton />
       </form>
 
       {builds.length === 0 ? (

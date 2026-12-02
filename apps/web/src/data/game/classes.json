@@ -1,0 +1,405 @@
+{
+ "paladin": {
+  "tree": 17,
+  "skillIcons": {
+   "paladin_cleansing": 2531,
+   "paladin_solar_seal": 3008,
+   "paladin_harad_banner": 2883
+  },
+  "talentIcons": {
+   "paladin_cleansing_plus_holy_warrior": 2531,
+   "paladin_cleansing_plus_retribution": 2531,
+   "paladin_solar_seal_plus": 3008,
+   "paladin_harad_banner_plus_retribution": 3090,
+   "crushing_will_rank1": 5344,
+   "crushing_will_rank2": 5344,
+   "guild_of_mages_battle_phalanx": 8356,
+   "underwater_territory_long_standoff": 5760,
+   "moment_of_power": 5869,
+   "long_death": 5867,
+   "guild_of_almahada_elemental_power": 7757
+  }
+ },
+ "mage": {
+  "tree": 14,
+  "skillIcons": {
+   "mage_fireball": 2520,
+   "mage_time_warp": 2541,
+   "mage_stone_shards": 2532,
+   "mage_blazing_ground": 2841,
+   "mage_ice_arrow": 3018,
+   "mage_overload": 3093,
+   "mage_raging_flame": 3459,
+   "mage_fire_aura": 4498,
+   "mage_magic_phantom": 8336
+  },
+  "talentIcons": {
+   "mage_dragon_eye": 3000,
+   "mage_magma_boulder": 6917,
+   "mage_pyromaniac": 6932,
+   "mage_spatial_manipulation": 6933,
+   "mage_nature_magic": 6934,
+   "mage_toughness_test": 6998,
+   "mage_fireball_plus_base": 2520,
+   "mage_fireball_plus_pyro_geo_ranked": 2520,
+   "mage_fireball_plus_adventurers_guild": 2520,
+   "mage_stone_shards_plus_geo": 2532,
+   "mage_stone_shards_plus_mages_guild": 2532,
+   "mage_time_warp_plus_arcane": 2541,
+   "mage_blazing_ground_plus_pyro": 2841,
+   "mage_overload_plus_minor": 3093,
+   "mage_overload_plus_adventurers_guild": 3093,
+   "mage_overload_plus_mages_guild": 3093,
+   "mage_overload_plus_almahada_guild": 3093,
+   "mage_raging_flame_plus_pyro": 3459,
+   "mage_raging_flame_plus_adventurers_guild": 3459,
+   "mage_raging_flame_plus_mages_guild": 3459,
+   "mage_raging_flame_plus_almahada_guild": 3459,
+   "mage_fire_aura_plus_pyro": 4498,
+   "crushing_will_rank1": 5344,
+   "crushing_will_rank2": 5344,
+   "guild_of_mages_battle_phalanx": 8356,
+   "underwater_territory_long_standoff": 5760,
+   "moment_of_power": 5869,
+   "long_death": 5867,
+   "guild_of_almahada_elemental_power": 7757
+  }
+ },
+ "priest": {
+  "tree": 26,
+  "skillIcons": {
+   "priest_tears_of_harad": 2521,
+   "priest_retribution": 3004,
+   "priest_word_of_power": 2546,
+   "priest_mystical_mark": 3461,
+   "priest_light_judgment": 5326,
+   "priest_elusive_threat": 2884
+  },
+  "talentIcons": {
+   "priest_tears_of_harad_plus_covenant": 2521,
+   "priest_tears_of_harad_plus_inquisition": 2521,
+   "priest_tears_of_harad_plus_holy_wrath": 2521,
+   "priest_tears_of_harad_plus_adventurers_guild": 2521,
+   "priest_tears_of_harad_plus_assassins_guild": 2521,
+   "priest_retribution_plus_inquisition": 3004,
+   "priest_mystical_mark_plus_inquisition": 3461,
+   "priest_mystical_mark_plus_adventurers_guild": 3461,
+   "priest_mystical_mark_plus_assassins_guild": 3461,
+   "priest_light_judgment_plus_inquisition": 5326,
+   "priest_light_judgment_plus_holy_wrath": 5326,
+   "crushing_will_rank1": 5344,
+   "crushing_will_rank2": 5344,
+   "guild_of_mages_battle_phalanx": 8356,
+   "underwater_territory_long_standoff": 5760,
+   "moment_of_power": 5869,
+   "long_death": 5867,
+   "guild_of_almahada_elemental_power": 7757
+  }
+ },
+ "seeker": {
+  "tree": 21,
+  "skillIcons": {
+   "seeker_slash": 3954,
+   "seeker_dangerous_strike": 3957,
+   "seeker_crushing_blow": 3966,
+   "seeker_bloodlust": 4035,
+   "seeker_draining_strike": 4504,
+   "seeker_attack_instinct": 5328
+  },
+  "talentIcons": {
+   "seeker_inner_rage": 4037,
+   "seeker_inner_rage_plus": 4037,
+   "seeker_debilitating_pain": 6254,
+   "seeker_hardening_daggers": 446,
+   "seeker_dangerous_strike_plus_minor": 3957,
+   "seeker_dangerous_strike_crit_adventurers_guild": 3957,
+   "seeker_slash_plus_righteous_fury": 3954,
+   "seeker_slash_plus_guild": 3954,
+   "seeker_crushing_blow_plus_assassins_guild": 3966,
+   "seeker_bloodlust_plus_ruthlessness": 4035,
+   "seeker_inspiration": 3937,
+   "crushing_will_rank1": 5344,
+   "crushing_will_rank2": 5344,
+   "guild_of_mages_battle_phalanx": 8356,
+   "underwater_territory_long_standoff": 5760,
+   "moment_of_power": 5869,
+   "long_death": 5867,
+   "guild_of_almahada_elemental_power": 7757
+  }
+ },
+ "templar": {
+  "tree": 13,
+  "skillIcons": {
+   "templar_censure": 5401,
+   "templar_whirlwind_of_repentance": 5402,
+   "templar_forbidden_technique": 5410,
+   "templar_life_particle": 5516,
+   "templar_onslaught": 5518,
+   "templar_haradan_teachings": 5407
+  },
+  "talentIcons": {
+   "templar_censure_plus_oath_keeper": 5401,
+   "templar_whirlwind_plus_faith_bastion": 5402,
+   "templar_forbidden_technique_plus_faith_bastion": 5410,
+   "templar_life_particle_plus": 5516,
+   "crushing_will_rank1": 5344,
+   "crushing_will_rank2": 5344,
+   "guild_of_mages_battle_phalanx": 8356,
+   "underwater_territory_long_standoff": 5760,
+   "moment_of_power": 5869,
+   "long_death": 5867,
+   "guild_of_almahada_elemental_power": 7757
+  }
+ },
+ "blade_dancer": {
+  "tree": 22,
+  "skillIcons": {
+   "bd_lightning_strike": 453,
+   "bd_whirlwind_blade": 6567,
+   "bd_hamstring": 1796,
+   "bd_sonic_strike": 3003,
+   "bd_storm_of_strikes": 3630,
+   "bd_counterattack": 3017
+  },
+  "talentIcons": {
+   "bd_parrying": 472,
+   "bd_enlightenment": 3095,
+   "bd_blade_power": 3462,
+   "bd_sharpened_blades": 7481,
+   "bd_lightning_rend": 6870,
+   "bd_virtuoso": 6888,
+   "crushing_will_rank1": 5344,
+   "crushing_will_rank2": 5344,
+   "guild_of_mages_battle_phalanx": 8356,
+   "underwater_territory_long_standoff": 5760,
+   "moment_of_power": 5869,
+   "long_death": 5867,
+   "guild_of_almahada_elemental_power": 7757
+  }
+ },
+ "ranger": {
+  "tree": 23,
+  "skillIcons": {
+   "ranger_powerful_shot": 481,
+   "ranger_fiery_arrows": 2840,
+   "ranger_arrow_rain": 3009,
+   "ranger_bow_strike": 3631,
+   "ranger_vengeful_shot": 5321
+  },
+  "talentIcons": {
+   "ranger_powerful_shot_plus_adventurers_guild": 481,
+   "ranger_powerful_shot_plus_assassins_guild": 481,
+   "ranger_powerful_shot_plus_massive_barrage": 481,
+   "ranger_arrow_rain_plus_adventurers_guild": 3009,
+   "ranger_arrow_rain_plus_massive_barrage": 3009,
+   "ranger_vengeful_shot_plus_adventurers_guild": 5321,
+   "ranger_vengeful_shot_plus_assassins_guild": 5321,
+   "ranger_vengeful_shot_plus_massive_barrage": 5321,
+   "crushing_will_rank1": 5344,
+   "crushing_will_rank2": 5344,
+   "guild_of_mages_battle_phalanx": 8356,
+   "underwater_territory_long_standoff": 5760,
+   "moment_of_power": 5869,
+   "long_death": 5867,
+   "guild_of_almahada_elemental_power": 7757
+  }
+ },
+ "druid": {
+  "tree": 27,
+  "skillIcons": {
+   "druid_lightning": 467,
+   "druid_water_force": 3021,
+   "druid_insect_swarm": 1798,
+   "druid_whirlwind": 2893,
+   "druid_elemental_support": 4495
+  },
+  "talentIcons": {
+   "druid_lightning_plus_minor": 467,
+   "druid_lightning_plus_almahada_guild": 467,
+   "druid_insect_swarm_plus_minor": 1798,
+   "druid_whirlwind_plus_almahada_guild": 2893,
+   "druid_elemental_support_plus_minor": 4495,
+   "druid_elemental_support_plus_adventurers_guild": 4495,
+   "crushing_will_rank1": 5344,
+   "crushing_will_rank2": 5344,
+   "guild_of_mages_battle_phalanx": 8356,
+   "underwater_territory_long_standoff": 5760,
+   "moment_of_power": 5869,
+   "long_death": 5867,
+   "guild_of_almahada_elemental_power": 7757
+  }
+ },
+ "warden": {
+  "tree": 18,
+  "skillIcons": {
+   "warden_powerful_strike": 3941,
+   "warden_powerful_lunge": 3963,
+   "warden_shield_throw": 5392,
+   "warden_combat_healing": 3929
+  },
+  "talentIcons": {
+   "warden_powerful_strike_plus_adventurers_guild": 3941,
+   "warden_powerful_strike_plus_assassins_guild": 3941,
+   "warden_powerful_strike_plus_mages_guild": 3941,
+   "warden_powerful_strike_plus_guardian_axe": 3941,
+   "warden_powerful_lunge_plus_minor": 3963,
+   "warden_powerful_lunge_plus_mages_guild": 3963,
+   "warden_powerful_lunge_plus_guardian_axe": 3963,
+   "crushing_will_rank1": 5344,
+   "crushing_will_rank2": 5344,
+   "guild_of_mages_battle_phalanx": 8356,
+   "underwater_territory_long_standoff": 5760,
+   "moment_of_power": 5869,
+   "long_death": 5867,
+   "guild_of_almahada_elemental_power": 7757
+  }
+ },
+ "beastmaster": {
+  "tree": 39,
+  "skillIcons": {
+   "beastmaster_chain_lightning": 6409,
+   "beastmaster_moonlight": 6452
+  },
+  "talentIcons": {
+   "beastmaster_moonlight_plus_forest_inspiration": 6452,
+   "beastmaster_lotus_majesty": 6881,
+   "crushing_will_rank1": 5344,
+   "crushing_will_rank2": 5344,
+   "guild_of_mages_battle_phalanx": 8356,
+   "underwater_territory_long_standoff": 5760,
+   "moment_of_power": 5869,
+   "long_death": 5867,
+   "guild_of_almahada_elemental_power": 7757
+  }
+ },
+ "barbarian": {
+  "tree": 19,
+  "skillIcons": {},
+  "talentIcons": {
+   "crushing_will_rank1": 5344,
+   "crushing_will_rank2": 5344,
+   "guild_of_mages_battle_phalanx": 8356,
+   "underwater_territory_long_standoff": 5760,
+   "moment_of_power": 5869,
+   "long_death": 5867,
+   "guild_of_almahada_elemental_power": 7757
+  }
+ },
+ "rogue": {
+  "tree": 15,
+  "skillIcons": {},
+  "talentIcons": {
+   "crushing_will_rank1": 5344,
+   "crushing_will_rank2": 5344,
+   "guild_of_mages_battle_phalanx": 8356,
+   "underwater_territory_long_standoff": 5760,
+   "moment_of_power": 5869,
+   "long_death": 5867,
+   "guild_of_almahada_elemental_power": 7757
+  }
+ },
+ "shaman": {
+  "tree": 28,
+  "skillIcons": {},
+  "talentIcons": {
+   "crushing_will_rank1": 5344,
+   "crushing_will_rank2": 5344,
+   "guild_of_mages_battle_phalanx": 8356,
+   "underwater_territory_long_standoff": 5760,
+   "moment_of_power": 5869,
+   "long_death": 5867,
+   "guild_of_almahada_elemental_power": 7757
+  }
+ },
+ "hunter": {
+  "tree": 24,
+  "skillIcons": {},
+  "talentIcons": {
+   "crushing_will_rank1": 5344,
+   "crushing_will_rank2": 5344,
+   "guild_of_mages_battle_phalanx": 8356,
+   "underwater_territory_long_standoff": 5760,
+   "moment_of_power": 5869,
+   "long_death": 5867,
+   "guild_of_almahada_elemental_power": 7757
+  }
+ },
+ "chieftain": {
+  "tree": 12,
+  "skillIcons": {},
+  "talentIcons": {
+   "crushing_will_rank1": 5344,
+   "crushing_will_rank2": 5344,
+   "guild_of_mages_battle_phalanx": 8356,
+   "underwater_territory_long_standoff": 5760,
+   "moment_of_power": 5869,
+   "long_death": 5867,
+   "guild_of_almahada_elemental_power": 7757
+  }
+ },
+ "necromancer": {
+  "tree": 29,
+  "skillIcons": {},
+  "talentIcons": {
+   "crushing_will_rank1": 5344,
+   "crushing_will_rank2": 5344,
+   "guild_of_mages_battle_phalanx": 8356,
+   "underwater_territory_long_standoff": 5760,
+   "moment_of_power": 5869,
+   "long_death": 5867,
+   "guild_of_almahada_elemental_power": 7757
+  }
+ },
+ "warlock": {
+  "tree": 25,
+  "skillIcons": {},
+  "talentIcons": {
+   "crushing_will_rank1": 5344,
+   "crushing_will_rank2": 5344,
+   "guild_of_mages_battle_phalanx": 8356,
+   "underwater_territory_long_standoff": 5760,
+   "moment_of_power": 5869,
+   "long_death": 5867,
+   "guild_of_almahada_elemental_power": 7757
+  }
+ },
+ "death_knight": {
+  "tree": 20,
+  "skillIcons": {},
+  "talentIcons": {
+   "crushing_will_rank1": 5344,
+   "crushing_will_rank2": 5344,
+   "guild_of_mages_battle_phalanx": 8356,
+   "underwater_territory_long_standoff": 5760,
+   "moment_of_power": 5869,
+   "long_death": 5867,
+   "guild_of_almahada_elemental_power": 7757
+  }
+ },
+ "charmer": {
+  "tree": 31,
+  "skillIcons": {},
+  "talentIcons": {
+   "crushing_will_rank1": 5344,
+   "crushing_will_rank2": 5344,
+   "guild_of_mages_battle_phalanx": 8356,
+   "underwater_territory_long_standoff": 5760,
+   "moment_of_power": 5869,
+   "long_death": 5867,
+   "guild_of_almahada_elemental_power": 7757
+  }
+ },
+ "reaper": {
+  "tree": 40,
+  "skillIcons": {},
+  "talentIcons": {
+   "crushing_will_rank1": 5344,
+   "crushing_will_rank2": 5344,
+   "guild_of_mages_battle_phalanx": 8356,
+   "underwater_territory_long_standoff": 5760,
+   "moment_of_power": 5869,
+   "long_death": 5867,
+   "guild_of_almahada_elemental_power": 7757
+  }
+ }
+}

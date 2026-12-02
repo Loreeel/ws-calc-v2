@@ -10,9 +10,10 @@
 import { WS_GROUP_BUFFS, WS_POTION_OPTIONS } from "./data/buffs";
 import { WS_CLASSES } from "./data/classes";
 import { WS_DAMAGE_GRID } from "./data/damage-grid";
-import { WS_RELICS } from "./data/relics";
 import { WS_TALENTS } from "./data/talents";
 import { WS_TARGETS } from "./data/targets";
+import { activeBookEffects, bookStatBonus } from "./books";
+import { relicById } from "./relics";
 import type { CalcState, SkillConfig } from "./state";
 import type { DamageFormula, DamageType, Skill, Talent, TalentEffect, Target } from "./types";
 
@@ -166,6 +167,11 @@ export function getPowerBreakdown(state: CalcState, type: DamageType): PowerBrea
     });
   }
 
+  // Бонусы серий предметов (вкладка «Экипировка»): в сетке ДД для них ячейки нет
+  const setDamage = state.equipmentMode === "advanced" ? state.gearSetDamage?.[type] : undefined;
+  if (setDamage?.fixed) fixEntries.push({ label: "Бонус серии предметов", value: setDamage.fixed });
+  if (setDamage?.percent) percentEntries.push({ label: "Бонус серии предметов (%)", value: setDamage.percent });
+
   let fixTotal = levelBonus + fixEntries.reduce((sum, e) => sum + e.value, 0);
 
   for (const { t, eff, level } of activeTalentEffects(state)) {
@@ -182,6 +188,19 @@ export function getPowerBreakdown(state: CalcState, type: DamageType): PowerBrea
       const playerPercent = getPlayerCountPercent(t, state);
       if (playerPercent) percentEntries.push({ label: t.name, value: playerPercent });
     }
+  }
+
+  // Реликвии со срабатыванием («мощи», «силы»): % к силе персонажа, если отмечено срабатывание
+  for (const cfg of Object.values(state.skillsConfig || {})) {
+    for (const ref of cfg.relics || []) {
+      const relic = ref.active ? relicById(ref.id) : undefined;
+      if (relic?.powerBuff && relic.powerBuff.type === type) percentEntries.push({ label: relic.name, value: relic.powerBuff.percent });
+    }
+  }
+
+  // Внеклассовые учебники: % к физической и магической силе (Тактическая сила, Триумф силы — при условии)
+  for (const { book, effect } of activeBookEffects(state)) {
+    if (effect.target === "power") percentEntries.push({ label: book.name, value: effect.value });
   }
 
   // Зелье — один эффект; здесь только вариант "power" нужного типа урона.
@@ -248,6 +267,15 @@ export function getEffectiveStats(state: CalcState): EffectiveStats {
     if (eff.type === "playerCountBothPowerPercent") continue;
     if (eff.type === "statPercent" && POWER_RELATED_STATS.indexOf(eff.stat!) !== -1) continue;
     applyTalentStatEffect(s, eff, level);
+  }
+
+  // Внеклассовые учебники: прибавка к «(%)»-статам; «за каждые N пунктов другого параметра» — после остальных
+  const books = activeBookEffects(state);
+  for (const { effect } of books) {
+    if (effect.target !== "power" && !effect.per) s[effect.target] = (s[effect.target] || 0) + effect.value;
+  }
+  for (const { effect } of books) {
+    if (effect.per) s[effect.target] = (s[effect.target] || 0) + Math.floor((s[effect.per.stat] || 0) / effect.per.step) * effect.value;
   }
 
   // Бафы, бьющие по «(%)»-статам, прибавляются к проценту напрямую.
@@ -416,13 +444,14 @@ export function getTalentCritDamageBonusPercent(state: CalcState, targetId?: str
 
 /**
  * Множитель крита: 2 + (стат «Критический урон» + бонусы талантов + бонусы баффов) / 100.
- * Бонусы талантов НЕ прибавляются к самому стату critDamagePower.
+ * Бонусы талантов НЕ прибавляются к самому стату critDamagePower; учебники — прибавляются (как в окне персонажа).
  */
 export function getCritDamageMultiplier(state: CalcState, skillId?: string): number {
-  const statPercent = state.stats.critDamagePower || 0;
+  const statPercent = (state.stats.critDamagePower || 0) + bookStatBonus(state, "critDamagePower");
   const talentPercent = getTalentCritDamageBonusPercent(state, state.targetId, skillId);
   const buffPercent = getBuffCritDamageBonusPercent(state);
-  return 2 + (statPercent + talentPercent + buffPercent) / 100;
+  const relicPercent = skillId ? getSkillRelicCritDamagePercent(state.skillsConfig[skillId]) : 0;
+  return 2 + (statPercent + talentPercent + buffPercent + relicPercent) / 100;
 }
 
 /** Множитель «Гнева глубин»: 1 + X/100. */
@@ -456,13 +485,18 @@ export function calcSkillDamage(skill: Skill, attackerStats: EffectiveStats, tar
 export function getSkillRelicBonusPercent(skillConfig: SkillConfig | undefined | null): number {
   const relics = (skillConfig && skillConfig.relics) || [];
   return relics.reduce((sum, relicRef) => {
-    const relic = WS_RELICS.find((r) => r.id === relicRef.id);
+    const relic = relicById(relicRef.id);
     if (!relic) return sum;
     if (relic.variableByGroupSize) {
       return sum + (relic.variableByGroupSize[relicRef.groupSize || 1] || 0);
     }
     return sum + (relic.damageBonusPercent || 0) * relicRef.stacks;
   }, 0);
+}
+
+/** % к силе критического урона от реликвий навыка («Неукротимый удар») */
+export function getSkillRelicCritDamagePercent(skillConfig: SkillConfig | undefined | null): number {
+  return ((skillConfig && skillConfig.relics) || []).reduce((sum, ref) => sum + (relicById(ref.id)?.critDamagePercent || 0), 0);
 }
 
 /**

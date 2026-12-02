@@ -15,14 +15,17 @@ import {
   getSkillDamageBreakdown,
   getTarget,
   WS_CLASSES,
-  WS_RELICS,
+  relicById,
+  relicsForSkill,
+  type Relic,
+  type SkillRelicRef,
   type CalcState,
   type EffectiveStats,
   type Skill,
   type SkillConfig,
   type Target,
 } from "@wscalc/calc";
-import { FormulaTooltip, Hint, NumberField, PixelSelect, SectionTitle } from "@/components/form";
+import { FormulaTooltip, Hint, NumberField, PixelCheckbox, PixelSelect, SectionTitle } from "@/components/form";
 import {
   critDamage,
   critSkillDamageTooltip,
@@ -62,34 +65,58 @@ export function Summary({ state, eff, withTooltips = true }: { state: CalcState;
   );
 }
 
-/** Реликвии, которые ещё можно добавить на навык */
+/** Реликвии из игры, которые подходят навыку и ещё не добавлены */
 function relicOptionsFor(skill: Skill, cfg: SkillConfig) {
-  return WS_RELICS.filter((relic) => {
-    if (relic.allowedSkills && !relic.allowedSkills.includes(skill.id)) return false;
-    const existing = cfg.relics.find((r) => r.id === relic.id);
-    if (!existing) return true;
-    return !!relic.stackable && existing.stacks < (relic.maxStacks ?? 1);
-  });
+  return relicsForSkill(skill.id).filter((relic) => !cfg.relics.some((r) => r.id === relic.id));
+}
+
+/** Что реликвия даёт в расчёте */
+function relicEffect(relic: Relic, ref?: SkillRelicRef): string {
+  if (relic.variableByGroupSize) return `урон +${relic.variableByGroupSize[ref?.groupSize || 1] || 0}%`;
+  if (relic.damageBonusPercent) return `урон +${relic.damageBonusPercent * (ref?.stacks ?? 1)}%`;
+  if (relic.critDamagePercent) return `крит. урон +${relic.critDamagePercent}%`;
+  if (relic.powerBuff) return `${relic.powerBuff.type === "magic" ? "маг." : "физ."} сила +${relic.powerBuff.percent}%`;
+  return "";
 }
 
 function Relics({ skill, cfg }: { skill: Skill; cfg: SkillConfig }) {
   const addSkillRelic = useCalc((x) => x.addSkillRelic);
   const removeSkillRelic = useCalc((x) => x.removeSkillRelic);
   const setGroupSize = useCalc((x) => x.setSkillRelicGroupSize);
+  const mutate = useCalc((x) => x.mutate);
   const options = relicOptionsFor(skill, cfg);
+  const setActive = (relicId: string, active: boolean) =>
+    mutate((s) => {
+      const ref = s.skillsConfig[skill.id]?.relics.find((r) => r.id === relicId);
+      if (!ref) return;
+      if (active) ref.active = true;
+      else delete ref.active;
+    });
 
   return (
     <div className="flex flex-wrap items-center gap-1">
       {cfg.relics.map((ref) => {
-        const relic = WS_RELICS.find((r) => r.id === ref.id);
+        const relic = relicById(ref.id);
         if (!relic) return null;
-        const title = relic.variableByGroupSize
-          ? `${relic.name} (+${relic.variableByGroupSize[ref.groupSize || 1] || 0}% при ${ref.groupSize || 1} чел. рядом)`
-          : `${relic.name} (+${relic.damageBonusPercent}% x${ref.stacks})`;
+        const effect = relicEffect(relic, ref);
+        const counted = relic.powerBuff
+          ? ref.active
+            ? `В расчёте: ${effect} (${relic.powerBuff.trigger}) — срабатывание учтено`
+            : `Не учтено: отметьте срабатывание (${relic.powerBuff.trigger}), чтобы прибавить ${effect}`
+          : effect
+            ? `В расчёте: ${effect}`
+            : "На расчёт не влияет";
+        const title = [relic.name, relic.description, counted].filter(Boolean).join("\n");
         return (
           <span key={ref.id} title={title} className="surface flex h-8 items-center gap-1 px-0.5 text-sm">
-            <span aria-hidden>{relic.icon}</span>
+            {relic.gameIcon != null ? <GameIcon id={relic.gameIcon} size={24} className="rounded-sm" /> : <span aria-hidden>{relic.icon}</span>}
             {ref.stacks > 1 && <span className="text-xs font-bold">×{ref.stacks}</span>}
+            {relic.powerBuff && (
+              <label className="flex cursor-pointer items-center gap-1 text-[11px] text-muted-foreground" title="Учитывать срабатывание реликвии">
+                <PixelCheckbox aria-label={`${relic.name}: срабатывание`} checked={!!ref.active} onChange={(on) => setActive(relic.id, on)} />
+                сраб.
+              </label>
+            )}
             {relic.variableByGroupSize && (
               <PixelSelect
                 className="h-6 w-16 border-0 text-xs"
@@ -111,11 +138,11 @@ function Relics({ skill, cfg }: { skill: Skill; cfg: SkillConfig }) {
         );
       })}
       <PixelSelect
-        className="h-8 w-36 text-xs"
+        className="h-8 w-44 text-xs"
         aria-label={`${skill.name}: добавить реликвию`}
         disabled={options.length === 0}
         value=""
-        options={[["", options.length ? "+ реликвия…" : "Все добавлены"], ...options.map((r) => [r.id, `${r.icon} ${r.name}`] as const)]}
+        options={[["", options.length ? "+ реликвия…" : relicsForSkill(skill.id).length ? "Все добавлены" : "В игре без реликвий"], ...options.map((r) => [r.id, relicEffect(r) ? `${r.name} — ${relicEffect(r)}` : r.name] as const)]}
         onChange={(id) => id && addSkillRelic(skill.id, id)}
       />
     </div>

@@ -8,10 +8,11 @@
 import { WS_POTION_OPTIONS } from "./data/buffs";
 import { WS_CLASSES } from "./data/classes";
 import { WS_DAMAGE_GRID } from "./data/damage-grid";
-import { WS_RELICS } from "./data/relics";
+import { relicById } from "./relics";
 import { WS_STATS } from "./data/stats";
 import { WS_TALENTS } from "./data/talents";
 import type { DamageType } from "./types";
+import type { GearPick } from "./equipment";
 
 export interface DamageGridCellState {
   /** Фиксированный ДД (или % ДД, если mode === "percent" у "choice"-ячейки) */
@@ -28,6 +29,8 @@ export interface SkillRelicRef {
   stacks: number;
   /** Для реликвий с бонусом «по числу членов группы» (1–4) */
   groupSize?: number;
+  /** Реликвия со срабатыванием (сила персонажа): учитывать, будто эффект действует */
+  active?: boolean;
 }
 
 export interface SkillConfig {
@@ -92,6 +95,24 @@ export interface CalcState {
    * Нового сайта; на урон не влияют. Поля нет, пока ничего не отмечено, — старый сайт его не знает и игнорирует.
    */
   treePicks?: Record<string, number>;
+  /**
+   * Предметы из игры по ячейкам экипировки: { "<номер ячейки>": GearPick }. Урон предмета записывается
+   * в сетку ДД (setGearPick), расчёт по-прежнему идёт по сетке. Поля нет, пока ничего не выбрано.
+   */
+  gear?: Record<string, GearPick>;
+  /** Взятые таланты «Чарующий …» (id талантов игры): чары в их местах на уровень выше. Поля нет, пока пусто */
+  charms?: number[];
+  /** Внеклассовые учебники: { "<id навыка в игре>": уровень } (books.ts). Поля нет, пока пусто */
+  books?: Record<string, number>;
+  /** Учебники с условием, у которых отмечено «условие выполнено» */
+  bookConditions?: number[];
+  /**
+   * Параметры окна персонажа из игры (перенос из ddmeter): { "<номер параметра>": значение, проценты × 100 },
+   * см. GAME_PARAMS. Для сверки с расчётом; на расчёт не влияют.
+   */
+  gameStats?: Record<string, number>;
+  /** Урон от бонусов серий надетых предметов (equipment.ts, setGearPick): в сетке ДД для них ячейки нет */
+  gearSetDamage?: Record<DamageType, { fixed: number; percent: number }>;
 }
 
 function buildDefaultStats(): Record<string, number> {
@@ -145,10 +166,28 @@ export function buildDefaultState(): CalcState {
  * дефолтов. Чистая функция: используется и при загрузке, и при сравнении чужой сборки.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
+/**
+ * Таланты, у которых в калькуляторе изменилось число уровней: { старый id: [новый id, уровень вместо прежнего] }.
+ * «Огненный шар +» веток Мага был одним уровнем на +9%, в игре — 3 ранга по 3%: прежний уровень 1 = 3-й ранг.
+ */
+const TALENT_MIGRATIONS: Record<string, [string, (level: number) => number]> = {
+  mage_fireball_plus_pyro_geo: ["mage_fireball_plus_pyro_geo_ranked", () => 3],
+};
+
+function migrateTalents(talents: Record<string, number> | undefined): void {
+  if (!talents) return;
+  for (const [old, [id, level]] of Object.entries(TALENT_MIGRATIONS)) {
+    if (!talents[old]) continue;
+    talents[id] = Math.max(talents[id] ?? 0, level(talents[old]!));
+    delete talents[old];
+  }
+}
+
 export function mergeWithDefaults(snap: any): CalcState {
   const fresh = buildDefaultState();
   const loaded = JSON.parse(JSON.stringify(snap || {}));
   const bi = loaded.buffInputs;
+  migrateTalents(loaded.talents);
 
   return {
     envMode: loaded.envMode || fresh.envMode,
@@ -176,6 +215,12 @@ export function mergeWithDefaults(snap: any): CalcState {
     targetDebuffs: loaded.targetDebuffs || {},
     skillsConfig: loaded.skillsConfig || {},
     ...(loaded.treePicks ? { treePicks: loaded.treePicks } : {}),
+    ...(loaded.gear ? { gear: loaded.gear } : {}),
+    ...(loaded.charms?.length ? { charms: loaded.charms } : {}),
+    ...(loaded.books && Object.keys(loaded.books).length ? { books: loaded.books } : {}),
+    ...(loaded.bookConditions?.length ? { bookConditions: loaded.bookConditions } : {}),
+    ...(loaded.gameStats ? { gameStats: loaded.gameStats } : {}),
+    ...(loaded.gearSetDamage ? { gearSetDamage: loaded.gearSetDamage } : {}),
   };
 }
 
@@ -195,7 +240,7 @@ export function setSkillLevel(state: CalcState, skillId: string, level: number):
 /** Добавляет реликвию на навык; если она уже есть и стакается — увеличивает stacks (до maxStacks). */
 export function addSkillRelic(state: CalcState, skillId: string, relicId: string): void {
   const cfg = getSkillConfig(state, skillId);
-  const relicDef = WS_RELICS.find((r) => r.id === relicId);
+  const relicDef = relicById(relicId);
   const existing = cfg.relics.find((r) => r.id === relicId);
 
   if (existing) {

@@ -1,7 +1,7 @@
 import type { TreeBinding } from "./index";
 
 /*
- * Привязка дерева «Путь мага» (id 14) и общих деревьев к талантам калькулятора.
+ * Привязка дерева «Путь мага» (id 14) и общих деревьев к талантам калькулятора (деревья — tools/import-skills.mjs).
  * Ключ — "<id дерева>:<id таланта в игре>". Узлы без привязки можно отмечать, но на расчёт они не влияют.
  *
  * Сверено по названиям, описаниям и положению в дереве:
@@ -25,6 +25,7 @@ export const MAGE_BINDING: TreeBinding = {
     { treeId: 52, guild: "guild_mages", name: "Гильдия Магов" },
   ],
   shipGraveyardTreeId: 1,
+  holidayTreeIds: [41, 42, 45],
   talents: {
     // Общая часть
     "14:45": "feral_fury_1",
@@ -45,7 +46,7 @@ export const MAGE_BINDING: TreeBinding = {
     "14:121": "mage_fireball_plus_base",
     "14:239": "mage_overload_plus_minor",
     // Пиромантия
-    "14:668": "mage_fireball_plus_pyro_geo",
+    "14:668": "mage_fireball_plus_pyro_geo_ranked",
     "14:670": "mage_fire_aura_plus_pyro",
     "14:671": "mage_blazing_ground_plus_pyro",
     "14:669": "mage_raging_flame_plus_pyro",
@@ -58,7 +59,7 @@ export const MAGE_BINDING: TreeBinding = {
     "14:399": "mage_spatial_manipulation",
     "14:528": "power_attack_rank4",
     // Геомантия
-    "14:679": "mage_fireball_plus_pyro_geo",
+    "14:679": "mage_fireball_plus_pyro_geo_ranked",
     "14:677": "mage_stone_shards_plus_geo",
     "14:400": "mage_nature_magic",
     "14:535": "power_attack_rank4",

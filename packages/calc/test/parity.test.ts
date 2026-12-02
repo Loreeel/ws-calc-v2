@@ -102,6 +102,13 @@ function randomState(classId: string, r: Rng): CalcState {
 describe("паритет со старым сайтом", { skip: legacyAvailable ? false : `старый сайт не найден: ${legacyRoot}` }, () => {
   const old = legacyAvailable ? loadLegacy() : null;
   const F = old?.WsFormulas;
+  // Намеренные расхождения со старым сайтом: в его данных заменяются на новые, формулы сравниваются как обычно.
+  // «Огненный шар +» веток Мага: в игре 3 ранга по 3% (пакет 255), в старом сайте — один уровень на 9%.
+  if (old) {
+    const mage = old.WS_TALENTS.mage as { id: string }[];
+    const i = mage.findIndex((t) => t.id === "mage_fireball_plus_pyro_geo");
+    if (i >= 0) mage[i] = plain(calc.WS_TALENTS.mage!.find((t) => t.id === "mage_fireball_plus_pyro_geo_ranked")!);
+  }
 
   it("данные совпадают", () => {
     assert.deepEqual(plain(calc.WS_CLASSES), plain(old.WS_CLASSES));

@@ -3,8 +3,9 @@
  * Узел с привязкой меняет уровень таланта калькулятора, узел без привязки — отметку в state.treePicks.
  * Ветка дерева класса и гильдия Альмахада — по одной, как в игре: отметка узла другой ветки/гильдии
  * переключает её и снимает всё, что было отмечено в прежней.
+ * «Чарующие» узлы праздничных деревьев — это state.charms (как галочки на вкладке «Экипировка»).
  */
-import { setTalentAffiliation, setTalentLevel, setTreePick, WS_TALENTS, type CalcState, type Talent } from "@wscalc/calc";
+import { setCharm, setTalentAffiliation, setTalentLevel, setTreePick, WS_TALENTS, type CalcState, type Talent } from "@wscalc/calc";
 import { areaOf, nodeKey, type ClassGameData, type GameNode, type GameTree, type TreeArea } from "@/data/game";
 
 export interface NodeState {
@@ -14,6 +15,10 @@ export interface NodeState {
   talent: Talent | null;
   area: TreeArea | null;
 }
+
+/** «Чарующий …» праздничного дерева: чары в своём месте на уровень выше (state.charms) */
+export const isCharmNode = (tree: GameTree, node: GameNode) =>
+  tree.kind === "holiday" && node.description.startsWith("Увеличивает бонус от зачарования");
 
 const talentById = (state: CalcState, id: string) => (state.classId && WS_TALENTS[state.classId]?.find((t) => t.id === id)) || null;
 
@@ -29,7 +34,8 @@ export function nodeState(state: CalcState, data: ClassGameData, tree: GameTree,
   if (talent) {
     return { rank: inactiveArea ? 0 : state.talents[talent.id] || 0, max: talent.maxLevel || 1, talent, area };
   }
-  return { rank: state.treePicks?.[nodeKey(tree, node)] || 0, max: 1, talent: null, area };
+  if (isCharmNode(tree, node)) return { rank: state.charms?.includes(node.id) ? 1 : 0, max: 1, talent: null, area };
+  return { rank: state.treePicks?.[nodeKey(tree, node)] || 0, max: node.max ?? 1, talent: null, area };
 }
 
 /** Доступен ли узел по связям дерева: без предков или отмечен хотя бы один предок */
@@ -74,6 +80,7 @@ export function setNodeRank(state: CalcState, data: ClassGameData, tree: GameTre
   if (rank > 0 && area) selectArea(state, data, area.slot, area.id);
   const calcId = data.binding.talents[nodeKey(tree, node)];
   if (calcId) setTalentLevel(state, calcId, rank);
+  else if (isCharmNode(tree, node)) setCharm(state, node.id, rank > 0);
   else setTreePick(state, nodeKey(tree, node), rank);
 }
 
@@ -82,6 +89,7 @@ export function resetTree(state: CalcState, data: ClassGameData, tree: GameTree)
   for (const node of tree.nodes) {
     const calcId = data.binding.talents[nodeKey(tree, node)];
     if (calcId) setTalentLevel(state, calcId, 0);
+    else if (isCharmNode(tree, node)) setCharm(state, node.id, false);
     else setTreePick(state, nodeKey(tree, node), 0);
   }
 }

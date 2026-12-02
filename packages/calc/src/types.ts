@@ -159,6 +159,15 @@ export interface Relic {
   maxStacks?: number;
   allowedSkills?: string[];
   variableByGroupSize?: Record<number, number>;
+  /** Реликвия из игры: id и иконка (relics.ts) */
+  gameId?: number;
+  gameIcon?: number;
+  /** Описание из игры с числами */
+  description?: string;
+  /** % к силе критического урона навыка */
+  critDamagePercent?: number;
+  /** % к физической или магической силе персонажа, пока действует срабатывание (отметка SkillRelicRef.active) */
+  powerBuff?: { type: DamageType; percent: number; trigger: string };
 }
 
 export interface BuffItem {

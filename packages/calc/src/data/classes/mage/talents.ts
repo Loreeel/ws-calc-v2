@@ -87,13 +87,15 @@ export const WS_MAGE_TALENTS: Talent[] = [
     effect: { type: "skillPowerScalingBonus", skills: ["mage_fireball"], valuePerLevel: 5 }
   },
   {
-    id: "mage_fireball_plus_pyro_geo",
+    // В игре 3 ранга по 3% (пакет 255, запись ddmeter №105). Прежний id mage_fireball_plus_pyro_geo — один уровень
+    // сразу на 9%; старые сборки переводятся в 3-й ранг (state.ts, mergeWithDefaults).
+    id: "mage_fireball_plus_pyro_geo_ranked",
     name: "Пиромантия/Геомантия: Огненный шар +",
     category: "talents_minor",
-    maxLevel: 1,
+    maxLevel: 3,
     branch: ["pyromancy", "geomancy"],
-    description: "Увеличивает множитель от % ДД у «Огненного шара» на 9%.",
-    effect: { type: "skillPowerScalingBonus", skills: ["mage_fireball"], valuePerLevel: 9 }
+    description: "Увеличивает множитель от % ДД у «Огненного шара» на 3% / 6% / 9% (по уровням 1-3).",
+    effect: { type: "skillPowerScalingBonus", skills: ["mage_fireball"], valuePerLevel: 3 }
   },
   {
     id: "mage_fireball_plus_adventurers_guild",

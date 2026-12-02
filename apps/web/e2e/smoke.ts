@@ -74,7 +74,7 @@ async function main() {
 
     await page.getByRole("radio", { name: "Элитный" }).click();
     await page.getByLabel("Огненный шар: уровень").fill("3");
-    await page.getByLabel("Огненный шар: добавить реликвию").selectOption("relic_punishing_minor");
+    await page.getByLabel("Огненный шар: добавить реликвию").selectOption("relic_19665");
 
     // --- Та же сборка напрямую через calc ---
     const s = calc.buildDefaultState();
@@ -90,7 +90,7 @@ async function main() {
     calc.setBuffInput(s, "battle", { active: true });
     s.targetId = "elite";
     calc.setSkillLevel(s, "mage_fireball", 3);
-    calc.addSkillRelic(s, "mage_fireball", "relic_punishing_minor");
+    calc.addSkillRelic(s, "mage_fireball", "relic_19665");
 
     const eff = calc.getEffectiveStats(s);
     const fireball = calc.WS_CLASSES.find((c) => c.id === "mage")!.skills.find((x) => x.id === "mage_fireball")!;

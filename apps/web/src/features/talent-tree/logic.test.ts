@@ -1,9 +1,13 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 import { describe, it } from "node:test";
 import { buildDefaultState, selectClass } from "@wscalc/calc";
-import { findTree, getGameData, nodeKey } from "@/data/game";
+import { findTree, getGameData, nodeKey, setGameTrees } from "@/data/game";
 import { currentArea, nodeState, resetTree, selectArea, setNodeRank } from "./logic";
 
+// Деревья сайт загружает из public/game-data; в тестах — с диска
+setGameTrees(JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, "../../../public/game-data/trees.json"), "utf8")));
 const data = getGameData("mage")!;
 const classTree = findTree(data, 14);
 const node = (tree: ReturnType<typeof findTree>, id: number) => tree.nodes.find((n) => n.id === id)!;

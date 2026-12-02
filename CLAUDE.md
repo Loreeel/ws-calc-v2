@@ -50,7 +50,7 @@
 - Игровые иконки (32×32) выводи через `GameIcon` только размером 24, 32 или 64, с `image-rendering: pixelated`.
 
 **Игровые данные и деревья талантов.**
-- `tools/import-pak-data.mjs` (`make import-pak`) берёт распакованный архив игры из `../ws-calc` и пишет `apps/web/src/data/game/<класс>.json` и иконки в `apps/web/public/game-icons/`. Результат коммитится. Сейчас импортирован только маг.
+- `tools/import-skills.mjs` (`make import-skills`) читает `warspear.pak` и пишет деревья талантов всех классов (`apps/web/public/game-data/trees.json`, `apps/web/src/data/game/classes.json`), учебники и реликвии (`packages/calc/src/data/game-skills.ts`) и иконки. Результат коммитится. `tools/import-equipment.mjs` (`make import-equipment`) — предметы и чары.
 - Привязку узлов дерева к талантам калькулятора (`<класс>-binding.ts`) ведём руками. Сверяй по описанию и положению в дереве, не только по названию: одинаковые названия встречаются в разных ветках.
 - Узлы без привязки хранятся в `state.treePicks`. Поле необязательное и появляется, только когда что-то отмечено, поэтому паритет со старым сайтом не ломается. Логика дерева лежит в `features/talent-tree/logic.ts`.
 
