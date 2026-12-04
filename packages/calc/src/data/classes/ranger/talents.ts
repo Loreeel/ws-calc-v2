@@ -66,7 +66,24 @@ export const WS_RANGER_TALENTS: Talent[] = [
     name: "Массивный обстрел: Мстительный выстрел +",
     category: "talents_minor",
     maxLevel: 3,
-    description: "Увеличивает множитель от % ДД у «Мстительного выстрела» на 1% / 2% / 3% (по уровням 1-3).",
-    effect: { type: "skillPowerScalingBonus", skills: ["ranger_vengeful_shot"], baseValue: 1, valuePerLevel: 1 }
+    description: "Увеличивает множитель от % ДД у кровотечения «Мстительного выстрела» на 1% / 2% / 3% (по уровням 1-3) — в игре «прирост силы периодического урона».",
+    effect: { type: "skillPowerScalingBonus", skills: ["ranger_vengeful_shot"], part: "secondary", baseValue: 1, valuePerLevel: 1 }
+  },
+  {
+    id: "ranger_aimed_shooting",
+    name: "Прицельная стрельба",
+    category: "skills",
+    maxLevel: 4,
+    defaultLevel: 4,
+    description: "Навык постоянного действия (126): физическая сила +8 / 12 / 16 / 20%, «Точность» +5 / 7 / 9 / 12%.",
+    effect: { type: "statPercent", stat: "physPower", valueByLevel: { 1: 8, 2: 12, 3: 16, 4: 20 } }
+  },
+  {
+    id: "ranger_piercing_wrath",
+    name: "Пронзающий гнев",
+    category: "skills",
+    maxLevel: 4,
+    description: "Эффект на 25 сек. (387): после каждого крита — «Обузданная ярость», сила крит. урона +2 / 4 / 6 / 8% за эффект, до 4 эффектов: 8 / 16 / 24 / 32%. Отметьте уровень, если эффект набран полностью.",
+    effect: { type: "allSkillsCritDamagePercent", valueByLevel: { 1: 8, 2: 16, 3: 24, 4: 32 } }
   }
 ];

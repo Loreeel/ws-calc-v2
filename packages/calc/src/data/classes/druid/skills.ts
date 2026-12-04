@@ -17,9 +17,9 @@ import type { Skill, TargetDebuffInfo } from "../../../types";
 export const WS_DRUID_SKILLS: Skill[] = [
   {
     id: "druid_lightning", name: "Молния", type: "magic", maxLevel: 5, damageDelivery: "instant",
-    note: "baseByLevel не подтверждён игроком — принят за 0, реальны только percentByLevel.",
+    note: "Числа — из архива игры (30): %1 ед. + %3 маг. силы; фиксированный урон прежде был 0.",
     damageFormula: {
-      baseByLevel: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
+      baseByLevel: { 1: 45, 2: 70, 3: 95, 4: 125, 5: 155 },
       percentByLevel: { 1: 130, 2: 135, 3: 140, 4: 145, 5: 155 }
     }
   },

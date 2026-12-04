@@ -18,7 +18,7 @@
  * Узлы деревьев талантов переносит сайт (apps/web/src/features/transfer.ts): деревья есть только у него.
  */
 import { WS_CLASSES } from "./data/classes";
-import { SKILL_GAME_IDS, SKILL_GAME_TALENT_IDS, TALENT_GAME_SKILL_IDS, TALENT_GAME_SKILL_WEAPON } from "./data/game-ids";
+import { SKILL_GAME_IDS, SKILL_GAME_TALENT_IDS, TALENT_GAME_SKILL_IDS, TALENT_GAME_SKILL_WEAPON, type WeaponSpec } from "./data/game-ids";
 import { bookStatBonus, gameBook, setBook } from "./books";
 import { guildStatBonus } from "./guild";
 import { relicById } from "./relics";
@@ -246,15 +246,13 @@ export function applyCharacter(state: CalcState, t: CharacterTransfer, idx: Equi
       report.relics++;
     }
   }
-  // Пассивные навыки — таланты калькулятора; разделённые по оружию — по оружию в правой руке (ячейка 2)
-  const weaponId = t.e.find(([slot]) => slot === 2)?.[1];
-  const weapon = weaponId != null ? idx.item(weaponId) : undefined;
-  const wielded = weapon && isWeapon(weapon) ? (itemSub(weapon) === 0 ? "dagger" : isTwoHanded(itemSub(weapon)) ? "twoHanded" : null) : null;
+  // Пассивные навыки — таланты калькулятора; разделённые по оружию — по оружию в руках (ячейки 2 и 4)
+  const wielded = wieldedWeapons(t, idx);
   for (const talent of (report.classId && WS_TALENTS[report.classId]) || []) {
     const gameId = TALENT_GAME_SKILL_IDS[talent.id];
     const level = gameId != null ? levels.get(gameId) : undefined;
     const needs = TALENT_GAME_SKILL_WEAPON[talent.id];
-    if (needs && needs !== wielded) continue;
+    if (needs && !wielded.has(needs)) continue;
     if (level) setTalentLevel(state, talent.id, Math.min(level, talent.maxLevel || 1));
   }
   // Внеклассовые учебники: активные в билде, уровень — из списка навыков
@@ -276,6 +274,25 @@ export function applyCharacter(state: CalcState, t: CharacterTransfer, idx: Equi
     report.notes.push("Характеристик в коде нет — их даёт ddmeter с выгрузками комплектов после 2 декабря 2026.");
   }
   return report;
+}
+
+/** Какие варианты оружия (WeaponSpec) подходят к оружию в правой (2) и левой (4) руке */
+function wieldedWeapons(t: CharacterTransfer, idx: EquipmentIndex): Set<WeaponSpec> {
+  const sub = (slot: number) => {
+    const id = t.e.find(([s]) => s === slot)?.[1];
+    const row = id != null ? idx.item(id) : undefined;
+    return row && isWeapon(row) ? itemSub(row) : null;
+  };
+  const main = sub(2), off = sub(4);
+  const out = new Set<WeaponSpec>();
+  if (main == null) return out;
+  if (main === 0) out.add("dagger");
+  if (isTwoHanded(main)) out.add("twoHanded");
+  // одноручные: 1 — меч, 3 — топор
+  if (main === 1 && off === 1) out.add("swords");
+  if (main === 3 && off === 3) out.add("axes");
+  if ((main === 1 && off === 3) || (main === 3 && off === 1)) out.add("swordAxe");
+  return out;
 }
 
 /**

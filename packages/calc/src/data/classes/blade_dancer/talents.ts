@@ -40,14 +40,39 @@ export const WS_BLADE_DANCER_TALENTS: Talent[] = [
     note: "Учтён только безусловный бонус Пробивной способности. Остальные бонусы (скорость атаки/точность/перезарядка) не отслеживаются калькулятором и не учитываются в расчёте.",
     effect: { type: "statPercent", stat: "penetrationPower", baseValue: 3, valuePerLevel: 3 }
   },
+  // «Мощь клинков» (167, навык постоянного действия): физ. сила +2/3.5/6/7.5% за одноручный меч и +3/6/9/11% за
+  // одноручный топор (архив игры); «Сила атаки» за кинжал/меч — для автоатак, в расчёте навыков не участвует.
+  // Варианты по паре оружия — один из трёх; при переносе из ddmeter — по оружию в обеих руках.
   {
-    id: "bd_blade_power",
-    name: "Мощь клинков",
+    id: "bd_blade_power_swords",
+    name: "Мощь клинков: два меча",
     category: "skills",
     maxLevel: 4,
-    description: "Условные бонусы за тип оружия (пассивка): за кинжал — сила атаки +4/7.5/12/15%; за меч — сила атаки +2/3.5/6/7.5%, физическая сила +2/3.5/6/7.5%; за топор — физическая сила +3/6/9/11% (по уровням 1-4).",
-    note: "Все бонусы условны (тип экипированного оружия не отслеживается калькулятором) — эффект не учитывается в расчёте, хранится как данные.",
-    effect: null
+    defaultLevel: 4,
+    branch: "bd_weapon_swords",
+    exclusiveGroup: "bd_blade_power",
+    description: "Навык постоянного действия: физическая сила +2 / 3.5 / 6 / 7.5% за одноручный меч — с двумя мечами 4 / 7 / 12 / 15%.",
+    effect: { type: "statPercent", stat: "physPower", valueByLevel: { 1: 4, 2: 7, 3: 12, 4: 15 } }
+  },
+  {
+    id: "bd_blade_power_axes",
+    name: "Мощь клинков: два топора",
+    category: "skills",
+    maxLevel: 4,
+    branch: "bd_weapon_axes",
+    exclusiveGroup: "bd_blade_power",
+    description: "Навык постоянного действия: физическая сила +3 / 6 / 9 / 11% за одноручный топор — с двумя топорами 6 / 12 / 18 / 22%.",
+    effect: { type: "statPercent", stat: "physPower", valueByLevel: { 1: 6, 2: 12, 3: 18, 4: 22 } }
+  },
+  {
+    id: "bd_blade_power_sword_axe",
+    name: "Мощь клинков: меч и топор",
+    category: "skills",
+    maxLevel: 4,
+    branch: "bd_weapon_sword_axe",
+    exclusiveGroup: "bd_blade_power",
+    description: "Навык постоянного действия: меч +2 / 3.5 / 6 / 7.5% и топор +3 / 6 / 9 / 11% физической силы — вместе 5 / 9.5 / 15 / 18.5%.",
+    effect: { type: "statPercent", stat: "physPower", valueByLevel: { 1: 5, 2: 9.5, 3: 15, 4: 18.5 } }
   },
   {
     id: "bd_sharpened_blades",
@@ -55,8 +80,8 @@ export const WS_BLADE_DANCER_TALENTS: Talent[] = [
     category: "talents_main",
     maxLevel: 1,
     description: "Ключевой талант ветки «Танцующий по ветру». Увеличивает шанс критического удара на 6% и Силу критического урона на 15%.",
-    note: "Учтён только бонус к Силе критического урона (critDamagePower). Шанс крит. удара не отслеживается калькулятором.",
-    effect: { type: "statPercent", stat: "critDamagePower", valuePerLevel: 15 }
+    note: "В игре — пока действует «Просветление». Учтена сила крит. урона (в множителе крита; прежде прибавлялась только к характеристике и на урон не влияла). Шанс крита в расчёте не участвует.",
+    effect: { type: "allSkillsCritDamagePercent", valuePerLevel: 15 }
   },
   {
     id: "bd_lightning_rend",

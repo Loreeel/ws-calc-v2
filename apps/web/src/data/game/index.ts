@@ -150,6 +150,52 @@ const CLASS_NODES: Record<string, { branches: Record<number, string>; talents: R
       "13:246": "templar_life_particle_plus",
     },
   },
+  // Разящий клинок (дерево 22): Танцующий по ветру 0–2, Безудержный натиск 3–5, Проворство пера 6–8
+  blade_dancer: {
+    branches: {},
+    talents: {
+      "22:431": "bd_sharpened_blades",
+      "22:432": "bd_lightning_rend",
+      "22:433": "bd_weakness_suppression",
+      "22:436": "bd_virtuoso",
+    },
+  },
+  // Рейнджер (дерево 23): Виртуозная канонада 0–2, Массивный обстрел 3–5, Аномальная неуловимость 6–8
+  ranger: {
+    branches: {},
+    talents: {
+      "23:744": "ranger_powerful_shot_plus_massive_barrage",
+      "23:745": "ranger_arrow_rain_plus_massive_barrage",
+      "23:747": "ranger_vengeful_shot_plus_massive_barrage",
+    },
+  },
+  // Друид (дерево 27): Щедрость леса 0–2, Разгневанный источник 3–5, Разреженные небеса 6–8
+  druid: {
+    branches: {},
+    talents: {
+      "27:709": "druid_lightning_plus_minor",
+      "27:711": "druid_insect_swarm_plus_minor",
+      "27:249": "druid_elemental_support_plus_minor",
+    },
+  },
+  // Страж (дерево 18): Необузданная воля 0–2, Секира хранителя 3–5, Опаление гневом 6–8
+  warden: {
+    branches: {},
+    talents: {
+      "18:756": "warden_powerful_strike_plus_guardian_axe",
+      "18:253": "warden_powerful_lunge_plus_minor",
+      "18:759": "warden_powerful_lunge_plus_guardian_axe",
+      "18:199": "warden_inner_harmony",
+    },
+  },
+  // Ловчий (дерево 39): Единство хранителей 0–2, Двуединый раж 3–5, Воодушевление леса 6–8
+  beastmaster: {
+    branches: {},
+    talents: {
+      "39:726": "beastmaster_moonlight_plus_forest_inspiration",
+      "39:451": "beastmaster_lotus_majesty",
+    },
+  },
   seeker: {
     branches: { 53: "seeker_steel_whirlwind", 54: "seeker_ruthlessness", 55: "seeker_righteous_fury" },
     talents: {

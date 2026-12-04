@@ -59,28 +59,43 @@ export const SKILL_GAME_IDS: Record<string, number> = {
   warden_shield_throw: 230,
   warden_combat_healing: 194,
   beastmaster_chain_lightning: 780,
+  beastmaster_moon_touch: 777,
+  beastmaster_forest_aura: 786,
+  ranger_explosive_trap: 104,
+  ranger_blessing: 43,
   beastmaster_moonlight: 785,
 };
 
 /** Навык калькулятора, который в игре — талант (навыки гильдий): уровень 1, если талант взят */
 export const SKILL_GAME_TALENT_IDS: Record<string, number> = {
   mage_magic_phantom: 1116,
+  warden_combat_healing: 448,
 };
 
 /**
  * Пассивный навык игры, который в калькуляторе разделён по оружию (Ожесточение): при переносе ставится тот талант,
  * чьё оружие экипировано («двуручное» — любое двуручное ближнего боя, «кинжалы» — кинжал в правой руке)
  */
-export const TALENT_GAME_SKILL_WEAPON: Record<string, "twoHanded" | "dagger"> = {
+export const TALENT_GAME_SKILL_WEAPON: Record<string, WeaponSpec> = {
   seeker_hardening_2h_skill: "twoHanded",
   seeker_hardening_daggers_skill: "dagger",
+  bd_blade_power_swords: "swords",
+  bd_blade_power_axes: "axes",
+  bd_blade_power_sword_axe: "swordAxe",
 };
+
+/** Оружие в руках: двуручное, кинжал в правой, два одноручных меча, два топора, меч и топор */
+export type WeaponSpec = "twoHanded" | "dagger" | "swords" | "axes" | "swordAxe";
 
 /** Талант калькулятора, который в игре — навык (пассивные навыки класса): уровень — уровень навыка */
 export const TALENT_GAME_SKILL_IDS: Record<string, number> = {
   mage_dragon_eye: 113,
   seeker_inspiration: 210,
   priest_valor_aura: 87,
+  ranger_aimed_shooting: 126,
+  bd_blade_power_swords: 167,
+  bd_blade_power_axes: 167,
+  bd_blade_power_sword_axe: 167,
   seeker_inner_rage: 240,
   seeker_solar_might: 221,
   seeker_hardening_2h_skill: 211,
@@ -92,6 +107,5 @@ export const TALENT_GAME_SKILL_IDS: Record<string, number> = {
   leather_guillotine: 901,
   bd_parrying: 15,
   bd_enlightenment: 133,
-  bd_blade_power: 167,
 };
 

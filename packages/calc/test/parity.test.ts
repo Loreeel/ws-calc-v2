@@ -100,7 +100,7 @@ function randomState(classId: string, r: Rng): CalcState {
 }
 
 /** Классы, сверенные с архивом игры: данные и формулы — свои */
-const REVIEWED = ["seeker", "paladin", "priest", "templar"];
+const REVIEWED = ["seeker", "paladin", "priest", "templar", "blade_dancer", "ranger", "druid", "warden", "beastmaster"];
 
 describe("паритет со старым сайтом", { skip: legacyAvailable ? false : `старый сайт не найден: ${legacyRoot}` }, () => {
   const old = legacyAvailable ? loadLegacy() : null;
@@ -111,9 +111,9 @@ describe("паритет со старым сайтом", { skip: legacyAvailabl
     const mage = old.WS_TALENTS.mage as { id: string }[];
     const i = mage.findIndex((t) => t.id === "mage_fireball_plus_pyro_geo");
     if (i >= 0) mage[i] = plain(calc.WS_TALENTS.mage!.find((t) => t.id === "mage_fireball_plus_pyro_geo_ranked")!);
-    // Избранные (Искатель, Паладин, Жрец, Храмовник) сверены с архивом игры: числа навыков, пассивные навыки по
+    // Классы REVIEWED (Избранные и Перворождённые) сверены с архивом игры: числа навыков, пассивные навыки по
     // уровням, кровотечения, условия, гибридные формулы — того, чего у старого сайта нет. Их данные заменяются,
-    // формулы проверяются своими тестами (seeker.test.ts, chosen.test.ts).
+    // формулы проверяются своими тестами (seeker.test.ts, chosen.test.ts, firstborn.test.ts).
     for (const id of REVIEWED) old.WS_TALENTS[id] = plain(calc.WS_TALENTS[id]);
     // Навыки серий доспехов (Talent.armor) — только у классов с этим доспехом и с числами из архива игры; у старого
     // сайта «Сокрушительная воля» была у всех. Остальные таланты по-прежнему сравниваются со старыми.

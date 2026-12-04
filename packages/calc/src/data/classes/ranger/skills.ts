@@ -1,15 +1,17 @@
 import type { Skill } from "../../../types";
 
 /*
- * Реальные навыки Рейнджера (см. схему damageFormula в data/classes/mage/skills.js).
+ * Навыки Рейнджера. Числа — из архива игры (skills.csd; ../ws-dd-counter, архив 2026-12-01).
  *
- * "Мощный выстрел" — единственный навык с подтверждённым baseByLevel (не 0), как у
- * Огненного шара Мага. Остальные — baseByLevel не подтверждён, принят за 0.
- *
- * "Огненные стрелы", "Град стрел", "Мстительный выстрел" — навыки с ДВУМЯ источниками
- * урона (мгновенный удар + доп. периодический/AoE-компонент), см. damageFormula.secondary.
- *
- * "Взрывная ловушка" — множитель не найден в источнике, навык не добавлен.
+ *  - «Мощный выстрел» (36): %1 ед. + %3 (20…100 ед., 100…112%).
+ *  - «Огненные стрелы» (90): выстрел %3 (35…60%) + «Горение» %6 (35…60%) каждые %7 = 2 сек. на %8 = 8 сек. (4 тика).
+ *  - «Град стрел» (107): цель — %3 (135…180%), противники рядом — %1 (90…130%) ЭТОГО урона, т.е. 121.5 / 145 / 184 /
+ *    234% силы (прежде было 90…130% силы).
+ *  - «Удар луком» (187): %3 (115…150%).
+ *  - «Мстительный выстрел» (584): %1 (70…100%) + «Кровотечение» %6 (20…50%) каждые %7 = 2 сек. на %5 = 10 сек.
+ *  - «Взрывная ловушка» (104): %3 (115…170%) всем в области.
+ *  - «Благословение рейнджера» (43): с шансом %1 (20…50%) атаки наносят доп. урон %3 (15…40%).
+ * Числа без упоминания в описании (у «Огненных стрел» %4 = 100…200) фиксированным уроном не считаются.
  */
 
 export const WS_RANGER_SKILLS: Skill[] = [
@@ -22,12 +24,12 @@ export const WS_RANGER_SKILLS: Skill[] = [
   },
   {
     id: "ranger_fiery_arrows", name: "Огненные стрелы", type: "physical", maxLevel: 4, damageDelivery: "instant",
-    note: "Тип урона (физ./стихийный) не подтверждён — принят физическим, как остальные навыки лука. baseByLevel не подтверждён — принят за 0.",
     damageFormula: {
       baseByLevel: { 1: 0, 2: 0, 3: 0, 4: 0 },
       percentByLevel: { 1: 35, 2: 40, 3: 50, 4: 60 },
       secondary: {
-        label: "Горение (периодич.)",
+        label: "Горение (тик раз в 2 сек., 4 тика)",
+        delivery: "periodic",
         baseByLevel: { 1: 0, 2: 0, 3: 0, 4: 0 },
         percentByLevel: { 1: 35, 2: 40, 3: 50, 4: 60 }
       }
@@ -35,20 +37,19 @@ export const WS_RANGER_SKILLS: Skill[] = [
   },
   {
     id: "ranger_arrow_rain", name: "Град стрел", type: "physical", maxLevel: 4, damageDelivery: "instant",
-    note: "baseByLevel не подтверждён — принят за 0.",
+    note: "Противники рядом получают 90/100/115/130% урона по цели — в силе это 121.5/145/184/234%.",
     damageFormula: {
       baseByLevel: { 1: 0, 2: 0, 3: 0, 4: 0 },
       percentByLevel: { 1: 135, 2: 145, 3: 160, 4: 180 },
       secondary: {
-        label: "AoE-компонент",
+        label: "Противники рядом с целью",
         baseByLevel: { 1: 0, 2: 0, 3: 0, 4: 0 },
-        percentByLevel: { 1: 90, 2: 100, 3: 115, 4: 130 }
+        percentByLevel: { 1: 121.5, 2: 145, 3: 184, 4: 234 }
       }
     }
   },
   {
     id: "ranger_bow_strike", name: "Удар луком", type: "physical", maxLevel: 4, damageDelivery: "instant",
-    note: "baseByLevel не подтверждён — принят за 0.",
     damageFormula: {
       baseByLevel: { 1: 0, 2: 0, 3: 0, 4: 0 },
       percentByLevel: { 1: 115, 2: 125, 3: 135, 4: 150 }
@@ -56,15 +57,33 @@ export const WS_RANGER_SKILLS: Skill[] = [
   },
   {
     id: "ranger_vengeful_shot", name: "Мстительный выстрел", type: "physical", maxLevel: 4, damageDelivery: "instant",
-    note: "baseByLevel не подтверждён — принят за 0.",
+    note: "Кровотечение получают и противники рядом (по очереди), каждая следующая цель — на 10% меньше.",
     damageFormula: {
       baseByLevel: { 1: 0, 2: 0, 3: 0, 4: 0 },
       percentByLevel: { 1: 70, 2: 80, 3: 90, 4: 100 },
       secondary: {
-        label: "Кровотечение (периодич.)",
+        label: "Кровотечение (тик раз в 2 сек., 5 тиков)",
+        delivery: "periodic",
         baseByLevel: { 1: 0, 2: 0, 3: 0, 4: 0 },
         percentByLevel: { 1: 20, 2: 30, 3: 40, 4: 50 }
       }
+    }
+  },
+  {
+    id: "ranger_explosive_trap", name: "Взрывная ловушка", type: "physical", maxLevel: 4, damageDelivery: "instant",
+    note: "Всем противникам в области при срабатывании.",
+    damageFormula: {
+      baseByLevel: { 1: 0, 2: 0, 3: 0, 4: 0 },
+      percentByLevel: { 1: 115, 2: 130, 3: 150, 4: 170 }
+    }
+  },
+  {
+    id: "ranger_blessing", name: "Благословение рейнджера", type: "physical", maxLevel: 5, damageDelivery: "instant", noRelics: true,
+    note: "Доп. урон атак персонажа с шансом 20/28/34/40/50% на 14 сек.",
+    damageFormula: {
+      label: "Доп. урон (с шансом)",
+      baseByLevel: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
+      percentByLevel: { 1: 15, 2: 20, 3: 25, 4: 30, 5: 40 }
     }
   }
 ];

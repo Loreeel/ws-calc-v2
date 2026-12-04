@@ -115,8 +115,11 @@ describe("дерево талантов Искателя", () => {
   });
 });
 
-describe("деревья Паладина, Жреца, Храмовника", () => {
-  for (const [classId, treeId, count] of [["paladin", 17, 4], ["priest", 26, 6], ["templar", 13, 4]] as const) {
+describe("деревья Избранных и Перворождённых", () => {
+  for (const [classId, treeId, count] of [
+    ["paladin", 17, 4], ["priest", 26, 6], ["templar", 13, 4],
+    ["blade_dancer", 22, 4], ["ranger", 23, 3], ["druid", 27, 3], ["warden", 18, 4], ["beastmaster", 39, 2],
+  ] as const) {
     it(`${classId}: привязки указывают на существующие узлы и таланты калькулятора`, () => {
       const d = getGameData(classId)!;
       const s = buildDefaultState();

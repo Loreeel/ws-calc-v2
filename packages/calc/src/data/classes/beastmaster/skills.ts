@@ -19,7 +19,7 @@ import type { Skill } from "../../../types";
 export const WS_BEASTMASTER_SKILLS: Skill[] = [
   {
     id: "beastmaster_luna_attack", name: "Луна: автоатака", type: "physical", maxLevel: 5, damageDelivery: "instant",
-    note: "Гибридная формула (физ.+маг. сила персонажа независимо, см. комментарий выше). Талант «Величие лотоса» дублирует «Лесную ауру» на Луну с уроном -20% — не смоделировано (сама «Лесная аура» ещё не добавлена как навык).",
+    note: "«Пробуждение зверя» (776): физ. сила Луны — её базовая сила (в архиве не указана) + 70…110% физ. и 35…75% маг. силы персонажа; здесь — только прибавка от персонажа. Каждая 8/8/7/6/5-я автоатака бьёт всех рядом.",
     damageFormula: {
       baseByLevel: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
       hybridPercentByLevel: {
@@ -49,5 +49,22 @@ export const WS_BEASTMASTER_SKILLS: Skill[] = [
       percentByLevel: { 1: 20, 2: 25, 3: 30, 4: 40 }
     },
     debuff: { targetStat: "movementSpeed", valueRange: "-8..-30%", note: "Замедление цели по уровням 1-4 — не реализовано." }
+  },
+  {
+    id: "beastmaster_moon_touch", name: "Лунное касание", type: "magic", maxLevel: 5, damageDelivery: "instant",
+    note: "Архив игры (777): %2 ед. + %1 маг. силы. Цель 4–6 сек. получает от Луны на 7/9/11/13/15% больше урона (не учтено).",
+    damageFormula: {
+      baseByLevel: { 1: 50, 2: 70, 3: 90, 4: 115, 5: 140 },
+      percentByLevel: { 1: 140, 2: 155, 3: 170, 4: 185, 5: 200 }
+    }
+  },
+  {
+    id: "beastmaster_forest_aura", name: "Аура леса", type: "magic", maxLevel: 4, damageDelivery: "periodic",
+    note: "Архив игры (786): эффект на Луне 10 сек. — %4 маг. силы персонажа всем рядом каждые 2 сек.; урон растёт на 2–5% при каждом мгновенном уроне по Луне (до +20%).",
+    damageFormula: {
+      label: "Тик ауры",
+      baseByLevel: { 1: 0, 2: 0, 3: 0, 4: 0 },
+      percentByLevel: { 1: 45, 2: 60, 3: 75, 4: 95 }
+    }
   }
 ];
