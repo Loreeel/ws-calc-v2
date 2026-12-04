@@ -100,12 +100,26 @@ export const TALENT_GAME_SKILL_IDS: Record<string, number> = {
   seeker_solar_might: 221,
   seeker_hardening_2h_skill: 211,
   seeker_hardening_daggers_skill: 211,
-  // Навыки серий доспехов без эффекта в расчёте — отмечаются, если серия надета (у «Закалённого оружия»
-  // и «Сокрушительной воли» уровень — условие или число баффов, их отмечают вручную)
+  // Навыки серий доспехов — отмечаются, если серия надета; стаки — по умолчанию максимум. Условные эффекты
+  // («Закалённое оружие» — после убийства, «Сокрушительная воля» при крите) отмечают вручную.
+  cloth_crushing_will: 586,
+  cloth_twist_of_fate: 478,
+  cloth_hex_breach: 897,
+  cloth_plague: 900,
   leather_unyielding_rage: 587,
   leather_deadly_illusion: 461,
   leather_guillotine: 901,
+  plate_thirst_for_life: 588,
+  plate_ancestors_might: 504,
+  plate_iron_steadfastness: 896,
+  plate_steel_whirlwind: 899,
   bd_parrying: 15,
   bd_enlightenment: 133,
+};
+
+/** Только иконка навыка игры — для талантов, которые при переносе не отмечаются (условные эффекты) */
+export const TALENT_SKILL_ICON_IDS: Record<string, number> = {
+  crushing_will_rank2: 586,
+  leather_tempered_weapon: 898,
 };
 

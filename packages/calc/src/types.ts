@@ -69,7 +69,9 @@ export type TalentEffectType =
   | "debuffEffectPercent"
   | "missingHpStackStatPercent"
   | "missingHpStackBonusPercent"
-  | "talentEffectPercent";
+  | "talentEffectPercent"
+  /** Эффект вне расчёта (защита, контроль): стаки выставляются, итог — текстом (stackText) */
+  | "info";
 
 export interface TalentEffect {
   type: TalentEffectType;
@@ -96,6 +98,10 @@ export interface TalentEffect {
   stackLabel?: string;
   /** Стаков, пока не введено (по умолчанию maxStacks) */
   defaultStacks?: number;
+  /** Итог стаков текстом, {v} — значение × стаки (напр. «здоровье +{v}%») */
+  stackText?: string;
+  /** statPercent: те же проценты ещё и к этим статам */
+  alsoStats?: string[];
   deliveryType?: "instant" | "periodic";
   direction?: "above" | "below";
   threshold?: number;

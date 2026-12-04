@@ -17,4 +17,4 @@ export * from "./guild";
 export type { GuildSkill } from "./guild-skills-types";
 export type { GameBook, GameRelic } from "./game-skills-types";
 export { GAME_BOOKS, GAME_RELICS, GAME_SKILL_NAMES } from "./data/game-skills";
-export { SKILL_GAME_IDS, SKILL_GAME_TALENT_IDS, TALENT_GAME_SKILL_IDS } from "./data/game-ids";
+export { SKILL_GAME_IDS, SKILL_GAME_TALENT_IDS, TALENT_GAME_SKILL_IDS, TALENT_SKILL_ICON_IDS } from "./data/game-ids";

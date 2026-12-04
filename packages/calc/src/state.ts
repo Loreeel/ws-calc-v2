@@ -187,6 +187,18 @@ const TALENT_MIGRATIONS: Record<string, [string, (level: number) => number]> = {
   guild_of_mages_battle_phalanx: ["guild_of_mages_battle_phalanx_ranked", () => 3],
 };
 
+/**
+ * «Сокрушительная воля 1» была талантом 1–5 уровня (уровень — число баффов); теперь — один уровень и стаки 0–5.
+ */
+function migrateStackTalents(loaded: any): void {
+  const level = loaded.talents?.crushing_will_rank1;
+  if (level == null) return;
+  delete loaded.talents.crushing_will_rank1;
+  if (!level) return;
+  loaded.talents.cloth_crushing_will = 1;
+  loaded.talentInputs = { ...loaded.talentInputs, cloth_crushing_will: level };
+}
+
 function migrateTalents(talents: Record<string, number> | undefined): void {
   if (!talents) return;
   for (const [old, [id, level]] of Object.entries(TALENT_MIGRATIONS)) {
@@ -214,6 +226,7 @@ export function mergeWithDefaults(snap: any): CalcState {
   migrateGuildBuff(loaded);
   const bi = loaded.buffInputs;
   migrateTalents(loaded.talents);
+  migrateStackTalents(loaded);
 
   return {
     envMode: loaded.envMode || fresh.envMode,

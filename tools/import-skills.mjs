@@ -254,7 +254,12 @@ for (const c of calc.WS_CLASSES) {
   }
   const talentIcons = {};
   for (const t of calc.WS_TALENTS[c.id] ?? []) {
-    const icon = byName.get(norm(t.name.split(":").pop().replace(/\s+\d+$/, "")));
+    // Навык игры по id (навыки серий доспехов и т.п.), иначе — по названию
+    const gameSkill = calc.TALENT_GAME_SKILL_IDS[t.id] ?? calc.TALENT_SKILL_ICON_IDS[t.id];
+    const icon =
+      gameSkill != null && skills.has(gameSkill)
+        ? skillIcon(gameSkill)
+        : byName.get(norm(t.name.split(":").pop().replace(/\s+\d+$/, "")));
     if (icon != null) {
       talentIcons[t.id] = icon;
       icons.add(icon);

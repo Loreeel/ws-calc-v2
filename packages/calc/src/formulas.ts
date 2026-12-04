@@ -379,8 +379,9 @@ export function getBuffCritDamageBonusPercent(state: CalcState): number {
  * проценты (Глаз дракона: 0% -> 14%), а не умножают текущее значение.
  */
 function applyTalentStatEffect(statsObj: EffectiveStats, effect: TalentEffect, level: number): void {
-  if (effect.type === "statPercent" && effect.stat! in statsObj) {
-    statsObj[effect.stat!]! += getTalentPercentValue(effect, level);
+  if (effect.type !== "statPercent") return;
+  for (const stat of [effect.stat!, ...(effect.alsoStats ?? [])]) {
+    if (stat in statsObj) statsObj[stat]! += getTalentPercentValue(effect, level);
   }
 }
 

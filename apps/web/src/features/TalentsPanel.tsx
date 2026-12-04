@@ -110,7 +110,9 @@ function TalentInput({ t, list, state, level }: { t: Talent; list: Talent[]; sta
       <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
         <span className="text-muted-foreground">{stackLabel}</span>
         <Stepper label={`${t.name}: ${stackLabel}`} value={stacks} min={0} max={eff.maxStacks} maxButton onChange={(v) => setTalentInput(t.id, v)} />
-        <span className="tabular-nums text-primary">+{round2(per * stacks)}% ({round2(per)}% за стак)</span>
+        <span className="tabular-nums text-primary">
+          {eff.stackText ? eff.stackText.replace("{v}", String(round2(per * stacks))) : `+${round2(per * stacks)}%`} ({round2(per)}% за стак)
+        </span>
       </div>
     );
   }

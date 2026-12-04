@@ -4,23 +4,31 @@
   "skillIcons": {
    "paladin_cleansing": 2531,
    "paladin_solar_seal": 3008,
-   "paladin_harad_banner": 2883
+   "paladin_harad_banner": 2883,
+   "paladin_harad_call": 3090,
+   "paladin_stunning_blow": 3023,
+   "paladin_prayer": 7479
   },
   "talentIcons": {
    "paladin_cleansing_plus_holy_warrior": 2531,
    "paladin_cleansing_plus_retribution": 2531,
    "paladin_solar_seal_plus": 3008,
    "paladin_harad_banner_plus_retribution": 3090,
-   "crushing_will_rank1": 5344,
-   "crushing_will_rank2": 5344,
+   "leather_unyielding_rage": 5345,
+   "leather_deadly_illusion": 5274,
+   "leather_tempered_weapon": 8464,
+   "leather_guillotine": 8463,
+   "plate_thirst_for_life": 5346,
+   "plate_ancestors_might": 5276,
+   "plate_iron_steadfastness": 8453,
+   "plate_steel_whirlwind": 8460,
    "guild_of_mages_battle_phalanx_ranked": 8356,
-   "underwater_territory_long_standoff": 5760,
-   "moment_of_power": 5869,
-   "long_death": 5867,
-   "guild_of_almahada_elemental_power": 7757,
    "almahada_ephemeral_thrill": 8345,
    "almahada_blood_sharpening": 8354,
-   "almahada_roundup": 7784
+   "almahada_roundup": 7784,
+   "underwater_territory_long_standoff": 5760,
+   "moment_of_power": 5869,
+   "long_death": 5867
   }
  },
  "mage": {
@@ -59,16 +67,19 @@
    "mage_raging_flame_plus_mages_guild": 3459,
    "mage_raging_flame_plus_almahada_guild": 3459,
    "mage_fire_aura_plus_pyro": 4498,
-   "crushing_will_rank1": 5344,
+   "cloth_crushing_will": 5344,
    "crushing_will_rank2": 5344,
+   "cloth_twist_of_fate": 5275,
+   "cloth_hex_breach": 8450,
+   "cloth_plague": 8459,
    "guild_of_mages_battle_phalanx_ranked": 8356,
+   "almahada_ephemeral_thrill": 8345,
+   "almahada_blood_sharpening": 8354,
+   "almahada_roundup": 7784,
    "underwater_territory_long_standoff": 5760,
    "moment_of_power": 5869,
    "long_death": 5867,
-   "guild_of_almahada_elemental_power": 7757,
-   "almahada_ephemeral_thrill": 8345,
-   "almahada_blood_sharpening": 8354,
-   "almahada_roundup": 7784
+   "guild_of_almahada_elemental_power": 7757
   }
  },
  "priest": {
@@ -82,6 +93,8 @@
    "priest_elusive_threat": 2884
   },
   "talentIcons": {
+   "priest_valor_aura": 2834,
+   "priest_divine_help": 653,
    "priest_tears_of_harad_plus_covenant": 2521,
    "priest_tears_of_harad_plus_inquisition": 2521,
    "priest_tears_of_harad_plus_holy_wrath": 2521,
@@ -93,16 +106,18 @@
    "priest_mystical_mark_plus_assassins_guild": 3461,
    "priest_light_judgment_plus_inquisition": 5326,
    "priest_light_judgment_plus_holy_wrath": 5326,
-   "crushing_will_rank1": 5344,
+   "cloth_crushing_will": 5344,
    "crushing_will_rank2": 5344,
+   "cloth_twist_of_fate": 5275,
+   "cloth_hex_breach": 8450,
+   "cloth_plague": 8459,
    "guild_of_mages_battle_phalanx_ranked": 8356,
-   "underwater_territory_long_standoff": 5760,
-   "moment_of_power": 5869,
-   "long_death": 5867,
-   "guild_of_almahada_elemental_power": 7757,
    "almahada_ephemeral_thrill": 8345,
    "almahada_blood_sharpening": 8354,
-   "almahada_roundup": 7784
+   "almahada_roundup": 7784,
+   "underwater_territory_long_standoff": 5760,
+   "moment_of_power": 5869,
+   "long_death": 5867
   }
  },
  "seeker": {
@@ -119,7 +134,10 @@
    "seeker_inner_rage": 4037,
    "seeker_inner_rage_plus": 4037,
    "seeker_debilitating_pain": 6254,
-   "seeker_hardening_daggers": 446,
+   "seeker_hardening_2h_skill": 3931,
+   "seeker_hardening_daggers_skill": 3931,
+   "seeker_hardening_plus": 3931,
+   "seeker_solar_might": 3965,
    "seeker_dangerous_strike_plus_minor": 3957,
    "seeker_dangerous_strike_crit_adventurers_guild": 3957,
    "seeker_slash_plus_righteous_fury": 3954,
@@ -127,16 +145,17 @@
    "seeker_crushing_blow_plus_assassins_guild": 3966,
    "seeker_bloodlust_plus_ruthlessness": 4035,
    "seeker_inspiration": 3937,
-   "crushing_will_rank1": 5344,
-   "crushing_will_rank2": 5344,
+   "leather_unyielding_rage": 5345,
+   "leather_deadly_illusion": 5274,
+   "leather_tempered_weapon": 8464,
+   "leather_guillotine": 8463,
    "guild_of_mages_battle_phalanx_ranked": 8356,
-   "underwater_territory_long_standoff": 5760,
-   "moment_of_power": 5869,
-   "long_death": 5867,
-   "guild_of_almahada_elemental_power": 7757,
    "almahada_ephemeral_thrill": 8345,
    "almahada_blood_sharpening": 8354,
-   "almahada_roundup": 7784
+   "almahada_roundup": 7784,
+   "underwater_territory_long_standoff": 5760,
+   "moment_of_power": 5869,
+   "long_death": 5867
   }
  },
  "templar": {
@@ -150,20 +169,27 @@
    "templar_haradan_teachings": 5407
   },
   "talentIcons": {
+   "templar_grace": 5404,
    "templar_censure_plus_oath_keeper": 5401,
    "templar_whirlwind_plus_faith_bastion": 5402,
    "templar_forbidden_technique_plus_faith_bastion": 5410,
    "templar_life_particle_plus": 5516,
-   "crushing_will_rank1": 5344,
+   "cloth_crushing_will": 5344,
    "crushing_will_rank2": 5344,
+   "cloth_twist_of_fate": 5275,
+   "cloth_hex_breach": 8450,
+   "cloth_plague": 8459,
+   "plate_thirst_for_life": 5346,
+   "plate_ancestors_might": 5276,
+   "plate_iron_steadfastness": 8453,
+   "plate_steel_whirlwind": 8460,
    "guild_of_mages_battle_phalanx_ranked": 8356,
-   "underwater_territory_long_standoff": 5760,
-   "moment_of_power": 5869,
-   "long_death": 5867,
-   "guild_of_almahada_elemental_power": 7757,
    "almahada_ephemeral_thrill": 8345,
    "almahada_blood_sharpening": 8354,
-   "almahada_roundup": 7784
+   "almahada_roundup": 7784,
+   "underwater_territory_long_standoff": 5760,
+   "moment_of_power": 5869,
+   "long_death": 5867
   }
  },
  "blade_dancer": {
@@ -179,20 +205,27 @@
   "talentIcons": {
    "bd_parrying": 472,
    "bd_enlightenment": 3095,
-   "bd_blade_power": 3462,
+   "bd_blade_power_swords": 3462,
+   "bd_blade_power_axes": 3462,
+   "bd_blade_power_sword_axe": 3462,
    "bd_sharpened_blades": 7481,
    "bd_lightning_rend": 6870,
    "bd_virtuoso": 6888,
-   "crushing_will_rank1": 5344,
-   "crushing_will_rank2": 5344,
+   "leather_unyielding_rage": 5345,
+   "leather_deadly_illusion": 5274,
+   "leather_tempered_weapon": 8464,
+   "leather_guillotine": 8463,
+   "plate_thirst_for_life": 5346,
+   "plate_ancestors_might": 5276,
+   "plate_iron_steadfastness": 8453,
+   "plate_steel_whirlwind": 8460,
    "guild_of_mages_battle_phalanx_ranked": 8356,
-   "underwater_territory_long_standoff": 5760,
-   "moment_of_power": 5869,
-   "long_death": 5867,
-   "guild_of_almahada_elemental_power": 7757,
    "almahada_ephemeral_thrill": 8345,
    "almahada_blood_sharpening": 8354,
-   "almahada_roundup": 7784
+   "almahada_roundup": 7784,
+   "underwater_territory_long_standoff": 5760,
+   "moment_of_power": 5869,
+   "long_death": 5867
   }
  },
  "ranger": {
@@ -202,7 +235,9 @@
    "ranger_fiery_arrows": 2840,
    "ranger_arrow_rain": 3009,
    "ranger_bow_strike": 3631,
-   "ranger_vengeful_shot": 5321
+   "ranger_vengeful_shot": 5321,
+   "ranger_explosive_trap": 2885,
+   "ranger_blessing": 1871
   },
   "talentIcons": {
    "ranger_powerful_shot_plus_adventurers_guild": 481,
@@ -213,16 +248,19 @@
    "ranger_vengeful_shot_plus_adventurers_guild": 5321,
    "ranger_vengeful_shot_plus_assassins_guild": 5321,
    "ranger_vengeful_shot_plus_massive_barrage": 5321,
-   "crushing_will_rank1": 5344,
-   "crushing_will_rank2": 5344,
+   "ranger_aimed_shooting": 3086,
+   "ranger_piercing_wrath": 6566,
+   "leather_unyielding_rage": 5345,
+   "leather_deadly_illusion": 5274,
+   "leather_tempered_weapon": 8464,
+   "leather_guillotine": 8463,
    "guild_of_mages_battle_phalanx_ranked": 8356,
-   "underwater_territory_long_standoff": 5760,
-   "moment_of_power": 5869,
-   "long_death": 5867,
-   "guild_of_almahada_elemental_power": 7757,
    "almahada_ephemeral_thrill": 8345,
    "almahada_blood_sharpening": 8354,
-   "almahada_roundup": 7784
+   "almahada_roundup": 7784,
+   "underwater_territory_long_standoff": 5760,
+   "moment_of_power": 5869,
+   "long_death": 5867
   }
  },
  "druid": {
@@ -241,16 +279,18 @@
    "druid_whirlwind_plus_almahada_guild": 2893,
    "druid_elemental_support_plus_minor": 4495,
    "druid_elemental_support_plus_adventurers_guild": 4495,
-   "crushing_will_rank1": 5344,
+   "cloth_crushing_will": 5344,
    "crushing_will_rank2": 5344,
+   "cloth_twist_of_fate": 5275,
+   "cloth_hex_breach": 8450,
+   "cloth_plague": 8459,
    "guild_of_mages_battle_phalanx_ranked": 8356,
-   "underwater_territory_long_standoff": 5760,
-   "moment_of_power": 5869,
-   "long_death": 5867,
-   "guild_of_almahada_elemental_power": 7757,
    "almahada_ephemeral_thrill": 8345,
    "almahada_blood_sharpening": 8354,
-   "almahada_roundup": 7784
+   "almahada_roundup": 7784,
+   "underwater_territory_long_standoff": 5760,
+   "moment_of_power": 5869,
+   "long_death": 5867
   }
  },
  "warden": {
@@ -269,197 +309,246 @@
    "warden_powerful_lunge_plus_minor": 3963,
    "warden_powerful_lunge_plus_mages_guild": 3963,
    "warden_powerful_lunge_plus_guardian_axe": 3963,
-   "crushing_will_rank1": 5344,
-   "crushing_will_rank2": 5344,
+   "leather_unyielding_rage": 5345,
+   "leather_deadly_illusion": 5274,
+   "leather_tempered_weapon": 8464,
+   "leather_guillotine": 8463,
+   "plate_thirst_for_life": 5346,
+   "plate_ancestors_might": 5276,
+   "plate_iron_steadfastness": 8453,
+   "plate_steel_whirlwind": 8460,
    "guild_of_mages_battle_phalanx_ranked": 8356,
-   "underwater_territory_long_standoff": 5760,
-   "moment_of_power": 5869,
-   "long_death": 5867,
-   "guild_of_almahada_elemental_power": 7757,
    "almahada_ephemeral_thrill": 8345,
    "almahada_blood_sharpening": 8354,
-   "almahada_roundup": 7784
+   "almahada_roundup": 7784,
+   "underwater_territory_long_standoff": 5760,
+   "moment_of_power": 5869,
+   "long_death": 5867
   }
  },
  "beastmaster": {
   "tree": 39,
   "skillIcons": {
    "beastmaster_chain_lightning": 6409,
-   "beastmaster_moonlight": 6452
+   "beastmaster_moonlight": 6452,
+   "beastmaster_moon_touch": 6406,
+   "beastmaster_forest_aura": 6453
   },
   "talentIcons": {
    "beastmaster_moonlight_plus_forest_inspiration": 6452,
    "beastmaster_lotus_majesty": 6881,
-   "crushing_will_rank1": 5344,
+   "beastmaster_double_concentration": 6449,
+   "cloth_crushing_will": 5344,
    "crushing_will_rank2": 5344,
+   "cloth_twist_of_fate": 5275,
+   "cloth_hex_breach": 8450,
+   "cloth_plague": 8459,
+   "leather_unyielding_rage": 5345,
+   "leather_deadly_illusion": 5274,
+   "leather_tempered_weapon": 8464,
+   "leather_guillotine": 8463,
    "guild_of_mages_battle_phalanx_ranked": 8356,
-   "underwater_territory_long_standoff": 5760,
-   "moment_of_power": 5869,
-   "long_death": 5867,
-   "guild_of_almahada_elemental_power": 7757,
    "almahada_ephemeral_thrill": 8345,
    "almahada_blood_sharpening": 8354,
-   "almahada_roundup": 7784
+   "almahada_roundup": 7784,
+   "underwater_territory_long_standoff": 5760,
+   "moment_of_power": 5869,
+   "long_death": 5867
   }
  },
  "barbarian": {
   "tree": 19,
   "skillIcons": {},
   "talentIcons": {
-   "crushing_will_rank1": 5344,
-   "crushing_will_rank2": 5344,
+   "leather_unyielding_rage": 5345,
+   "leather_deadly_illusion": 5274,
+   "leather_tempered_weapon": 8464,
+   "leather_guillotine": 8463,
+   "plate_thirst_for_life": 5346,
+   "plate_ancestors_might": 5276,
+   "plate_iron_steadfastness": 8453,
+   "plate_steel_whirlwind": 8460,
    "guild_of_mages_battle_phalanx_ranked": 8356,
-   "underwater_territory_long_standoff": 5760,
-   "moment_of_power": 5869,
-   "long_death": 5867,
-   "guild_of_almahada_elemental_power": 7757,
    "almahada_ephemeral_thrill": 8345,
    "almahada_blood_sharpening": 8354,
-   "almahada_roundup": 7784
+   "almahada_roundup": 7784,
+   "underwater_territory_long_standoff": 5760,
+   "moment_of_power": 5869,
+   "long_death": 5867
   }
  },
  "rogue": {
   "tree": 15,
   "skillIcons": {},
   "talentIcons": {
-   "crushing_will_rank1": 5344,
-   "crushing_will_rank2": 5344,
+   "leather_unyielding_rage": 5345,
+   "leather_deadly_illusion": 5274,
+   "leather_tempered_weapon": 8464,
+   "leather_guillotine": 8463,
    "guild_of_mages_battle_phalanx_ranked": 8356,
-   "underwater_territory_long_standoff": 5760,
-   "moment_of_power": 5869,
-   "long_death": 5867,
-   "guild_of_almahada_elemental_power": 7757,
    "almahada_ephemeral_thrill": 8345,
    "almahada_blood_sharpening": 8354,
-   "almahada_roundup": 7784
+   "almahada_roundup": 7784,
+   "underwater_territory_long_standoff": 5760,
+   "moment_of_power": 5869,
+   "long_death": 5867
   }
  },
  "shaman": {
   "tree": 28,
   "skillIcons": {},
   "talentIcons": {
-   "crushing_will_rank1": 5344,
+   "cloth_crushing_will": 5344,
    "crushing_will_rank2": 5344,
+   "cloth_twist_of_fate": 5275,
+   "cloth_hex_breach": 8450,
+   "cloth_plague": 8459,
    "guild_of_mages_battle_phalanx_ranked": 8356,
-   "underwater_territory_long_standoff": 5760,
-   "moment_of_power": 5869,
-   "long_death": 5867,
-   "guild_of_almahada_elemental_power": 7757,
    "almahada_ephemeral_thrill": 8345,
    "almahada_blood_sharpening": 8354,
-   "almahada_roundup": 7784
+   "almahada_roundup": 7784,
+   "underwater_territory_long_standoff": 5760,
+   "moment_of_power": 5869,
+   "long_death": 5867
   }
  },
  "hunter": {
   "tree": 24,
   "skillIcons": {},
   "talentIcons": {
-   "crushing_will_rank1": 5344,
-   "crushing_will_rank2": 5344,
+   "leather_unyielding_rage": 5345,
+   "leather_deadly_illusion": 5274,
+   "leather_tempered_weapon": 8464,
+   "leather_guillotine": 8463,
    "guild_of_mages_battle_phalanx_ranked": 8356,
-   "underwater_territory_long_standoff": 5760,
-   "moment_of_power": 5869,
-   "long_death": 5867,
-   "guild_of_almahada_elemental_power": 7757,
    "almahada_ephemeral_thrill": 8345,
    "almahada_blood_sharpening": 8354,
-   "almahada_roundup": 7784
+   "almahada_roundup": 7784,
+   "underwater_territory_long_standoff": 5760,
+   "moment_of_power": 5869,
+   "long_death": 5867
   }
  },
  "chieftain": {
   "tree": 12,
   "skillIcons": {},
   "talentIcons": {
-   "crushing_will_rank1": 5344,
+   "cloth_crushing_will": 5344,
    "crushing_will_rank2": 5344,
+   "cloth_twist_of_fate": 5275,
+   "cloth_hex_breach": 8450,
+   "cloth_plague": 8459,
+   "leather_unyielding_rage": 5345,
+   "leather_deadly_illusion": 5274,
+   "leather_tempered_weapon": 8464,
+   "leather_guillotine": 8463,
    "guild_of_mages_battle_phalanx_ranked": 8356,
-   "underwater_territory_long_standoff": 5760,
-   "moment_of_power": 5869,
-   "long_death": 5867,
-   "guild_of_almahada_elemental_power": 7757,
    "almahada_ephemeral_thrill": 8345,
    "almahada_blood_sharpening": 8354,
-   "almahada_roundup": 7784
+   "almahada_roundup": 7784,
+   "underwater_territory_long_standoff": 5760,
+   "moment_of_power": 5869,
+   "long_death": 5867
   }
  },
  "necromancer": {
   "tree": 29,
   "skillIcons": {},
   "talentIcons": {
-   "crushing_will_rank1": 5344,
+   "cloth_crushing_will": 5344,
    "crushing_will_rank2": 5344,
+   "cloth_twist_of_fate": 5275,
+   "cloth_hex_breach": 8450,
+   "cloth_plague": 8459,
    "guild_of_mages_battle_phalanx_ranked": 8356,
-   "underwater_territory_long_standoff": 5760,
-   "moment_of_power": 5869,
-   "long_death": 5867,
-   "guild_of_almahada_elemental_power": 7757,
    "almahada_ephemeral_thrill": 8345,
    "almahada_blood_sharpening": 8354,
-   "almahada_roundup": 7784
+   "almahada_roundup": 7784,
+   "underwater_territory_long_standoff": 5760,
+   "moment_of_power": 5869,
+   "long_death": 5867
   }
  },
  "warlock": {
   "tree": 25,
   "skillIcons": {},
   "talentIcons": {
-   "crushing_will_rank1": 5344,
+   "cloth_crushing_will": 5344,
    "crushing_will_rank2": 5344,
+   "cloth_twist_of_fate": 5275,
+   "cloth_hex_breach": 8450,
+   "cloth_plague": 8459,
    "guild_of_mages_battle_phalanx_ranked": 8356,
-   "underwater_territory_long_standoff": 5760,
-   "moment_of_power": 5869,
-   "long_death": 5867,
-   "guild_of_almahada_elemental_power": 7757,
    "almahada_ephemeral_thrill": 8345,
    "almahada_blood_sharpening": 8354,
-   "almahada_roundup": 7784
+   "almahada_roundup": 7784,
+   "underwater_territory_long_standoff": 5760,
+   "moment_of_power": 5869,
+   "long_death": 5867
   }
  },
  "death_knight": {
   "tree": 20,
   "skillIcons": {},
   "talentIcons": {
-   "crushing_will_rank1": 5344,
-   "crushing_will_rank2": 5344,
+   "leather_unyielding_rage": 5345,
+   "leather_deadly_illusion": 5274,
+   "leather_tempered_weapon": 8464,
+   "leather_guillotine": 8463,
+   "plate_thirst_for_life": 5346,
+   "plate_ancestors_might": 5276,
+   "plate_iron_steadfastness": 8453,
+   "plate_steel_whirlwind": 8460,
    "guild_of_mages_battle_phalanx_ranked": 8356,
-   "underwater_territory_long_standoff": 5760,
-   "moment_of_power": 5869,
-   "long_death": 5867,
-   "guild_of_almahada_elemental_power": 7757,
    "almahada_ephemeral_thrill": 8345,
    "almahada_blood_sharpening": 8354,
-   "almahada_roundup": 7784
+   "almahada_roundup": 7784,
+   "underwater_territory_long_standoff": 5760,
+   "moment_of_power": 5869,
+   "long_death": 5867
   }
  },
  "charmer": {
   "tree": 31,
   "skillIcons": {},
   "talentIcons": {
-   "crushing_will_rank1": 5344,
+   "cloth_crushing_will": 5344,
    "crushing_will_rank2": 5344,
+   "cloth_twist_of_fate": 5275,
+   "cloth_hex_breach": 8450,
+   "cloth_plague": 8459,
+   "plate_thirst_for_life": 5346,
+   "plate_ancestors_might": 5276,
+   "plate_iron_steadfastness": 8453,
+   "plate_steel_whirlwind": 8460,
    "guild_of_mages_battle_phalanx_ranked": 8356,
-   "underwater_territory_long_standoff": 5760,
-   "moment_of_power": 5869,
-   "long_death": 5867,
-   "guild_of_almahada_elemental_power": 7757,
    "almahada_ephemeral_thrill": 8345,
    "almahada_blood_sharpening": 8354,
-   "almahada_roundup": 7784
+   "almahada_roundup": 7784,
+   "underwater_territory_long_standoff": 5760,
+   "moment_of_power": 5869,
+   "long_death": 5867
   }
  },
  "reaper": {
   "tree": 40,
   "skillIcons": {},
   "talentIcons": {
-   "crushing_will_rank1": 5344,
-   "crushing_will_rank2": 5344,
+   "leather_unyielding_rage": 5345,
+   "leather_deadly_illusion": 5274,
+   "leather_tempered_weapon": 8464,
+   "leather_guillotine": 8463,
+   "plate_thirst_for_life": 5346,
+   "plate_ancestors_might": 5276,
+   "plate_iron_steadfastness": 8453,
+   "plate_steel_whirlwind": 8460,
    "guild_of_mages_battle_phalanx_ranked": 8356,
-   "underwater_territory_long_standoff": 5760,
-   "moment_of_power": 5869,
-   "long_death": 5867,
-   "guild_of_almahada_elemental_power": 7757,
    "almahada_ephemeral_thrill": 8345,
    "almahada_blood_sharpening": 8354,
-   "almahada_roundup": 7784
+   "almahada_roundup": 7784,
+   "underwater_territory_long_standoff": 5760,
+   "moment_of_power": 5869,
+   "long_death": 5867
   }
  }
 }

@@ -109,11 +109,42 @@ describe("Искатель: навыки", () => {
 });
 
 describe("навыки серий доспехов", () => {
-  it("по доспехам класса: Искателю — кожа, Магу — ткань", () => {
+  it("по доспехам класса: Искателю — кожа, Магу — ткань, Паладину — кожа и латы", () => {
     const ids = (c: string) => WS_TALENTS[c]!.filter((t) => t.armor != null).map((t) => t.id);
     assert.deepEqual(ids("seeker"), ["leather_unyielding_rage", "leather_deadly_illusion", "leather_tempered_weapon", "leather_guillotine"]);
-    assert.deepEqual(ids("mage"), ["crushing_will_rank1", "crushing_will_rank2"]);
-    assert.equal(ids("beastmaster").length, 6);
+    assert.deepEqual(ids("mage"), ["cloth_crushing_will", "crushing_will_rank2", "cloth_twist_of_fate", "cloth_hex_breach", "cloth_plague"]);
+    assert.equal(ids("beastmaster").length, 9);
+    assert.deepEqual(ids("paladin").filter((id) => id.startsWith("plate_")), [
+      "plate_thirst_for_life",
+      "plate_ancestors_might",
+      "plate_iron_steadfastness",
+      "plate_steel_whirlwind",
+    ]);
+  });
+
+  it("стаки: Сокрушительная воля 6% крит. урона за бафф; Необратимый гнев — точность и пробивная способность", () => {
+    const s = buildDefaultState();
+    selectClass(s, "mage");
+    s.talents = {};
+    const crit = getCritDamageMultiplier(s);
+    setTalentLevel(s, "cloth_crushing_will", 1);
+    assert.equal(Math.round((getCritDamageMultiplier(s) - crit) * 100) / 100, 0.3);
+    s.talentInputs.cloth_crushing_will = 2;
+    assert.equal(Math.round((getCritDamageMultiplier(s) - crit) * 100) / 100, 0.12);
+    const k = seeker();
+    const before = getEffectiveStats(k);
+    setTalentLevel(k, "leather_unyielding_rage", 1);
+    k.talentInputs.leather_unyielding_rage = 3;
+    const after = getEffectiveStats(k);
+    assert.equal(Math.round((after.accuracy! - before.accuracy!) * 100) / 100, 9);
+    assert.equal(Math.round((after.penetrationPower! - before.penetrationPower!) * 100) / 100, 9);
+  });
+
+  it("старые сборки: «Сокрушительная воля 1» уровня 3 → 3 баффа", () => {
+    const s = mergeWithDefaults({ classId: "mage", talents: { crushing_will_rank1: 3 } });
+    assert.equal(s.talents.cloth_crushing_will, 1);
+    assert.equal(s.talents.crushing_will_rank1, undefined);
+    assert.equal(s.talentInputs.cloth_crushing_will, 3);
   });
 
   it("Закалённое оружие — физ. и маг. сила +15%", () => {

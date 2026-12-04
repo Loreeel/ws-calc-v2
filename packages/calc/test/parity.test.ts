@@ -63,7 +63,7 @@ function randomState(classId: string, r: Rng): CalcState {
 
   const talents = calc.WS_TALENTS[classId] ?? [];
   for (const t of talents) {
-    if (OWN_TALENTS.has(t.id)) continue;
+    if (OWN_TALENTS.has(t.id) || t.effect?.maxStacks) continue; // стаки — своими тестами
     if (r.bool(0.45)) s.talents[t.id] = r.int(1, Math.max(1, t.maxLevel));
     if (r.bool(0.5)) s.talentInputs[t.id] = r.num(0, 100);
   }
