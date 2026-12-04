@@ -1,6 +1,7 @@
 /*
  * Справочник экипировки из игры (tools/import-equipment.mjs → public/game-data/equipment.json).
- * Файл большой (≈1.4 МБ), поэтому грузится по запросу, один раз, а не входит в сборку.
+ * Файл большой (≈1.4 МБ), поэтому грузится по запросу, один раз, а не входит в сборку. no-cache: браузер сверяет его
+ * с сервером (ETag), чтобы после обновления справочника не показывать старый из кэша.
  */
 import { useEffect, useState } from "react";
 import { indexEquipment, type EquipmentData, type EquipmentIndex } from "@wscalc/calc";
@@ -8,7 +9,7 @@ import { indexEquipment, type EquipmentData, type EquipmentIndex } from "@wscalc
 let pending: Promise<EquipmentIndex> | null = null;
 
 export function loadEquipment(): Promise<EquipmentIndex> {
-  pending ??= fetch(`${import.meta.env.BASE_URL}game-data/equipment.json`)
+  pending ??= fetch(`${import.meta.env.BASE_URL}game-data/equipment.json`, { cache: "no-cache" })
     .then((r) => {
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       return r.json() as Promise<EquipmentData>;

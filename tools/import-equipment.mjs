@@ -181,7 +181,8 @@ for (const file of ["rune_items.csd", "crystal_items.csd"]) {
     const twin = enchantSeen.get(key);
     if (twin) {
       const rank = (n) => (/^(Кристалл|Руна) /.test(n) ? 0 : 1000) + n.length;
-      if (rank(name) < rank(twin.name)) twin.name = name;
+      // и иконку простого: у «Сумрачного …» и т. п. она своя (красная у «Сумрачного кристалла смертоносности»)
+      if (rank(name) < rank(twin.name)) Object.assign(twin, { name, icon: r.readUInt16LE(14) }), icons.add(twin.icon);
       continue;
     }
     usedBonuses.add(bonus);

@@ -230,7 +230,7 @@ export function setGameTrees(json: { trees: Record<string, GameTree> }): void {
 
 export function loadGameTrees(): Promise<void> {
   if (TREES) return Promise.resolve();
-  pending ??= fetch(`${import.meta.env.BASE_URL}game-data/trees.json`)
+  pending ??= fetch(`${import.meta.env.BASE_URL}game-data/trees.json`, { cache: "no-cache" })
     .then((r) => {
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       return r.json();
