@@ -59,6 +59,8 @@ export interface EquipmentData {
   /** Название класса в игре → что носит */
   classes: Record<string, ClassGear>;
   enchants: EnchantDef[];
+  /** Убранные фиксированные чары: id → id универсальных того же вида и бонуса (для старых сохранений) */
+  retiredEnchants?: Record<string, number>;
   /** Таланты «Чарующий …» (нет в старых справочниках) */
   charms?: CharmTalent[];
   /** Серии предметов (нет в старых справочниках) */
@@ -396,7 +398,8 @@ export interface EquipmentIndex {
 export function indexEquipment(data: EquipmentData): EquipmentIndex {
   const items = new Map(data.items.map((r) => [r[0], r]));
   const enchants = new Map(data.enchants.map((e) => [e.id, e]));
-  return { data, item: (id) => items.get(id), enchant: (id) => enchants.get(id) };
+  const retired = data.retiredEnchants ?? {};
+  return { data, item: (id) => items.get(id), enchant: (id) => enchants.get(id) ?? enchants.get(retired[id]!) };
 }
 
 /** Сколько уровней дают взятые таланты «Чарующий …» этим чарам в этом предмете */

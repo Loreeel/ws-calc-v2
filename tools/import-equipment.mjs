@@ -205,7 +205,23 @@ for (const file of ["rune_items.csd", "crystal_items.csd"]) {
   }
 }
 const variable = (e) => Number(!!(e.formula || e.weaponDamage));
+// Остаются только универсальные чары (значение от уровня предмета, есть великие); фиксированные варианты
+// («Тусклый …», «Ясный …» и т. п.) убраны, их id ведут на универсальные того же вида и бонуса (retiredEnchants)
+const retiredEnchants = retireFixed(enchants);
 enchants.sort((a, b) => variable(b) - variable(a) || a.bonus - b.bonus || b.level - a.level);
+
+function retireFixed(list) {
+  const kept = list.filter(variable);
+  const retired = {};
+  for (const e of list.filter((x) => !variable(x))) {
+    const same = kept.filter((k) => k.kind === e.kind && k.bonus === e.bonus);
+    const to = same.find((k) => k.weaponSub === e.weaponSub && k.weapon === e.weapon) ??
+      same.find((k) => k.weapon & e.weapon || k.types.some((t) => e.types.includes(t))) ?? same[0];
+    if (to) retired[e.id] = to.id;
+  }
+  list.splice(0, list.length, ...kept);
+  return retired;
+}
 
 // Таланты «Чарующий …» праздничных деревьев: «Увеличивает бонус от зачарования колец руной вампиризма на %2
 // уровень» — чары в этом месте считаются на уровень выше. Чисел в архиве нет; по пакетам сервера — 1 уровень
@@ -246,6 +262,7 @@ const out = {
   bonuses: Object.fromEntries([...usedBonuses].sort((a, b) => a - b).filter((b) => bonusNames.has(b)).map((b) => [b, bonusNames.get(b)])),
   classes,
   enchants,
+  retiredEnchants,
   charms,
   sets: itemSets,
   items,

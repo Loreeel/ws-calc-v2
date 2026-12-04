@@ -207,4 +207,10 @@ describe("слоты чар: кристалл и руна", () => {
     pick = withEnchant(idx, pick, "rune", null);
     assert.deepEqual(pick.enchants, [{ id: 102, great: true }]);
   });
+
+  it("убранные фиксированные чары из старых сохранений — как универсальные того же бонуса", () => {
+    const old = indexEquipment({ ...idx.data, retiredEnchants: { "901": 101 } });
+    assert.equal(old.enchant(901)?.id, 101);
+    assert.equal(old.enchant(902), undefined);
+  });
 });
