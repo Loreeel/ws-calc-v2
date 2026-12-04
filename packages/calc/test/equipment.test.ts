@@ -23,6 +23,7 @@ import {
   type EnchantDef,
   type EquipmentData,
   type ItemRow,
+  type GearPick,
 } from "../src/index";
 
 // [id, название, тип, подтип, уровень, иконка, бонусы, значения ×100]
@@ -197,7 +198,7 @@ describe("слоты чар: кристалл и руна", () => {
   const idx = indexEquipment({ version: "t", bonuses: {}, classes: {}, enchants: [C1, C2, R1], charms: [], items: [HOOD] });
 
   it("в предмете один кристалл и одна руна; замена кристалла не трогает руну, порядок — кристалл, руна", () => {
-    let pick = { item: HOOD[0], upgrade: 0, enchants: [{ id: 201 }] };
+    let pick: GearPick = { item: HOOD[0], upgrade: 0, enchants: [{ id: 201 }] };
     pick = withEnchant(idx, pick, "crystal", { id: 101 });
     assert.deepEqual(pick.enchants, [{ id: 101 }, { id: 201 }]);
     pick = withEnchant(idx, pick, "crystal", { id: 102, great: true });
