@@ -12,6 +12,8 @@ import {
   getPowerBreakdown,
   indexEquipment,
   pickBonuses,
+  pickEnchantOf,
+  withEnchant,
   selectClass,
   setBonusLines,
   setCharm,
@@ -185,5 +187,23 @@ describe("серии предметов", () => {
     assert.ok(getPowerBreakdown(s, "magic").fixEntries.some((e) => e.label === "Бонус серии предметов" && e.value === 62));
     setGearPick(s, 1, null, full);
     assert.equal(s.gearSetDamage, undefined, "три из четырёх — второй бонус не действует");
+  });
+});
+
+describe("слоты чар: кристалл и руна", () => {
+  const C1: EnchantDef = { id: 101, name: "Кристалл А", kind: "crystal", bonus: 24, weapon: 0, types: [5], weaponSub: null, level: 1, icon: 1, value: 100 };
+  const C2: EnchantDef = { ...C1, id: 102, name: "Кристалл Б", bonus: 25 };
+  const R1: EnchantDef = { ...C1, id: 201, name: "Руна", kind: "rune", bonus: 1 };
+  const idx = indexEquipment({ version: "t", bonuses: {}, classes: {}, enchants: [C1, C2, R1], charms: [], items: [HOOD] });
+
+  it("в предмете один кристалл и одна руна; замена кристалла не трогает руну, порядок — кристалл, руна", () => {
+    let pick = { item: HOOD[0], upgrade: 0, enchants: [{ id: 201 }] };
+    pick = withEnchant(idx, pick, "crystal", { id: 101 });
+    assert.deepEqual(pick.enchants, [{ id: 101 }, { id: 201 }]);
+    pick = withEnchant(idx, pick, "crystal", { id: 102, great: true });
+    assert.deepEqual(pickEnchantOf(idx, pick, "crystal"), { id: 102, great: true });
+    assert.deepEqual(pickEnchantOf(idx, pick, "rune"), { id: 201 });
+    pick = withEnchant(idx, pick, "rune", null);
+    assert.deepEqual(pick.enchants, [{ id: 102, great: true }]);
   });
 });

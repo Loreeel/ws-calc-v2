@@ -306,6 +306,21 @@ export function enchantFits(e: EnchantDef, row: ItemRow): boolean {
   return e.types.includes(itemType(row));
 }
 
+/**
+ * Слоты чар предмета, как в окне предмета в игре: один кристалл и одна руна (их бонусы не пересекаются,
+ * поэтому слот определяется видом чар). В GearPick.enchants — сначала кристалл, затем руна.
+ */
+export function pickEnchantOf(idx: EquipmentIndex, pick: GearPick, kind: EnchantDef["kind"]): EnchantPick | null {
+  return pick.enchants.find((p) => p && idx.enchant(p.id)?.kind === kind) ?? null;
+}
+
+/** Предмет с заменой чар в слоте kind (next = null — снять) */
+export function withEnchant(idx: EquipmentIndex, pick: GearPick, kind: EnchantDef["kind"], next: EnchantPick | null): GearPick {
+  const crystal = kind === "crystal" ? next : pickEnchantOf(idx, pick, "crystal");
+  const rune = kind === "rune" ? next : pickEnchantOf(idx, pick, "rune");
+  return { ...pick, enchants: [crystal, rune].filter((p): p is EnchantPick => !!p) };
+}
+
 /** Бывают ли у чар великие (значение зависит от уровня) */
 export const hasGreat = (e: EnchantDef) => !!(e.formula || e.weaponDamage);
 

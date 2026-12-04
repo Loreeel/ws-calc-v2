@@ -20,7 +20,11 @@ import {
   isWeapon,
   pickBonuses,
   setBonusLines,
+  pickEnchantOf,
   setCharm,
+  withEnchant,
+  type EnchantDef,
+  type EnchantPick,
   setGearPick,
   sumBonuses,
   type EquipmentIndex,
@@ -76,6 +80,126 @@ function BonusList({ idx, pick }: { idx: EquipmentIndex; pick: GearPick }) {
   );
 }
 
+const ENCHANT_KINDS = [
+  { kind: "crystal", label: "Кристалл" },
+  { kind: "rune", label: "Руна" },
+] as const;
+
+/** Значение чар в этом предмете с учётом великих и взятых талантов «Чарующий …» */
+function enchantText(idx: EquipmentIndex, e: EnchantDef, row: ItemRow, great: boolean, charms: readonly number[] | undefined) {
+  const v = enchantValue(e, row, great, charmLevels(idx.data, e, row, charms));
+  return `${bonusName(idx, e.bonus)} ${v.exact ? "" : "≈"}${formatBonus(idx, e.bonus, v.value)}`;
+}
+
+/**
+ * Слоты чар, как в окне предмета в игре: кристалл и руна. Клик по слоту — список подходящих этому предмету
+ * кристаллов (рун) с иконками и значениями; под слотом — великие и талант «Чарующий …» для этого места.
+ */
+function EnchantSlots({ idx, row, pick, onChange }: { idx: EquipmentIndex; row: ItemRow; pick: GearPick; onChange: (p: GearPick) => void }) {
+  const state = useCalcState();
+  const mutate = useCalc((x) => x.mutate);
+  const [open, setOpen] = useState<EnchantDef["kind"] | null>(null);
+  const options = (kind: EnchantDef["kind"]) =>
+    idx.data.enchants
+      .filter((e) => e.kind === kind && enchantFits(e, row))
+      .sort((a, b) => a.bonus - b.bonus || a.level - b.level || a.id - b.id);
+
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="grid gap-2 sm:grid-cols-2">
+        {ENCHANT_KINDS.map(({ kind, label }) => {
+          const cur = pickEnchantOf(idx, pick, kind);
+          const e = cur ? idx.enchant(cur.id) : undefined;
+          const set = (next: EnchantPick | null) => onChange(withEnchant(idx, pick, kind, next));
+          const available = options(kind).length;
+          return (
+            <div key={kind} className="flex flex-col gap-1">
+              <button
+                type="button"
+                aria-label={`${label}: ${e ? e.name : "пусто"}`}
+                aria-expanded={open === kind}
+                disabled={!available}
+                onClick={() => setOpen(open === kind ? null : kind)}
+                className={cn(
+                  "surface flex items-center gap-2 p-2 text-left hover:border-primary/60 disabled:opacity-50",
+                  open === kind && "border-primary",
+                )}
+              >
+                <span className="grid size-10 shrink-0 place-items-center rounded-md border border-border bg-background/60">
+                  {e ? <GameIcon id={e.icon} size={32} /> : <span className="text-xs text-muted-foreground">—</span>}
+                </span>
+                <span className="flex min-w-0 flex-col">
+                  <span className="text-xs text-muted-foreground">
+                    {label}
+                    {cur?.great ? " · великие" : ""}
+                  </span>
+                  <span className="truncate text-sm">{e ? e.name : available ? "пусто — выбрать" : "нет подходящих"}</span>
+                  {e && <span className="text-xs tabular-nums text-primary">{enchantText(idx, e, row, !!cur?.great, state.charms)}</span>}
+                </span>
+              </button>
+              {e && hasGreat(e) && (
+                <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
+                  <PixelCheckbox checked={!!cur?.great} onChange={(great) => set({ id: e.id, ...(great ? { great } : {}) })} />
+                  Великие (как на 4 уровня выше)
+                </label>
+              )}
+              {e &&
+                charmsFor(idx.data, e, row).map((c) => (
+                  <label key={c.talent} className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
+                    <PixelCheckbox
+                      checked={!!state.charms?.includes(c.talent)}
+                      onChange={(taken) => mutate((s) => setCharm(s, c.talent, taken, idx))}
+                    />
+                    Талант «{c.name}» (+{c.levels} ур.)
+                  </label>
+                ))}
+            </div>
+          );
+        })}
+      </div>
+      {open && (
+        <ul className="surface flex max-h-72 flex-col overflow-y-auto" aria-label={`Выбор: ${open === "crystal" ? "кристалл" : "руна"}`}>
+          {pickEnchantOf(idx, pick, open) && (
+            <li>
+              <button
+                type="button"
+                onClick={() => {
+                  onChange(withEnchant(idx, pick, open, null));
+                  setOpen(null);
+                }}
+                className="flex w-full items-center gap-3 px-3 py-1.5 text-left text-sm text-muted-foreground hover:bg-accent"
+              >
+                <span className="grid size-6 place-items-center">✕</span>
+                Снять
+              </button>
+            </li>
+          )}
+          {options(open).map((x) => {
+            const cur = pickEnchantOf(idx, pick, open);
+            const great = !!(cur?.great && hasGreat(x));
+            return (
+              <li key={x.id}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onChange(withEnchant(idx, pick, open, { id: x.id, ...(great ? { great } : {}) }));
+                    setOpen(null);
+                  }}
+                  className={cn("flex w-full items-center gap-3 px-3 py-1.5 text-left text-sm hover:bg-accent", cur?.id === x.id && "bg-accent text-primary")}
+                >
+                  <GameIcon id={x.icon} size={24} />
+                  <span className="min-w-0 flex-1 truncate">{x.name}</span>
+                  <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{enchantText(idx, x, row, great, state.charms)}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 function SlotDialog({ idx, slot }: { idx: EquipmentIndex; slot: GearSlot }) {
   const state = useCalcState();
   const mutate = useCalc((x) => x.mutate);
@@ -94,7 +218,6 @@ function SlotDialog({ idx, slot }: { idx: EquipmentIndex; slot: GearSlot }) {
 
   const set = (next: GearPick | null) => mutate((s) => setGearPick(s, slot.id, next, idx));
   const row = pick ? idx.item(pick.item) : undefined;
-  const enchantOptions = row ? idx.data.enchants.filter((e) => enchantFits(e, row)) : [];
 
   return (
     <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
@@ -119,63 +242,18 @@ function SlotDialog({ idx, slot }: { idx: EquipmentIndex; slot: GearSlot }) {
               Снять
             </Button>
           </div>
-          <div className="grid gap-3 sm:grid-cols-[6rem_1fr_1fr]">
-            <Field label="Усиление">
-              {() => (
-                <PixelSelect
-                  aria-label="Усиление"
-                  value={pick.upgrade}
-                  options={Array.from({ length: MAX_UPGRADE + 1 }, (_, n) => [n, n ? `+${n}` : "нет"] as const)}
-                  onChange={(upgrade) => set({ ...pick, upgrade })}
-                />
-              )}
-            </Field>
-            {[0, 1].map((i) => {
-              const cur = pick.enchants[i] ?? null;
-              const e = cur ? idx.enchant(cur.id) : undefined;
-              const setEnchant = (next: GearPick["enchants"][number]) => {
-                const enchants = [pick.enchants[0] ?? null, pick.enchants[1] ?? null];
-                enchants[i] = next;
-                set({ ...pick, enchants });
-              };
-              return (
-                <Field key={i} label={`Чары ${i + 1}`}>
-                  {() => (
-                    <div className="flex flex-col gap-1">
-                      <PixelSelect
-                        aria-label={`Чары ${i + 1}`}
-                        value={cur?.id ?? 0}
-                        options={[
-                          [0, "нет"] as const,
-                          ...enchantOptions.map((x) => {
-                            const v = enchantValue(x, row, false, charmLevels(idx.data, x, row, state.charms));
-                            return [x.id, `${bonusName(idx, x.bonus)} ${v.exact ? "" : "≈"}${formatBonus(idx, x.bonus, v.value)} — ${x.name}`] as const;
-                          }),
-                        ]}
-                        onChange={(id) => setEnchant(id ? { id, great: !!(cur?.great && e && hasGreat(e)) } : null)}
-                      />
-                      {e && hasGreat(e) && (
-                        <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
-                          <PixelCheckbox checked={!!cur?.great} onChange={(great) => setEnchant({ id: e.id, great })} />
-                          Великие (как на 4 уровня выше)
-                        </label>
-                      )}
-                      {e &&
-                        charmsFor(idx.data, e, row).map((c) => (
-                          <label key={c.talent} className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
-                            <PixelCheckbox
-                              checked={!!state.charms?.includes(c.talent)}
-                              onChange={(taken) => mutate((s) => setCharm(s, c.talent, taken, idx))}
-                            />
-                            Талант «{c.name}» (+{c.levels} ур.)
-                          </label>
-                        ))}
-                    </div>
-                  )}
-                </Field>
-              );
-            })}
-          </div>
+          <Field label="Усиление">
+            {() => (
+              <PixelSelect
+                className="w-28"
+                aria-label="Усиление"
+                value={pick.upgrade}
+                options={Array.from({ length: MAX_UPGRADE + 1 }, (_, n) => [n, n ? `+${n}` : "нет"] as const)}
+                onChange={(upgrade) => set({ ...pick, upgrade })}
+              />
+            )}
+          </Field>
+          <EnchantSlots idx={idx} row={row} pick={pick} onChange={set} />
           <BonusList idx={idx} pick={pick} />
         </section>
       )}
@@ -232,10 +310,22 @@ function SlotButton({ idx, slot, onOpen }: { idx: EquipmentIndex; slot: GearSlot
         {row ? <GameIcon id={row[5]} size={32} /> : <span className="text-xs text-muted-foreground">—</span>}
         {!!pick?.upgrade && <span className="absolute -right-1 -bottom-1 rounded bg-background px-0.5 text-[10px] font-semibold text-primary">+{pick.upgrade}</span>}
       </span>
-      <span className="flex min-w-0 flex-col">
+      <span className="flex min-w-0 flex-1 flex-col">
         <span className="text-xs text-muted-foreground">{slot.name}</span>
         <span className="truncate text-sm">{row ? row[1] : "пусто"}</span>
       </span>
+      {pick && (
+        <span className="flex shrink-0 flex-col gap-0.5">
+          {pick.enchants.map((p) => {
+            const e = p ? idx.enchant(p.id) : undefined;
+            return e ? (
+              <span key={e.id} title={e.name}>
+                <GameIcon id={e.icon} size={24} />
+              </span>
+            ) : null;
+          })}
+        </span>
+      )}
     </button>
   );
 }
@@ -269,31 +359,6 @@ function GearSummary({ idx }: { idx: EquipmentIndex }) {
   );
 }
 
-/** Таланты «Чарующий …» праздничных деревьев (Срединная ночь, Миророждение, Весенний Король) */
-function CharmTalents({ idx }: { idx: EquipmentIndex }) {
-  const taken = useCalcState().charms;
-  const mutate = useCalc((x) => x.mutate);
-  const charms = idx.data.charms ?? [];
-  if (!charms.length) return null;
-  return (
-    <section className="flex flex-col gap-2">
-      <SectionTitle>Таланты на чары</SectionTitle>
-      <Hint>
-        «Чарующие» таланты праздничных деревьев: чары в этом месте считаются на уровень выше (у великих — тоже).
-      </Hint>
-      <div className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
-        {charms.map((c) => (
-          <label key={c.talent} className="flex cursor-pointer items-center gap-2">
-            <PixelCheckbox checked={!!taken?.includes(c.talent)} onChange={(on) => mutate((s) => setCharm(s, c.talent, on, idx))} />
-            <span>{c.name}</span>
-            <span className="text-xs text-muted-foreground">{bonusName(idx, c.bonus)}</span>
-          </label>
-        ))}
-      </div>
-    </section>
-  );
-}
-
 export function EquipmentPanel() {
   const { idx, error } = useEquipment();
   const [open, setOpen] = useState<GearSlot | null>(null);
@@ -313,7 +378,6 @@ export function EquipmentPanel() {
         )}
       </div>
       <GearSummary idx={idx} />
-      <CharmTalents idx={idx} />
       <Dialog open={!!open} onOpenChange={(v) => !v && setOpen(null)}>
         {open && <SlotDialog idx={idx} slot={open} />}
       </Dialog>
