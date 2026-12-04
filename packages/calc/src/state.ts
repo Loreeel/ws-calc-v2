@@ -40,6 +40,8 @@ export interface SkillConfig {
   conditionOn?: boolean;
   /** Недостающее здоровье цели, % (DamageFormula.perTargetMissingHp) */
   targetMissingHp?: number;
+  /** Стаков у навыка (DamageFormula.stacks) */
+  stacks?: number;
 }
 
 export interface TargetDebuffState {
@@ -181,6 +183,8 @@ const TALENT_MIGRATIONS: Record<string, [string, (level: number) => number]> = {
   // «Ожесточение» было талантом с одним уровнем (22% / 25%); теперь — навык 1–5 уровня (архив игры), старое — 5 уровень
   seeker_hardening_2h: ["seeker_hardening_2h_skill", () => 5],
   seeker_hardening_daggers: ["seeker_hardening_daggers_skill", () => 5],
+  // «Боевая фаланга» была одним уровнем с числами 3-го ранга (0.08% за игрока, до 4%); в дереве игры — 3 ранга
+  guild_of_mages_battle_phalanx: ["guild_of_mages_battle_phalanx_ranked", () => 3],
 };
 
 function migrateTalents(talents: Record<string, number> | undefined): void {

@@ -104,5 +104,17 @@ describe("Друид, Ловчий", () => {
     const crit = getCritDamageMultiplier(s);
     setTalentLevel(s, "beastmaster_double_concentration", 4);
     assert.equal(r2(getCritDamageMultiplier(s) - crit), 0.24);
+    s.talentInputs.beastmaster_double_concentration = 2; // 2 стака по 6%
+    assert.equal(r2(getCritDamageMultiplier(s) - crit), 0.12);
+  });
+
+  it("стаки навыков: Аура леса +5% за удар по Луне до 20%; Лунный свет — урон за каждый из 3 эффектов", () => {
+    const s = make("beastmaster");
+    const full = breakdown(s, "beastmaster_forest_aura", 4).final;
+    const none = breakdown(s, "beastmaster_forest_aura", 4, { stacks: 0 }).final;
+    assert.equal(r2(full / none), 1.2);
+    assert.equal(r2(breakdown(s, "beastmaster_forest_aura", 4, { stacks: 2 }).final / none), 1.1);
+    const one = breakdown(s, "beastmaster_moonlight", 4).final;
+    assert.equal(r2(breakdown(s, "beastmaster_moonlight", 4, { stacks: 3 }).final / one), 3);
   });
 });

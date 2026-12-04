@@ -17,6 +17,7 @@ import {
   setGuildSkill,
   setTalentLevel,
   WS_CLASSES,
+  WS_TALENTS,
   type CalcState,
 } from "../src/index";
 
@@ -123,6 +124,42 @@ describe("навыки гильдии", () => {
     assert.equal(getEffectiveStats(s).critDamagePower, 37.75);
     setGuildSkill(s, 7, 0);
     assert.equal(s.stats.critDamagePower, 37.75);
+  });
+});
+
+describe("общие таланты", () => {
+  it("«Сила стихий» — только у Мага; Боевая фаланга по рангам 2/3/4%", () => {
+    const has = (c: string) => WS_TALENTS[c]!.some((t) => t.id === "guild_of_almahada_elemental_power");
+    assert.ok(has("mage"));
+    assert.ok(!has("druid") && !has("paladin") && !has("seeker"));
+    const s = make("mage");
+    s.talentInputs.guild_of_mages_battle_phalanx_ranked = 100;
+    setTalentLevel(s, "guild_of_mages_battle_phalanx_ranked", 1);
+    const phalanx = () => getPowerBreakdown(s, "magic").percentEntries.find((e) => e.label === "Гильдия Магов: Боевая фаланга")?.value;
+    assert.equal(phalanx(), 2);
+    setTalentLevel(s, "guild_of_mages_battle_phalanx_ranked", 3);
+    assert.equal(phalanx(), 4);
+  });
+});
+
+describe("таланты Альмахада со стаками", () => {
+  it("Эфемерный азарт 4% за эффект (до 3), Облава 0.25% за игрока (до 10%), Заточка кровью 6% крит. урона за стак", () => {
+    const s = make("paladin");
+    const fb = (id: string, lvl = 4) => breakdown(s, id, lvl).final;
+    const before = fb("paladin_harad_call");
+    setTalentLevel(s, "almahada_ephemeral_thrill", 3); // по умолчанию 3 эффекта — +12%
+    assert.equal(r2(fb("paladin_harad_call") / before), 1.12);
+    s.talentInputs.almahada_ephemeral_thrill = 1;
+    assert.equal(r2(fb("paladin_harad_call") / before), 1.04);
+    s.talentInputs.almahada_ephemeral_thrill = 0;
+    setTalentLevel(s, "almahada_roundup", 3); // по умолчанию 0 игроков
+    assert.equal(fb("paladin_harad_call"), before);
+    s.talentInputs.almahada_roundup = 100; // потолок — 40 игроков, 10%
+    assert.equal(r2(fb("paladin_harad_call") / before), 1.1);
+    const crit = getCritDamageMultiplier(s);
+    setTalentLevel(s, "almahada_blood_sharpening", 3);
+    s.talentInputs.almahada_blood_sharpening = 2;
+    assert.equal(r2(getCritDamageMultiplier(s) - crit), 0.12);
   });
 });
 

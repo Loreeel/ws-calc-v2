@@ -136,6 +136,7 @@ export function Stepper({
   onChange,
   disabled,
   label,
+  maxButton,
 }: {
   value: number;
   min: number;
@@ -143,6 +144,8 @@ export function Stepper({
   onChange: (v: number) => void;
   disabled?: boolean;
   label?: string;
+  /** Кнопка «Макс.» — сразу максимум (стаки) */
+  maxButton?: boolean;
 }) {
   return (
     <div className="flex shrink-0 items-center gap-1" aria-label={label}>
@@ -167,6 +170,11 @@ export function Stepper({
       >
         <Plus />
       </Button>
+      {maxButton && (
+        <Button size="xs" variant="secondary" disabled={disabled || value >= max} onClick={() => onChange(max)}>
+          Макс.
+        </Button>
+      )}
     </div>
   );
 }

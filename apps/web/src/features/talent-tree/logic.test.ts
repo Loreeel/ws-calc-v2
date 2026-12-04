@@ -66,7 +66,7 @@ describe("дерево талантов Мага", () => {
     assert.equal(currentArea(s, "guild"), "guild_mages");
     setNodeRank(s, data, adventurers, adventurers.nodes[0]!, 1);
     assert.equal(currentArea(s, "guild"), "guild_adventurers");
-    assert.equal(s.talents.guild_of_mages_battle_phalanx, undefined);
+    assert.equal(s.talents.guild_of_mages_battle_phalanx_ranked, undefined);
     assert.deepEqual(s.treePicks, { [nodeKey(adventurers, adventurers.nodes[0]!)]: 1 });
     selectArea(s, data, "guild", null);
     assert.equal(currentArea(s, "guild"), null);

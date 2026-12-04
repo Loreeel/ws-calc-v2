@@ -109,7 +109,10 @@ const COMMON_NODES: Record<number, string> = {
 };
 /** Общие деревья: "<дерево>:<талант>" → талант калькулятора */
 const COMMON_TREE_NODES: Record<string, string> = {
-  "52:1137": "guild_of_mages_battle_phalanx",
+  "52:1137": "guild_of_mages_battle_phalanx_ranked",
+  "52:1130": "almahada_ephemeral_thrill",
+  "52:1135": "almahada_blood_sharpening",
+  "49:957": "almahada_roundup",
   "1:40": "underwater_territory_long_standoff",
 };
 

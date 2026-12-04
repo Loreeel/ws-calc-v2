@@ -28,6 +28,11 @@ export interface DamageFormula {
   conditional?: { label: string; percentByLevel: ByLevel };
   /** Урон больше на 1% за каждый 1% недостающего здоровья цели (ввод у навыка — SkillConfig.targetMissingHp) */
   perTargetMissingHp?: true;
+  /**
+   * Стаки (ввод у навыка — SkillConfig.stacks; по умолчанию defaultStacks, иначе максимум):
+   * с percentPerStackByLevel — урон +X% за стак, но не больше capPercent; без него — эффектов на цели N, урон × N.
+   */
+  stacks?: { label: string; maxByLevel: ByLevel; percentPerStackByLevel?: ByLevel; capPercent?: number; defaultStacks?: number };
 }
 
 export interface Skill {
@@ -82,6 +87,15 @@ export interface TalentEffect {
   targetTypes?: string[];
   perPlayer?: number;
   cap?: number;
+  /** playerCountBothPowerPercent по рангам */
+  perPlayerByLevel?: ByLevel;
+  capByLevel?: ByLevel;
+  /** Значение таланта — за один стак; стаков 0…maxStacks (ввод — talentInputs[id], по умолчанию максимум) */
+  maxStacks?: number;
+  /** Подпись поля стаков (по умолчанию «Стаков») */
+  stackLabel?: string;
+  /** Стаков, пока не введено (по умолчанию maxStacks) */
+  defaultStacks?: number;
   deliveryType?: "instant" | "periodic";
   direction?: "above" | "below";
   threshold?: number;
@@ -109,6 +123,8 @@ export interface Talent {
   skillHint?: string;
   /** Навык серии доспехов: 0 ткань, 1 кожа, 2 латы — есть только у классов, которые носят этот доспех (CLASS_ARMOR) */
   armor?: 0 | 1 | 2;
+  /** Общий талант только у этих классов (напр. «Сила стихий» — у Мага) */
+  classes?: string[];
 }
 
 /** Справочная запись о дебаффе на цели (в расчёте пока не участвует) */

@@ -66,7 +66,13 @@ function activeTalentEffects(state: CalcState): { t: Talent; eff: TalentEffect; 
     if (!level) return;
     const t = classTalents.find((x) => x.id === talentId);
     if (!t || !t.effect) return;
-    out.push({ t, eff: t.effect, level });
+    let eff = t.effect;
+    // Стакающийся талант: значение уровня — за один стак, × выбранное число стаков
+    if (eff.maxStacks) {
+      const value = getTalentPercentValue(eff, level) * getTalentStacks(t, state);
+      eff = { ...eff, valueByLevel: { [level]: Math.round(value * 1e4) / 1e4 } };
+    }
+    out.push({ t, eff, level });
   });
   // «… +»: усиление эффекта другого таланта (Ожесточение + → Ожесточение) — его значение на текущем уровне × (1 + X/100)
   for (const boost of out) {
@@ -116,12 +122,37 @@ export function getMissingHpStackPercent(talent: Talent, level: number, classTal
   return percentPerStack * stacks;
 }
 
-/** % от таланта, зависящего от ручного ввода «игроков на локации», с потолком effect.cap. */
+/** Стаков у таланта с effect.maxStacks: ввод на вкладке талантов (talentInputs), по умолчанию — максимум. */
+export function getTalentStacks(talent: Talent, state: CalcState): number {
+  const max = talent.effect?.maxStacks ?? 0;
+  const raw = state.talentInputs?.[talent.id] ?? talent.effect?.defaultStacks ?? max;
+  return Math.min(Math.max(Math.floor(raw), 0), max);
+}
+
+/** % от таланта, зависящего от ручного ввода «игроков на локации», с потолком effect.cap (по рангам — capByLevel). */
 export function getPlayerCountPercent(talent: Talent, state: CalcState): number {
   const effect = talent.effect!;
+  const level = state.talents[talent.id] || 1;
   const playerCount = (state.talentInputs && state.talentInputs[talent.id]) || 0;
-  const percent = playerCount * effect.perPlayer!;
-  return Math.min(effect.cap!, percent);
+  const percent = playerCount * (effect.perPlayerByLevel?.[level] ?? effect.perPlayer ?? 0);
+  return Math.min(effect.capByLevel?.[level] ?? effect.cap ?? 0, percent);
+}
+
+/** Стаки навыка (DamageFormula.stacks): число, максимум на уровне и множитель урона. */
+export function getSkillStacks(
+  formula: DamageFormula | undefined,
+  level: number,
+  skillConfig?: SkillConfig | null,
+): { stacks: number; max: number; multiplier: number; percent: number } | null {
+  const st = formula?.stacks;
+  if (!st) return null;
+  const max = st.maxByLevel[level] ?? 0;
+  const stacks = Math.min(Math.max(Math.floor(skillConfig?.stacks ?? st.defaultStacks ?? max), 0), max);
+  if (st.percentPerStackByLevel) {
+    const percent = Math.min(stacks * (st.percentPerStackByLevel[level] ?? 0), st.capPercent ?? Infinity);
+    return { stacks, max, multiplier: 1 + percent / 100, percent };
+  }
+  return { stacks, max, multiplier: stacks, percent: 0 };
 }
 
 /**
@@ -619,6 +650,7 @@ function computeSkillFormulaDamage(
   const deliveryBonusPercent = state ? getSkillDeliveryTypeDamageBonusPercent(skill, state, delivery) : 0;
   const conditionalPercent = formula.conditional && skillConfig?.conditionOn ? formula.conditional.percentByLevel[level] || 0 : 0;
   const missingHpPercent = formula.perTargetMissingHp ? Math.min(Math.max(skillConfig?.targetMissingHp || 0, 0), 100) : 0;
+  const stackInfo = getSkillStacks(formula, level, skillConfig);
   const skillPowerPercent = attackerStats.skillPower || 0;
   const finalMultiplierBonus = state ? getFinalSkillDamageMultiplierBonusPercent(state) : 0;
   // Адресные бонусы урона навыку — ПОСЛЕ Силы стихий; фантому не передаются.
@@ -639,6 +671,7 @@ function computeSkillFormulaDamage(
   final = final * (1 + skillTalentDamageBonusPercent / 100);
   final = final * (1 + conditionalPercent / 100);
   final = final * (1 + missingHpPercent / 100);
+  if (stackInfo) final = final * stackInfo.multiplier;
   final = final * (1 + targetDebuffBonusPercent / 100);
   final = final * (1 + depthsWrathPercent / 100);
 
@@ -695,6 +728,12 @@ function computeSkillFormulaDamage(
   }
   if (missingHpPercent) {
     lines.push({ label: "Недостающее здоровье цели " + missingHpPercent + "% (+1% урона за 1%)", value: "× " + (1 + missingHpPercent / 100) });
+  }
+  if (stackInfo) {
+    lines.push({
+      label: formula.stacks!.label + ": " + stackInfo.stacks + " из " + stackInfo.max + (stackInfo.percent ? " (+" + round2(stackInfo.percent) + "%)" : ""),
+      value: "× " + round2(stackInfo.multiplier),
+    });
   }
   if (targetDebuffBonusPercent) {
     lines.push({

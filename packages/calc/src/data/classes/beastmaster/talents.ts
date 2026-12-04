@@ -27,7 +27,7 @@ export const WS_BEASTMASTER_TALENTS: Talent[] = [
     name: "Двойная концентрация",
     category: "skills",
     maxLevel: 4,
-    description: "Эффект на 25 сек. (784): каждая автоатака Луны — «Чувство зверя», сила крит. урона +2 / 3 / 4 / 6% за эффект, до 4 эффектов: 8 / 12 / 16 / 24%. Отметьте уровень, если эффект набран полностью.",
-    effect: { type: "allSkillsCritDamagePercent", valueByLevel: { 1: 8, 2: 12, 3: 16, 4: 24 } }
+    description: "Эффект на 25 сек. (784): каждая автоатака Луны — «Чувство зверя», сила крит. урона +2 / 3 / 4 / 6% за эффект, до 4 эффектов (8 / 12 / 16 / 24%).",
+    effect: { type: "allSkillsCritDamagePercent", valueByLevel: { 1: 2, 2: 3, 3: 4, 4: 6 }, maxStacks: 4, stackLabel: "Эффектов «Чувство зверя»" }
   }
 ];

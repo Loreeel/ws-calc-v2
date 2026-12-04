@@ -192,12 +192,44 @@ export const WS_SHARED_MINOR_TALENTS: Talent[] = [
     effect: null
   },
   {
-    id: "guild_of_mages_battle_phalanx",
+    id: "guild_of_mages_battle_phalanx_ranked",
     name: "Гильдия Магов: Боевая фаланга",
     category: "talents_main",
-    maxLevel: 1,
-    description: "Увеличивает физическую и магическую силу персонажа на 0.08% за каждого игрока на локации, максимум 4%.",
-    effect: { type: "playerCountBothPowerPercent", perPlayer: 0.08, cap: 4 }
+    maxLevel: 3,
+    defaultLevel: 3,
+    description: "Увеличивает физическую и магическую силу персонажа на 0.04% / 0.06% / 0.08% за каждого живого игрока на локации, максимум 2% / 3% / 4% (по рангам 1-3, дерево «Гильдия Магов — Альмахад»).",
+    effect: { type: "playerCountBothPowerPercent", perPlayerByLevel: { 1: 0.04, 2: 0.06, 3: 0.08 }, capByLevel: { 1: 2, 2: 3, 3: 4 } }
+  },
+  // Деревья гильдий Альмахада (числа рангов — пакет 255, tools/data/talent-values.json)
+  {
+    id: "almahada_ephemeral_thrill",
+    name: "Эфемерный азарт",
+    category: "golden_sands",
+    maxLevel: 3,
+    defaultLevel: 3,
+    description: "Гильдия Магов: за зачищенную волну монстров в башне — эффект на 200 сек., весь урон по монстрам в башне +2.4% / 3.2% / 4% (по рангам 1-3), до 3 эффектов.",
+    note: "Только в башне. Складывается с бонусом по классу цели (как «Звериная ярость»).",
+    effect: { type: "targetTypeDamagePercent", targetTypes: ["normal", "regular", "strong", "elite", "boss"], valueByLevel: { 1: 2.4, 2: 3.2, 3: 4 }, maxStacks: 3, stackLabel: "Эффектов" }
+  },
+  {
+    id: "almahada_blood_sharpening",
+    name: "Заточка кровью",
+    category: "golden_sands",
+    maxLevel: 3,
+    defaultLevel: 3,
+    description: "Гильдия Магов: сила критического урона +4% / 5% / 6% за каждую серию некритических атак группы по монстрам в башне, до 12% / 15% / 18% (по рангам 1-3); пересчёт каждые 120 сек.",
+    note: "Только в башне.",
+    effect: { type: "allSkillsCritDamagePercent", valueByLevel: { 1: 4, 2: 5, 3: 6 }, maxStacks: 3, stackLabel: "Стаков (из 3)" }
+  },
+  {
+    id: "almahada_roundup",
+    name: "Облава",
+    category: "golden_sands",
+    maxLevel: 3,
+    defaultLevel: 3,
+    description: "Гильдия Авантюристов: урон по PvE-монстрам +0.15% / 0.2% / 0.25% за каждого союзного игрока на локации, до 6% / 8% / 10% (по рангам 1-3).",
+    note: "Складывается с бонусом по классу цели (как «Звериная ярость»).",
+    effect: { type: "targetTypeDamagePercent", targetTypes: ["normal", "regular", "strong", "elite", "boss"], valueByLevel: { 1: 0.15, 2: 0.2, 3: 0.25 }, maxStacks: 40, defaultStacks: 0, stackLabel: "Союзных игроков на локации" }
   },
   {
     id: "underwater_territory_long_standoff",
@@ -228,6 +260,7 @@ export const WS_SHARED_MINOR_TALENTS: Talent[] = [
     name: "Гильдия Альмахада: Сила стихий",
     category: "talents_main",
     maxLevel: 1,
+    classes: ["mage"],
     description: "Улучшает урон всех навыков персонажа на 8%.",
     note: "Применяется отдельным множителем в самом конце формулы, поверх уже полностью посчитанного урона (напр. 3421 -> 3421×1.08), а не складывается с остальными % бонусами.",
     effect: { type: "finalSkillDamagePercent", valuePerLevel: 8 }

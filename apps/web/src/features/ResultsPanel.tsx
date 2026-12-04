@@ -13,6 +13,7 @@ import {
   getDepthsWrathMultiplier,
   getEffectiveStats,
   getSkillDamageBreakdown,
+  getSkillStacks,
   getTarget,
   WS_CLASSES,
   relicById,
@@ -25,7 +26,7 @@ import {
   type SkillConfig,
   type Target,
 } from "@wscalc/calc";
-import { FormulaTooltip, Hint, NumberField, PixelCheckbox, PixelSelect, SectionTitle } from "@/components/form";
+import { FormulaTooltip, Hint, NumberField, PixelCheckbox, PixelSelect, SectionTitle, Stepper } from "@/components/form";
 import {
   critDamage,
   critSkillDamageTooltip,
@@ -161,6 +162,8 @@ function SkillCard({ skill, state, eff, target }: { skill: Skill; state: CalcSta
     });
   const cfg = skillConfigOf(state, skill.id);
   const b = getSkillDamageBreakdown(skill, eff, target, cfg, state);
+  const stackDef = skill.damageFormula?.stacks;
+  const stacks = getSkillStacks(skill.damageFormula, cfg.level, cfg);
   const isMirror = !!skill.mirrorsSkills;
   const crit = critDamage(b.final, state, skill.id);
 
@@ -237,6 +240,31 @@ function SkillCard({ skill, state, eff, target }: { skill: Skill; state: CalcSta
               }
             />
           </label>
+        )}
+        {stackDef && stacks && (
+          <div
+            className="flex items-center gap-1 text-xs text-muted-foreground"
+            title={
+              stackDef.percentPerStackByLevel
+                ? `+${stackDef.percentPerStackByLevel[cfg.level] ?? 0}% урона за стак, до +${stackDef.capPercent ?? "∞"}%`
+                : "Урон считается за все эффекты на цели"
+            }
+          >
+            {stackDef.label}
+            <Stepper
+              label={`${skill.name}: ${stackDef.label}`}
+              min={0}
+              max={stacks.max}
+              maxButton
+              value={stacks.stacks}
+              onChange={(v) =>
+                mutate((s) => {
+                  const c = skillConfigOf(s, skill.id);
+                  s.skillsConfig[skill.id] = { ...c, stacks: Math.min(Math.max(Math.floor(v || 0), 0), stacks.max) };
+                })
+              }
+            />
+          </div>
         )}
         {conditional && (
           <label

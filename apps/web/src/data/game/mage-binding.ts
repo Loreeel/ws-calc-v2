@@ -64,7 +64,7 @@ export const MAGE_BINDING: TreeBinding = {
     "14:400": "mage_nature_magic",
     "14:535": "power_attack_rank4",
     // Гильдия Магов (Альмахад)
-    "52:1137": "guild_of_mages_battle_phalanx",
+    "52:1137": "guild_of_mages_battle_phalanx_ranked",
     // Айвондил
     "1:40": "underwater_territory_long_standoff",
   },

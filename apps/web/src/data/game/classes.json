@@ -13,11 +13,14 @@
    "paladin_harad_banner_plus_retribution": 3090,
    "crushing_will_rank1": 5344,
    "crushing_will_rank2": 5344,
-   "guild_of_mages_battle_phalanx": 8356,
+   "guild_of_mages_battle_phalanx_ranked": 8356,
    "underwater_territory_long_standoff": 5760,
    "moment_of_power": 5869,
    "long_death": 5867,
-   "guild_of_almahada_elemental_power": 7757
+   "guild_of_almahada_elemental_power": 7757,
+   "almahada_ephemeral_thrill": 8345,
+   "almahada_blood_sharpening": 8354,
+   "almahada_roundup": 7784
   }
  },
  "mage": {
@@ -58,11 +61,14 @@
    "mage_fire_aura_plus_pyro": 4498,
    "crushing_will_rank1": 5344,
    "crushing_will_rank2": 5344,
-   "guild_of_mages_battle_phalanx": 8356,
+   "guild_of_mages_battle_phalanx_ranked": 8356,
    "underwater_territory_long_standoff": 5760,
    "moment_of_power": 5869,
    "long_death": 5867,
-   "guild_of_almahada_elemental_power": 7757
+   "guild_of_almahada_elemental_power": 7757,
+   "almahada_ephemeral_thrill": 8345,
+   "almahada_blood_sharpening": 8354,
+   "almahada_roundup": 7784
   }
  },
  "priest": {
@@ -89,11 +95,14 @@
    "priest_light_judgment_plus_holy_wrath": 5326,
    "crushing_will_rank1": 5344,
    "crushing_will_rank2": 5344,
-   "guild_of_mages_battle_phalanx": 8356,
+   "guild_of_mages_battle_phalanx_ranked": 8356,
    "underwater_territory_long_standoff": 5760,
    "moment_of_power": 5869,
    "long_death": 5867,
-   "guild_of_almahada_elemental_power": 7757
+   "guild_of_almahada_elemental_power": 7757,
+   "almahada_ephemeral_thrill": 8345,
+   "almahada_blood_sharpening": 8354,
+   "almahada_roundup": 7784
   }
  },
  "seeker": {
@@ -120,11 +129,14 @@
    "seeker_inspiration": 3937,
    "crushing_will_rank1": 5344,
    "crushing_will_rank2": 5344,
-   "guild_of_mages_battle_phalanx": 8356,
+   "guild_of_mages_battle_phalanx_ranked": 8356,
    "underwater_territory_long_standoff": 5760,
    "moment_of_power": 5869,
    "long_death": 5867,
-   "guild_of_almahada_elemental_power": 7757
+   "guild_of_almahada_elemental_power": 7757,
+   "almahada_ephemeral_thrill": 8345,
+   "almahada_blood_sharpening": 8354,
+   "almahada_roundup": 7784
   }
  },
  "templar": {
@@ -144,11 +156,14 @@
    "templar_life_particle_plus": 5516,
    "crushing_will_rank1": 5344,
    "crushing_will_rank2": 5344,
-   "guild_of_mages_battle_phalanx": 8356,
+   "guild_of_mages_battle_phalanx_ranked": 8356,
    "underwater_territory_long_standoff": 5760,
    "moment_of_power": 5869,
    "long_death": 5867,
-   "guild_of_almahada_elemental_power": 7757
+   "guild_of_almahada_elemental_power": 7757,
+   "almahada_ephemeral_thrill": 8345,
+   "almahada_blood_sharpening": 8354,
+   "almahada_roundup": 7784
   }
  },
  "blade_dancer": {
@@ -170,11 +185,14 @@
    "bd_virtuoso": 6888,
    "crushing_will_rank1": 5344,
    "crushing_will_rank2": 5344,
-   "guild_of_mages_battle_phalanx": 8356,
+   "guild_of_mages_battle_phalanx_ranked": 8356,
    "underwater_territory_long_standoff": 5760,
    "moment_of_power": 5869,
    "long_death": 5867,
-   "guild_of_almahada_elemental_power": 7757
+   "guild_of_almahada_elemental_power": 7757,
+   "almahada_ephemeral_thrill": 8345,
+   "almahada_blood_sharpening": 8354,
+   "almahada_roundup": 7784
   }
  },
  "ranger": {
@@ -197,11 +215,14 @@
    "ranger_vengeful_shot_plus_massive_barrage": 5321,
    "crushing_will_rank1": 5344,
    "crushing_will_rank2": 5344,
-   "guild_of_mages_battle_phalanx": 8356,
+   "guild_of_mages_battle_phalanx_ranked": 8356,
    "underwater_territory_long_standoff": 5760,
    "moment_of_power": 5869,
    "long_death": 5867,
-   "guild_of_almahada_elemental_power": 7757
+   "guild_of_almahada_elemental_power": 7757,
+   "almahada_ephemeral_thrill": 8345,
+   "almahada_blood_sharpening": 8354,
+   "almahada_roundup": 7784
   }
  },
  "druid": {
@@ -222,11 +243,14 @@
    "druid_elemental_support_plus_adventurers_guild": 4495,
    "crushing_will_rank1": 5344,
    "crushing_will_rank2": 5344,
-   "guild_of_mages_battle_phalanx": 8356,
+   "guild_of_mages_battle_phalanx_ranked": 8356,
    "underwater_territory_long_standoff": 5760,
    "moment_of_power": 5869,
    "long_death": 5867,
-   "guild_of_almahada_elemental_power": 7757
+   "guild_of_almahada_elemental_power": 7757,
+   "almahada_ephemeral_thrill": 8345,
+   "almahada_blood_sharpening": 8354,
+   "almahada_roundup": 7784
   }
  },
  "warden": {
@@ -247,11 +271,14 @@
    "warden_powerful_lunge_plus_guardian_axe": 3963,
    "crushing_will_rank1": 5344,
    "crushing_will_rank2": 5344,
-   "guild_of_mages_battle_phalanx": 8356,
+   "guild_of_mages_battle_phalanx_ranked": 8356,
    "underwater_territory_long_standoff": 5760,
    "moment_of_power": 5869,
    "long_death": 5867,
-   "guild_of_almahada_elemental_power": 7757
+   "guild_of_almahada_elemental_power": 7757,
+   "almahada_ephemeral_thrill": 8345,
+   "almahada_blood_sharpening": 8354,
+   "almahada_roundup": 7784
   }
  },
  "beastmaster": {
@@ -265,11 +292,14 @@
    "beastmaster_lotus_majesty": 6881,
    "crushing_will_rank1": 5344,
    "crushing_will_rank2": 5344,
-   "guild_of_mages_battle_phalanx": 8356,
+   "guild_of_mages_battle_phalanx_ranked": 8356,
    "underwater_territory_long_standoff": 5760,
    "moment_of_power": 5869,
    "long_death": 5867,
-   "guild_of_almahada_elemental_power": 7757
+   "guild_of_almahada_elemental_power": 7757,
+   "almahada_ephemeral_thrill": 8345,
+   "almahada_blood_sharpening": 8354,
+   "almahada_roundup": 7784
   }
  },
  "barbarian": {
@@ -278,11 +308,14 @@
   "talentIcons": {
    "crushing_will_rank1": 5344,
    "crushing_will_rank2": 5344,
-   "guild_of_mages_battle_phalanx": 8356,
+   "guild_of_mages_battle_phalanx_ranked": 8356,
    "underwater_territory_long_standoff": 5760,
    "moment_of_power": 5869,
    "long_death": 5867,
-   "guild_of_almahada_elemental_power": 7757
+   "guild_of_almahada_elemental_power": 7757,
+   "almahada_ephemeral_thrill": 8345,
+   "almahada_blood_sharpening": 8354,
+   "almahada_roundup": 7784
   }
  },
  "rogue": {
@@ -291,11 +324,14 @@
   "talentIcons": {
    "crushing_will_rank1": 5344,
    "crushing_will_rank2": 5344,
-   "guild_of_mages_battle_phalanx": 8356,
+   "guild_of_mages_battle_phalanx_ranked": 8356,
    "underwater_territory_long_standoff": 5760,
    "moment_of_power": 5869,
    "long_death": 5867,
-   "guild_of_almahada_elemental_power": 7757
+   "guild_of_almahada_elemental_power": 7757,
+   "almahada_ephemeral_thrill": 8345,
+   "almahada_blood_sharpening": 8354,
+   "almahada_roundup": 7784
   }
  },
  "shaman": {
@@ -304,11 +340,14 @@
   "talentIcons": {
    "crushing_will_rank1": 5344,
    "crushing_will_rank2": 5344,
-   "guild_of_mages_battle_phalanx": 8356,
+   "guild_of_mages_battle_phalanx_ranked": 8356,
    "underwater_territory_long_standoff": 5760,
    "moment_of_power": 5869,
    "long_death": 5867,
-   "guild_of_almahada_elemental_power": 7757
+   "guild_of_almahada_elemental_power": 7757,
+   "almahada_ephemeral_thrill": 8345,
+   "almahada_blood_sharpening": 8354,
+   "almahada_roundup": 7784
   }
  },
  "hunter": {
@@ -317,11 +356,14 @@
   "talentIcons": {
    "crushing_will_rank1": 5344,
    "crushing_will_rank2": 5344,
-   "guild_of_mages_battle_phalanx": 8356,
+   "guild_of_mages_battle_phalanx_ranked": 8356,
    "underwater_territory_long_standoff": 5760,
    "moment_of_power": 5869,
    "long_death": 5867,
-   "guild_of_almahada_elemental_power": 7757
+   "guild_of_almahada_elemental_power": 7757,
+   "almahada_ephemeral_thrill": 8345,
+   "almahada_blood_sharpening": 8354,
+   "almahada_roundup": 7784
   }
  },
  "chieftain": {
@@ -330,11 +372,14 @@
   "talentIcons": {
    "crushing_will_rank1": 5344,
    "crushing_will_rank2": 5344,
-   "guild_of_mages_battle_phalanx": 8356,
+   "guild_of_mages_battle_phalanx_ranked": 8356,
    "underwater_territory_long_standoff": 5760,
    "moment_of_power": 5869,
    "long_death": 5867,
-   "guild_of_almahada_elemental_power": 7757
+   "guild_of_almahada_elemental_power": 7757,
+   "almahada_ephemeral_thrill": 8345,
+   "almahada_blood_sharpening": 8354,
+   "almahada_roundup": 7784
   }
  },
  "necromancer": {
@@ -343,11 +388,14 @@
   "talentIcons": {
    "crushing_will_rank1": 5344,
    "crushing_will_rank2": 5344,
-   "guild_of_mages_battle_phalanx": 8356,
+   "guild_of_mages_battle_phalanx_ranked": 8356,
    "underwater_territory_long_standoff": 5760,
    "moment_of_power": 5869,
    "long_death": 5867,
-   "guild_of_almahada_elemental_power": 7757
+   "guild_of_almahada_elemental_power": 7757,
+   "almahada_ephemeral_thrill": 8345,
+   "almahada_blood_sharpening": 8354,
+   "almahada_roundup": 7784
   }
  },
  "warlock": {
@@ -356,11 +404,14 @@
   "talentIcons": {
    "crushing_will_rank1": 5344,
    "crushing_will_rank2": 5344,
-   "guild_of_mages_battle_phalanx": 8356,
+   "guild_of_mages_battle_phalanx_ranked": 8356,
    "underwater_territory_long_standoff": 5760,
    "moment_of_power": 5869,
    "long_death": 5867,
-   "guild_of_almahada_elemental_power": 7757
+   "guild_of_almahada_elemental_power": 7757,
+   "almahada_ephemeral_thrill": 8345,
+   "almahada_blood_sharpening": 8354,
+   "almahada_roundup": 7784
   }
  },
  "death_knight": {
@@ -369,11 +420,14 @@
   "talentIcons": {
    "crushing_will_rank1": 5344,
    "crushing_will_rank2": 5344,
-   "guild_of_mages_battle_phalanx": 8356,
+   "guild_of_mages_battle_phalanx_ranked": 8356,
    "underwater_territory_long_standoff": 5760,
    "moment_of_power": 5869,
    "long_death": 5867,
-   "guild_of_almahada_elemental_power": 7757
+   "guild_of_almahada_elemental_power": 7757,
+   "almahada_ephemeral_thrill": 8345,
+   "almahada_blood_sharpening": 8354,
+   "almahada_roundup": 7784
   }
  },
  "charmer": {
@@ -382,11 +436,14 @@
   "talentIcons": {
    "crushing_will_rank1": 5344,
    "crushing_will_rank2": 5344,
-   "guild_of_mages_battle_phalanx": 8356,
+   "guild_of_mages_battle_phalanx_ranked": 8356,
    "underwater_territory_long_standoff": 5760,
    "moment_of_power": 5869,
    "long_death": 5867,
-   "guild_of_almahada_elemental_power": 7757
+   "guild_of_almahada_elemental_power": 7757,
+   "almahada_ephemeral_thrill": 8345,
+   "almahada_blood_sharpening": 8354,
+   "almahada_roundup": 7784
   }
  },
  "reaper": {
@@ -395,11 +452,14 @@
   "talentIcons": {
    "crushing_will_rank1": 5344,
    "crushing_will_rank2": 5344,
-   "guild_of_mages_battle_phalanx": 8356,
+   "guild_of_mages_battle_phalanx_ranked": 8356,
    "underwater_territory_long_standoff": 5760,
    "moment_of_power": 5869,
    "long_death": 5867,
-   "guild_of_almahada_elemental_power": 7757
+   "guild_of_almahada_elemental_power": 7757,
+   "almahada_ephemeral_thrill": 8345,
+   "almahada_blood_sharpening": 8354,
+   "almahada_roundup": 7784
   }
  }
 }

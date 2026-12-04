@@ -43,10 +43,11 @@ export const WS_BEASTMASTER_SKILLS: Skill[] = [
   },
   {
     id: "beastmaster_moonlight", name: "Лунный свет", type: "magic", maxLevel: 4, damageDelivery: "periodic",
-    note: "baseByLevel не подтверждён — принят за 0.",
+    note: "Архив игры (785): «Свет луны» — %5 маг. силы каждые 2 сек.; до 3 эффектов на цели, урон — за все. baseByLevel не подтверждён — принят за 0.",
     damageFormula: {
       baseByLevel: { 1: 0, 2: 0, 3: 0, 4: 0 },
-      percentByLevel: { 1: 20, 2: 25, 3: 30, 4: 40 }
+      percentByLevel: { 1: 20, 2: 25, 3: 30, 4: 40 },
+      stacks: { label: "Эффектов на цели", maxByLevel: { 1: 3, 2: 3, 3: 3, 4: 3 }, defaultStacks: 1 }
     },
     debuff: { targetStat: "movementSpeed", valueRange: "-8..-30%", note: "Замедление цели по уровням 1-4 — не реализовано." }
   },
@@ -64,7 +65,13 @@ export const WS_BEASTMASTER_SKILLS: Skill[] = [
     damageFormula: {
       label: "Тик ауры",
       baseByLevel: { 1: 0, 2: 0, 3: 0, 4: 0 },
-      percentByLevel: { 1: 45, 2: 60, 3: 75, 4: 95 }
+      percentByLevel: { 1: 45, 2: 60, 3: 75, 4: 95 },
+      stacks: {
+        label: "Мгновенных ударов по Луне",
+        maxByLevel: { 1: 10, 2: 7, 3: 5, 4: 4 },
+        percentPerStackByLevel: { 1: 2, 2: 3, 3: 4, 4: 5 },
+        capPercent: 20
+      }
     }
   }
 ];

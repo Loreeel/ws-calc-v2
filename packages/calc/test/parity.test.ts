@@ -63,6 +63,7 @@ function randomState(classId: string, r: Rng): CalcState {
 
   const talents = calc.WS_TALENTS[classId] ?? [];
   for (const t of talents) {
+    if (OWN_TALENTS.has(t.id)) continue;
     if (r.bool(0.45)) s.talents[t.id] = r.int(1, Math.max(1, t.maxLevel));
     if (r.bool(0.5)) s.talentInputs[t.id] = r.num(0, 100);
   }
@@ -99,6 +100,17 @@ function randomState(classId: string, r: Rng): CalcState {
   return s;
 }
 
+/**
+ * Общие таланты, переделанные по дереву игры: в случайные сборки не попадают, проверяются в chosen.test.ts.
+ * «Боевая фаланга» — 3 ранга (у старого сайта один уровень с числами 3-го); стакающиеся таланты Альмахада — новые.
+ */
+const OWN_TALENTS = new Set([
+  "guild_of_mages_battle_phalanx_ranked",
+  "almahada_ephemeral_thrill",
+  "almahada_blood_sharpening",
+  "almahada_roundup",
+]);
+
 /** Классы, сверенные с архивом игры: данные и формулы — свои */
 const REVIEWED = ["seeker", "paladin", "priest", "templar", "blade_dancer", "ranger", "druid", "warden", "beastmaster"];
 
@@ -116,10 +128,12 @@ describe("паритет со старым сайтом", { skip: legacyAvailabl
     // формулы проверяются своими тестами (seeker.test.ts, chosen.test.ts, firstborn.test.ts).
     for (const id of REVIEWED) old.WS_TALENTS[id] = plain(calc.WS_TALENTS[id]);
     // Навыки серий доспехов (Talent.armor) — только у классов с этим доспехом и с числами из архива игры; у старого
-    // сайта «Сокрушительная воля» была у всех. Остальные таланты по-прежнему сравниваются со старыми.
+    // сайта «Сокрушительная воля» была у всех. Так же — таланты одного класса (Talent.classes: «Сила стихий» только у
+    // Мага) и OWN_TALENTS. Остальные таланты по-прежнему сравниваются со старыми.
     for (const [cls, list] of Object.entries(calc.WS_TALENTS)) {
       const oldList = old.WS_TALENTS[cls] as { id: string }[];
-      old.WS_TALENTS[cls] = list.map((t) => (t.armor != null ? plain(t) : oldList.find((o) => o.id === t.id) ?? plain(t)));
+      const own = (t: calc.Talent) => t.armor != null || t.classes != null || OWN_TALENTS.has(t.id);
+      old.WS_TALENTS[cls] = list.map((t) => (own(t) ? plain(t) : oldList.find((o) => o.id === t.id) ?? plain(t)));
     }
     const oldClasses = old.WS_CLASSES as { id: string; skills: unknown }[];
     for (const id of REVIEWED) oldClasses.find((c) => c.id === id)!.skills = plain(calc.WS_CLASSES.find((c) => c.id === id)!.skills);

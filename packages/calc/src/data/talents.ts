@@ -72,7 +72,9 @@ export const CLASS_ARMOR: Record<string, number[]> = {
 
 export function WS_CLASS_TALENTS(classId: string, specific?: Talent[]): Talent[] {
   const armor = CLASS_ARMOR[classId] ?? [0, 1, 2];
-  return (specific || []).concat(WS_SHARED_MINOR_TALENTS.filter((t) => t.armor == null || armor.includes(t.armor)));
+  return (specific || []).concat(WS_SHARED_MINOR_TALENTS.filter(
+    (t) => (t.armor == null || armor.includes(t.armor)) && (!t.classes || t.classes.includes(classId)),
+  ));
 }
 
 export const WS_TALENTS: Record<string, Talent[]> = {
