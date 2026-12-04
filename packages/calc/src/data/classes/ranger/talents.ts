@@ -46,14 +46,6 @@ export const WS_RANGER_TALENTS: Talent[] = [
     effect: { type: "skillPowerScalingBonus", skills: ["ranger_arrow_rain"], valuePerLevel: 9 }
   },
   {
-    id: "ranger_vengeful_shot_plus_adventurers_guild",
-    name: "Гильдия Авантюристов: Мстительный выстрел +",
-    category: "talents_minor",
-    maxLevel: 2,
-    description: "Увеличивает множитель от % ДД у «Мстительного выстрела» на 1.5% / 3% (по уровням 1-2).",
-    effect: { type: "skillPowerScalingBonus", skills: ["ranger_vengeful_shot"], baseValue: 1.5, valuePerLevel: 1.5 }
-  },
-  {
     id: "ranger_vengeful_shot_plus_assassins_guild",
     name: "Гильдия Ассасинов: Мстительный выстрел +",
     category: "talents_minor",

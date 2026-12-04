@@ -109,6 +109,9 @@ const OWN_TALENTS = new Set([
   "almahada_ephemeral_thrill",
   "almahada_blood_sharpening",
   "almahada_roundup",
+  // ячейки гильдий Альмахада: 2 ранга по пакету 255 (у старого сайта один уровень)
+  "mage_fireball_plus_adventurers_guild_ranked",
+  "mage_stone_shards_plus_mages_guild_ranked",
 ]);
 
 /** Классы, сверенные с архивом игры: данные и формулы — свои */

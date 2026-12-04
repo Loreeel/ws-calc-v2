@@ -24,7 +24,8 @@
  *     +12 описание, +16 иконка.
  *   talents_tree.csd `24 | len | тело`: +0 id, +4 название, +12 u8 узлов, узел
  *     `node:u32 | x:u16 | y:u16 | k:u8 | k × связь:u32 | значение:u32 | тип:u8 | ?:u32`;
- *     тип 1 — талант, 2 — подветка (выбор ветки), 3 — талант гильдии из записи персонажа (пропускаются).
+ *     тип 1 — талант, 2 — подветка (выбор ветки), 3 — ячейка гильдии Альмахада: значение — номер ячейки, талант
+ *     в ней свой у каждого класса (talents_by_class.csd → classSlots в trees.json).
  *     x — строка окна игры, y — столбец; связи — узлы-требования.
  *   talents_subtrees.csd `55 | len | 16 байт`: +0 id, +4 название, +12 иконка (icons/talents_subtrees/).
  */
@@ -182,6 +183,22 @@ const valuesFile = path.join(root, "tools/data/talent-values.json");
 const talentValues = fs.existsSync(valuesFile) ? JSON.parse(fs.readFileSync(valuesFile, "utf8")) : {};
 const maxRank = (talent, kind, x, y) => ranks.talents[talent] ?? (kind === "class" ? ranks.classTreePositions[`${x}:${y}`] : undefined) ?? 3;
 
+/** Узел дерева по таланту игры (без положения) */
+function talentNode(id, max) {
+  const t = talents.get(id);
+  icons.add(t.icon);
+  return {
+    id,
+    name: t.name,
+    // %1… остаются: сайт подставляет числа ранга из values, а где их нет — «X»
+    description: t.desc.replace(/\s+/g, " "),
+    icon: t.icon,
+    max,
+    ...(talentValues[id] ? { values: talentValues[id] } : {}),
+    ...(t.kind === 3 || t.kind === 4 ? { frame: t.kind === 3 ? "major" : "skill" } : {}),
+  };
+}
+
 const trees = {};
 const classTrees = {};
 for (const r of records(pak.file("talents_tree.csd"), 0x24, "talents_tree.csd")) {
@@ -201,27 +218,21 @@ for (const r of records(pak.file("talents_tree.csd"), 0x24, "talents_tree.csd"))
   if (!kind) continue;
   if (classId) classTrees[classId] = id;
   const byNode = new Map(raw.map((n) => [n.node, n]));
-  // Требование через узел подветки — это требование выбрать ветку: в окне калькулятора узел подветки — отдельный
+  // Требование через узел подветки — это требование выбрать ветку: в окне калькулятора узел подветки — отдельный.
+  // Требование через ячейку класса (тип 3) — минус номер ячейки: сайт подставляет талант класса (classSlots)
+  const pre = (n) =>
+    n.links.map((l) => byNode.get(l)).filter((x) => x?.type === 1 || x?.type === 3).map((x) => (x.type === 3 ? -x.value : x.value));
   const nodes = raw
     .filter((n) => n.type === 1 && talents.has(n.value))
-    .map((n) => {
-      const t = talents.get(n.value);
-      icons.add(t.icon);
-      return {
-        id: n.value,
-        row: n.x,
-        col: n.y,
-        pre: n.links.map((l) => byNode.get(l)).filter((x) => x?.type === 1).map((x) => x.value),
-        sub: n.links.map((l) => byNode.get(l)).filter((x) => x?.type === 2).map((x) => x.value),
-        name: t.name,
-        // %1… остаются: сайт подставляет числа ранга из values, а где их нет — «X»
-        description: t.desc.replace(/\s+/g, " "),
-        icon: t.icon,
-        max: maxRank(n.value, kind, n.x, n.y),
-        ...(talentValues[n.value] ? { values: talentValues[n.value] } : {}),
-        ...(t.kind === 3 || t.kind === 4 ? { frame: t.kind === 3 ? "major" : "skill" } : {}),
-      };
-    });
+    .map((n) => ({
+      ...talentNode(n.value, maxRank(n.value, kind, n.x, n.y)),
+      row: n.x,
+      col: n.y,
+      pre: pre(n),
+      sub: n.links.map((l) => byNode.get(l)).filter((x) => x?.type === 2).map((x) => x.value),
+    }));
+  // Ячейки гильдий Альмахада со своим талантом у каждого класса (talents_by_class.csd)
+  const slots = raw.filter((n) => n.type === 3).map((n) => ({ slot: n.value, row: n.x, col: n.y, pre: pre(n) }));
   const subs = raw
     .filter((n) => n.type === 2)
     .map((n) => {
@@ -229,7 +240,34 @@ for (const r of records(pak.file("talents_tree.csd"), 0x24, "talents_tree.csd"))
       if (s.icon) icons.add(s.icon);
       return { id: n.value, row: n.x, col: n.y, pre: n.links.map((l) => byNode.get(l)?.value).filter(Boolean), name: s.name, icon: s.icon };
     });
-  trees[id] = { id, name, kind, nodes, subtrees: subs };
+  trees[id] = { id, name, kind, nodes, subtrees: subs, ...(slots.length ? { slots } : {}) };
+}
+
+// talents_by_class.csd: `ячейка:u32 | n:u8 | n × (класс игры:u32 | талант:u32)` — какой талант класс видит в ячейке
+// (узел типа 3) деревьев гильдий Альмахада. Классы игры 1…20 — в порядке CLASS_TREE_NAMES.
+const GAME_CLASSES = Object.values(CLASS_TREE_NAMES);
+const classSlots = {};
+{
+  const b = pak.file("talents_by_class.csd");
+  const slotRecords = records(b, b[0], "talents_by_class.csd").map((r) => ({
+    slot: r.readUInt32LE(0),
+    entries: Array.from({ length: r[4] }, (_, i) => ({ cls: GAME_CLASSES[r.readUInt32LE(5 + 8 * i) - 1], talent: r.readUInt32LE(9 + 8 * i) })),
+  }));
+  // Ранг ячейки — один на все классы: у Мага (191) ячейки 1–3 и 12 — 1 ранг, 4–11 — 2; так же «Энергетическое
+  // гниение» Чернокнижника (ячейка 12) — 1/1. Берём известный ранг таланта любого класса в этой ячейке.
+  const slotMax = {};
+  for (const { slot, entries } of slotRecords) {
+    const known = new Set(entries.map((e) => ranks.talents[e.talent]).filter(Boolean));
+    if (known.size === 1) slotMax[slot] = [...known][0];
+  }
+  for (const { slot, entries } of slotRecords) {
+    for (const { cls, talent } of entries) {
+      if (!cls || !talents.has(talent)) continue;
+      // Ранги: из записи персонажа (talent-ranks.json), иначе по числу рангов в пакете 255, иначе ранг ячейки, иначе 3
+      const max = ranks.talents[talent] ?? talentValues[talent]?.ranks.length ?? slotMax[slot] ?? 3;
+      (classSlots[cls] ??= {})[slot] = talentNode(talent, max);
+    }
+  }
 }
 
 // Иконки навыков и талантов калькулятора: навыки — по id игры, таланты без узла — по названию
@@ -290,7 +328,7 @@ fs.writeFileSync(
     `/** id навыка игры → [название, иконка] */\nexport const GAME_SKILL_NAMES: Record<number, [string, number]> = ${JSON.stringify(skillNames)};\n`,
 );
 fs.mkdirSync(path.dirname(outTrees), { recursive: true });
-fs.writeFileSync(outTrees, JSON.stringify({ version: pak.version, trees }) + "\n");
+fs.writeFileSync(outTrees, JSON.stringify({ version: pak.version, trees, classSlots }) + "\n");
 fs.writeFileSync(outClasses, JSON.stringify(classes, null, 1) + "\n");
 const written = writeIcons();
 console.log(

@@ -26,9 +26,7 @@
    "almahada_ephemeral_thrill": 8345,
    "almahada_blood_sharpening": 8354,
    "almahada_roundup": 7784,
-   "underwater_territory_long_standoff": 5760,
-   "moment_of_power": 5869,
-   "long_death": 5867
+   "underwater_territory_long_standoff": 5760
   }
  },
  "mage": {
@@ -53,9 +51,9 @@
    "mage_toughness_test": 6998,
    "mage_fireball_plus_base": 2520,
    "mage_fireball_plus_pyro_geo_ranked": 2520,
-   "mage_fireball_plus_adventurers_guild": 2520,
+   "mage_fireball_plus_adventurers_guild_ranked": 2520,
    "mage_stone_shards_plus_geo": 2532,
-   "mage_stone_shards_plus_mages_guild": 2532,
+   "mage_stone_shards_plus_mages_guild_ranked": 2532,
    "mage_time_warp_plus_arcane": 2541,
    "mage_blazing_ground_plus_pyro": 2841,
    "mage_overload_plus_minor": 3093,
@@ -115,9 +113,7 @@
    "almahada_ephemeral_thrill": 8345,
    "almahada_blood_sharpening": 8354,
    "almahada_roundup": 7784,
-   "underwater_territory_long_standoff": 5760,
-   "moment_of_power": 5869,
-   "long_death": 5867
+   "underwater_territory_long_standoff": 5760
   }
  },
  "seeker": {
@@ -187,9 +183,7 @@
    "almahada_ephemeral_thrill": 8345,
    "almahada_blood_sharpening": 8354,
    "almahada_roundup": 7784,
-   "underwater_territory_long_standoff": 5760,
-   "moment_of_power": 5869,
-   "long_death": 5867
+   "underwater_territory_long_standoff": 5760
   }
  },
  "blade_dancer": {
@@ -245,7 +239,6 @@
    "ranger_powerful_shot_plus_massive_barrage": 481,
    "ranger_arrow_rain_plus_adventurers_guild": 3009,
    "ranger_arrow_rain_plus_massive_barrage": 3009,
-   "ranger_vengeful_shot_plus_adventurers_guild": 5321,
    "ranger_vengeful_shot_plus_assassins_guild": 5321,
    "ranger_vengeful_shot_plus_massive_barrage": 5321,
    "ranger_aimed_shooting": 3086,
@@ -278,7 +271,6 @@
    "druid_insect_swarm_plus_minor": 1798,
    "druid_whirlwind_plus_almahada_guild": 2893,
    "druid_elemental_support_plus_minor": 4495,
-   "druid_elemental_support_plus_adventurers_guild": 4495,
    "cloth_crushing_will": 5344,
    "crushing_will_rank2": 5344,
    "cloth_twist_of_fate": 5275,
@@ -288,9 +280,7 @@
    "almahada_ephemeral_thrill": 8345,
    "almahada_blood_sharpening": 8354,
    "almahada_roundup": 7784,
-   "underwater_territory_long_standoff": 5760,
-   "moment_of_power": 5869,
-   "long_death": 5867
+   "underwater_territory_long_standoff": 5760
   }
  },
  "warden": {
@@ -321,9 +311,7 @@
    "almahada_ephemeral_thrill": 8345,
    "almahada_blood_sharpening": 8354,
    "almahada_roundup": 7784,
-   "underwater_territory_long_standoff": 5760,
-   "moment_of_power": 5869,
-   "long_death": 5867
+   "underwater_territory_long_standoff": 5760
   }
  },
  "beastmaster": {
@@ -372,9 +360,7 @@
    "almahada_ephemeral_thrill": 8345,
    "almahada_blood_sharpening": 8354,
    "almahada_roundup": 7784,
-   "underwater_territory_long_standoff": 5760,
-   "moment_of_power": 5869,
-   "long_death": 5867
+   "underwater_territory_long_standoff": 5760
   }
  },
  "rogue": {
@@ -407,9 +393,7 @@
    "almahada_ephemeral_thrill": 8345,
    "almahada_blood_sharpening": 8354,
    "almahada_roundup": 7784,
-   "underwater_territory_long_standoff": 5760,
-   "moment_of_power": 5869,
-   "long_death": 5867
+   "underwater_territory_long_standoff": 5760
   }
  },
  "hunter": {
@@ -464,9 +448,7 @@
    "almahada_ephemeral_thrill": 8345,
    "almahada_blood_sharpening": 8354,
    "almahada_roundup": 7784,
-   "underwater_territory_long_standoff": 5760,
-   "moment_of_power": 5869,
-   "long_death": 5867
+   "underwater_territory_long_standoff": 5760
   }
  },
  "warlock": {
@@ -503,9 +485,7 @@
    "almahada_ephemeral_thrill": 8345,
    "almahada_blood_sharpening": 8354,
    "almahada_roundup": 7784,
-   "underwater_territory_long_standoff": 5760,
-   "moment_of_power": 5869,
-   "long_death": 5867
+   "underwater_territory_long_standoff": 5760
   }
  },
  "charmer": {
@@ -525,9 +505,7 @@
    "almahada_ephemeral_thrill": 8345,
    "almahada_blood_sharpening": 8354,
    "almahada_roundup": 7784,
-   "underwater_territory_long_standoff": 5760,
-   "moment_of_power": 5869,
-   "long_death": 5867
+   "underwater_territory_long_standoff": 5760
   }
  },
  "reaper": {

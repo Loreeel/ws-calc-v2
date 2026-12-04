@@ -185,6 +185,9 @@ const TALENT_MIGRATIONS: Record<string, [string, (level: number) => number]> = {
   seeker_hardening_daggers: ["seeker_hardening_daggers_skill", () => 5],
   // «Боевая фаланга» была одним уровнем с числами 3-го ранга (0.08% за игрока, до 4%); в дереве игры — 3 ранга
   guild_of_mages_battle_phalanx: ["guild_of_mages_battle_phalanx_ranked", () => 3],
+  // Были одним уровнем с числами 2-го ранга; в ячейках гильдий Альмахада — 2 ранга (4.5/9%, 3.5/7%)
+  mage_fireball_plus_adventurers_guild: ["mage_fireball_plus_adventurers_guild_ranked", () => 2],
+  mage_stone_shards_plus_mages_guild: ["mage_stone_shards_plus_mages_guild_ranked", () => 2],
 };
 
 /**

@@ -98,13 +98,14 @@ export const WS_MAGE_TALENTS: Talent[] = [
     effect: { type: "skillPowerScalingBonus", skills: ["mage_fireball"], valuePerLevel: 3 }
   },
   {
-    id: "mage_fireball_plus_adventurers_guild",
+    // ячейка 6 гильдии Авантюристов (talents_by_class.csd, талант 1027): 2 ранга, 4.5% / 9% (пакет 255)
+    id: "mage_fireball_plus_adventurers_guild_ranked",
     name: "Гильдия Авантюристов: Огненный шар +",
     category: "talents_minor",
-    maxLevel: 1,
+    maxLevel: 2,
     branch: "guild_adventurers",
-    description: "Увеличивает множитель от % ДД у «Огненного шара» на 9%.",
-    effect: { type: "skillPowerScalingBonus", skills: ["mage_fireball"], valuePerLevel: 9 }
+    description: "Увеличивает множитель от % ДД у «Огненного шара» на 4.5% / 9% (по рангам 1-2).",
+    effect: { type: "skillPowerScalingBonus", skills: ["mage_fireball"], valuePerLevel: 4.5 }
   },
   {
     id: "mage_stone_shards_plus_geo",
@@ -116,13 +117,14 @@ export const WS_MAGE_TALENTS: Talent[] = [
     effect: { type: "skillPowerScalingBonus", skills: ["mage_stone_shards"], valuePerLevel: 7 }
   },
   {
-    id: "mage_stone_shards_plus_mages_guild",
+    // ячейка 11 гильдии Магов (талант 1169): 2 ранга, 3.5% / 7% (пакет 255)
+    id: "mage_stone_shards_plus_mages_guild_ranked",
     name: "Гильдия Магов: Каменные осколки +",
     category: "talents_minor",
-    maxLevel: 1,
+    maxLevel: 2,
     branch: "guild_mages",
-    description: "Увеличивает множитель от % ДД у «Каменных осколков» на 7%.",
-    effect: { type: "skillPowerScalingBonus", skills: ["mage_stone_shards"], valuePerLevel: 7 }
+    description: "Увеличивает множитель от % ДД у «Каменных осколков» на 3.5% / 7% (по рангам 1-2).",
+    effect: { type: "skillPowerScalingBonus", skills: ["mage_stone_shards"], valuePerLevel: 3.5 }
   },
   {
     id: "mage_time_warp_plus_arcane",

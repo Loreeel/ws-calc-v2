@@ -48,13 +48,5 @@ export const WS_DRUID_TALENTS: Talent[] = [
     maxLevel: 1,
     description: "Увеличивает множитель от % ДД у «Поддержки стихии» на 5%.",
     effect: { type: "skillPowerScalingBonus", skills: ["druid_elemental_support"], valuePerLevel: 5 }
-  },
-  {
-    id: "druid_elemental_support_plus_adventurers_guild",
-    name: "Гильдия Авантюристов: Поддержка стихии +",
-    category: "talents_minor",
-    maxLevel: 2,
-    description: "Увеличивает множитель от % ДД у «Поддержки стихии» на 1.5% / 3% (по уровням 1-2).",
-    effect: { type: "skillPowerScalingBonus", skills: ["druid_elemental_support"], baseValue: 1.5, valuePerLevel: 1.5 }
   }
 ];

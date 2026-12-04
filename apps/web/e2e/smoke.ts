@@ -66,7 +66,9 @@ async function main() {
     await page.locator('[data-node="14:396"]').click();
     // узел без привязки к расчёту («Точность: I ранг») — отмечается, на урон не влияет
     await page.locator('[data-node="14:46"]').click();
-    await page.getByRole("checkbox", { name: "Гильдия Альмахада: Сила стихий" }).check();
+    // «Сила стихий» — ячейка гильдии Альмахада (талант 930 у Мага), дерево гильдии Авантюристов
+    await page.getByRole("radio", { name: "Золотые пески" }).click();
+    await page.locator('[data-node="49:930"]').click();
     // Навыки гильдии: «Сила гильдии» 3 ур. — 10% силы
     await page.getByRole("radio", { name: "Гильдия", exact: true }).click();
     await page.getByLabel("Сила гильдии: уровень").selectOption("3");

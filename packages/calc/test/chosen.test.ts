@@ -128,6 +128,14 @@ describe("навыки гильдии", () => {
 });
 
 describe("общие таланты", () => {
+  it("«Момент силы» и «Долгая смерть» — только у классов, в чьих деревьях они есть", () => {
+    for (const id of ["moment_of_power", "long_death"]) {
+      const has = (c: string) => WS_TALENTS[c]!.some((t) => t.id === id);
+      assert.ok(has("mage") && has("seeker") && has("reaper"));
+      assert.ok(!has("paladin") && !has("druid") && !has("necromancer"));
+    }
+  });
+
   it("«Сила стихий» — только у Мага; Боевая фаланга по рангам 2/3/4%", () => {
     const has = (c: string) => WS_TALENTS[c]!.some((t) => t.id === "guild_of_almahada_elemental_power");
     assert.ok(has("mage"));

@@ -49,7 +49,15 @@ export interface GameTree {
   kind: "class" | "almahad_guild" | "tritons" | "holiday" | string;
   nodes: GameNode[];
   subtrees?: GameSubtree[];
+  /**
+   * Ячейки деревьев гильдий Альмахада: талант в ячейке свой у каждого класса (classSlots). Минус номер ячейки
+   * в pre узлов — требование через ячейку. getGameData подставляет таланты класса.
+   */
+  slots?: { slot: number; row: number; col: number; pre: number[] }[];
 }
+
+/** Талант класса в ячейке гильдии: узел без положения */
+type SlotTalent = Omit<GameNode, "row" | "col" | "pre" | "sub">;
 
 /** Ветка дерева класса или гильдия: выбирается одна, как в игре */
 export interface TreeArea {
@@ -117,6 +125,43 @@ const COMMON_TREE_NODES: Record<string, string> = {
 };
 
 /**
+ * Таланты классов в ячейках деревьев гильдий Альмахада (talents_by_class.csd, см. GameTree.slots):
+ * "<дерево гильдии>:<талант игры>" → талант калькулятора. 49 Авантюристы, 50 Ассасины, 52 Маги.
+ * Таланты калькулятора «Гильдия Альмахада: …» у Мага — Ассасины (branch guild_assassins).
+ */
+const GUILD_SLOT_NODES: Record<string, Record<string, string>> = {
+  mage: {
+    "49:930": "guild_of_almahada_elemental_power", "50:930": "guild_of_almahada_elemental_power", "52:930": "guild_of_almahada_elemental_power",
+    "49:1025": "mage_overload_plus_adventurers_guild", "50:1025": "mage_overload_plus_almahada_guild", "52:1025": "mage_overload_plus_mages_guild",
+    "49:1026": "mage_raging_flame_plus_adventurers_guild", "50:1026": "mage_raging_flame_plus_almahada_guild", "52:1026": "mage_raging_flame_plus_mages_guild",
+    "49:1027": "mage_fireball_plus_adventurers_guild_ranked",
+    "52:1169": "mage_stone_shards_plus_mages_guild_ranked",
+  },
+  priest: {
+    "49:1022": "priest_tears_of_harad_plus_adventurers_guild", "50:1022": "priest_tears_of_harad_plus_assassins_guild", "52:1022": "priest_tears_of_harad_plus_adventurers_guild",
+    "49:1021": "priest_mystical_mark_plus_adventurers_guild", "50:1021": "priest_mystical_mark_plus_assassins_guild", "52:1021": "priest_mystical_mark_plus_adventurers_guild",
+  },
+  seeker: {
+    "49:1007": "seeker_slash_plus_guild", "50:1007": "seeker_slash_plus_guild", "52:1007": "seeker_slash_plus_guild",
+    "49:1009": "seeker_dangerous_strike_crit_adventurers_guild",
+    "50:1011": "seeker_crushing_blow_plus_assassins_guild",
+  },
+  ranger: {
+    "49:1073": "ranger_powerful_shot_plus_adventurers_guild", "50:1073": "ranger_powerful_shot_plus_assassins_guild", "52:1073": "ranger_powerful_shot_plus_adventurers_guild",
+    "49:1076": "ranger_arrow_rain_plus_adventurers_guild", "52:1076": "ranger_arrow_rain_plus_adventurers_guild",
+    "50:1078": "ranger_vengeful_shot_plus_assassins_guild",
+  },
+  druid: {
+    "49:1085": "druid_whirlwind_plus_almahada_guild", "50:1085": "druid_whirlwind_plus_almahada_guild", "52:1085": "druid_whirlwind_plus_almahada_guild",
+    "49:1088": "druid_lightning_plus_almahada_guild",
+  },
+  warden: {
+    "49:1080": "warden_powerful_strike_plus_adventurers_guild", "50:1080": "warden_powerful_strike_plus_assassins_guild", "52:1080": "warden_powerful_strike_plus_mages_guild",
+    "52:1154": "warden_powerful_lunge_plus_mages_guild",
+  },
+};
+
+/**
  * Свои узлы классов (кроме Мага): ветки дерева класса по подветке игры и "<дерево>:<талант>" → талант калькулятора.
  * Искатель (дерево 21): см. data/classes/seeker/talents.ts.
  */
@@ -178,7 +223,8 @@ const CLASS_NODES: Record<string, { branches: Record<number, string>; talents: R
     talents: {
       "27:709": "druid_lightning_plus_minor",
       "27:711": "druid_insect_swarm_plus_minor",
-      "27:249": "druid_elemental_support_plus_minor",
+      // 1 ранг — узел 708 (ряд 21); 249 (ряд 10) — 3 ранга, чисел нет
+      "27:708": "druid_elemental_support_plus_minor",
     },
   },
   // Страж (дерево 18): Необузданная воля 0–2, Секира хранителя 3–5, Опаление гневом 6–8
@@ -218,12 +264,15 @@ const CLASS_NODES: Record<string, { branches: Record<number, string>; talents: R
 // ---------- Загрузка деревьев ----------
 
 let TREES: Record<number, GameTree> | null = null;
+/** Класс калькулятора → номер ячейки гильдии → талант */
+let CLASS_SLOTS: Record<string, Record<string, SlotTalent>> = {};
 let pending: Promise<void> | null = null;
 const listeners = new Set<() => void>();
 
 /** Деревья из уже прочитанного файла (тесты, импорт) */
-export function setGameTrees(json: { trees: Record<string, GameTree> }): void {
+export function setGameTrees(json: { trees: Record<string, GameTree>; classSlots?: Record<string, Record<string, SlotTalent>> }): void {
   TREES = Object.fromEntries(Object.values(json.trees).map((t) => [t.id, t]));
+  CLASS_SLOTS = json.classSlots ?? {};
   cache.clear();
   listeners.forEach((f) => f());
 }
@@ -282,8 +331,17 @@ function autoBinding(classId: string, classTree: GameTree | undefined): TreeBind
     guildTrees: GUILD_TREES,
     shipGraveyardTreeId: SHIP_GRAVEYARD,
     holidayTreeIds: HOLIDAY_TREES,
-    talents: { ...talents, ...own?.talents },
+    talents: { ...talents, ...own?.talents, ...GUILD_SLOT_NODES[classId] },
   };
+}
+
+/** Дерево гильдии с талантами класса в ячейках; требования через ячейки — id этих талантов */
+function withClassSlots(tree: GameTree, classId: string): GameTree {
+  if (!tree.slots?.length) return tree;
+  const own = CLASS_SLOTS[classId] ?? {};
+  const pre = (list: number[]) => list.map((x) => (x < 0 ? own[-x]?.id : x)).filter((x): x is number => x != null);
+  const slotNodes = tree.slots.flatMap((s) => (own[s.slot] ? [{ ...own[s.slot]!, row: s.row, col: s.col, pre: pre(s.pre) }] : []));
+  return { ...tree, nodes: [...tree.nodes.map((n) => (n.pre.some((x) => x < 0) ? { ...n, pre: pre(n.pre) } : n)), ...slotNodes] };
 }
 
 const cache = new Map<string, ClassGameData>();
@@ -294,13 +352,14 @@ export function getGameData(classId: string | null): ClassGameData | null {
   const hit = cache.get(classId);
   if (hit) return hit;
   const ids = [info.tree, SHIP_GRAVEYARD, ...GUILD_TREES.map((g) => g.treeId), ...HOLIDAY_TREES];
-  const trees = TREES ? ids.map((id) => TREES![id]).filter((t): t is GameTree => !!t) : [];
+  const trees = TREES ? ids.map((id) => TREES![id]).filter((t): t is GameTree => !!t).map((t) => withClassSlots(t, classId)) : [];
   const auto = autoBinding(classId, trees[0]);
   const binding: TreeBinding =
     classId === "mage"
       ? {
           ...MAGE_BINDING,
           branches: MAGE_BINDING.branches.map((b, i) => ({ ...b, subtree: auto.branches[i]?.subtree, icon: auto.branches[i]?.icon })),
+          talents: { ...MAGE_BINDING.talents, ...GUILD_SLOT_NODES.mage },
         }
       : auto;
   const data: ClassGameData = { classId, trees, skillIcons: info.skillIcons, talentIcons: info.talentIcons, binding };

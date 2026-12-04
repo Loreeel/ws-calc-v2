@@ -317,6 +317,8 @@ export const WS_SHARED_MINOR_TALENTS: Talent[] = [
   {
     id: "moment_of_power",
     name: "Момент силы",
+    // есть только в деревьях этих классов (узел 53 в trees.json)
+    classes: ["mage", "seeker", "blade_dancer", "ranger", "beastmaster", "rogue", "hunter", "chieftain", "warlock", "reaper"],
     category: "talents_minor",
     maxLevel: 4,
     description: "Увеличивает урон от навыков персонажа, наносящих МГНОВЕННЫЙ урон, на 0.5% / 1% / 1.5% / 2% (по уровням 1-4).",
@@ -325,6 +327,8 @@ export const WS_SHARED_MINOR_TALENTS: Talent[] = [
   {
     id: "long_death",
     name: "Долгая смерть",
+    // есть только в деревьях этих классов (узел 51 в trees.json)
+    classes: ["mage", "seeker", "blade_dancer", "ranger", "beastmaster", "rogue", "hunter", "chieftain", "warlock", "reaper"],
     category: "talents_minor",
     maxLevel: 4,
     description: "Увеличивает урон от навыков персонажа, наносящих ПЕРИОДИЧЕСКИЙ урон, на 0.5% / 1% / 1.5% / 2% (по уровням 1-4).",

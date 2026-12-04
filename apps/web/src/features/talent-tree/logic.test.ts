@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { describe, it } from "node:test";
-import { buildDefaultState, selectClass } from "@wscalc/calc";
+import { buildDefaultState, selectClass, WS_TALENTS } from "@wscalc/calc";
 import { findTree, getGameData, nodeKey, setGameTrees } from "@/data/game";
 import { currentArea, nodeState, resetTree, selectArea, setNodeRank } from "./logic";
 
@@ -134,4 +134,28 @@ describe("деревья Избранных и Перворождённых", ()
       }
     });
   }
+});
+
+describe("ячейки гильдий Альмахада (talents_by_class.csd)", () => {
+  it("в дерево гильдии подставляются таланты класса, требования через ячейки — их id", () => {
+    const d = getGameData("druid")!;
+    const adventurers = findTree(d, 49);
+    assert.equal(node(adventurers, 1088)?.name, "Молния +");
+    assert.equal(d.binding.talents["49:1088"], "druid_lightning_plus_almahada_guild");
+    assert.ok(!adventurers.nodes.some((n) => n.pre.some((x) => x < 0)));
+    // у Мага в той же ячейке — свой талант
+    assert.equal(node(findTree(getGameData("mage")!, 49), 1027)?.name, "Огненный шар +");
+    assert.equal(node(adventurers, 1027), undefined);
+  });
+
+  it("таланты калькулятора «Гильдия …» стоят в деревьях гильдий", () => {
+    for (const classId of ["mage", "priest", "seeker", "ranger", "druid", "warden"]) {
+      const d = getGameData(classId)!;
+      const bound = new Set(Object.values(d.binding.talents));
+      const s = buildDefaultState();
+      selectClass(s, classId);
+      const guild = (WS_TALENTS[classId] ?? []).filter((t) => /^Гильдия (Авантюристов|Ассасинов|Магов|Альмахада)?:? /.test(t.name) && /\+$/.test(t.name));
+      for (const t of guild) assert.ok(bound.has(t.id), `${classId}: ${t.name}`);
+    }
+  });
 });
