@@ -9,6 +9,8 @@ import { BuffsPanel } from "./features/BuffsPanel";
 import { ClassPanel } from "./features/ClassPanel";
 import { DebugPanel } from "./features/DebugPanel";
 import { EquipmentPanel } from "./features/equipment/EquipmentPanel";
+import { useDerivedStatsSync } from "./features/params/derived";
+import { ParamsPanel } from "./features/params/ParamsPanel";
 import { ResultsPanel } from "./features/ResultsPanel";
 import { SavesPanel } from "./features/SavesPanel";
 import { StatsPanel } from "./features/StatsPanel";
@@ -43,9 +45,10 @@ function ApiStatus() {
 export function App() {
   const envMode = useCalcState().envMode;
   const setEnvMode = useCalc((x) => x.setEnvMode);
+  useDerivedStatsSync();
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-[100rem] flex-col gap-5 p-4 md:p-6">
+    <div className="mx-auto flex min-h-screen max-w-[100rem] flex-col gap-4 px-3 py-4 sm:gap-5 sm:p-4 md:p-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl">WS <span className="text-primary">Calc</span></h1>
         <div className="flex items-center gap-4">
@@ -57,8 +60,8 @@ export function App() {
         </div>
       </header>
 
-      <main className="grid items-start gap-5 lg:grid-cols-2 xl:grid-cols-[minmax(20rem,24rem)_minmax(0,1fr)_minmax(20rem,26rem)]">
-        <div className="flex flex-col gap-5">
+      <main className="grid min-w-0 items-start gap-4 sm:gap-5 lg:grid-cols-[minmax(18rem,22rem)_minmax(0,1fr)] xl:grid-cols-[minmax(18rem,22rem)_minmax(0,1fr)_minmax(19rem,25rem)]">
+        <div className="flex min-w-0 flex-col gap-4 sm:gap-5">
           <Panel title="Класс">
             <ClassPanel />
           </Panel>
@@ -67,14 +70,15 @@ export function App() {
           </Panel>
         </div>
 
-        <Card>
-          <CardContent>
+        <Card className="min-w-0">
+          <CardContent className="min-w-0">
             <Tabs defaultValue="stats">
-              <TabsList>
+              <TabsList className="h-auto w-full flex-wrap justify-start group-data-horizontal/tabs:h-auto sm:w-fit">
                 <TabsTrigger value="stats">Основная</TabsTrigger>
                 <TabsTrigger value="gear">Экипировка</TabsTrigger>
                 <TabsTrigger value="talents">Навыки и таланты</TabsTrigger>
                 <TabsTrigger value="buffs">Бафы</TabsTrigger>
+                <TabsTrigger value="params">Параметры</TabsTrigger>
               </TabsList>
               <TabsContent value="stats" className="pt-3">
                 <StatsPanel />
@@ -88,16 +92,19 @@ export function App() {
               <TabsContent value="buffs" className="pt-3">
                 <BuffsPanel />
               </TabsContent>
+              <TabsContent value="params" className="pt-3">
+                <ParamsPanel />
+              </TabsContent>
             </Tabs>
           </CardContent>
         </Card>
 
-        <Panel title="Итог" className="lg:col-span-2 xl:col-span-1 xl:sticky xl:top-4">
+        <Panel title="Итог" className="min-w-0 lg:col-span-2 xl:col-span-1 xl:sticky xl:top-4">
           <ResultsPanel />
         </Panel>
       </main>
 
-      <div className="grid items-start gap-5 lg:grid-cols-2">
+      <div className="grid min-w-0 items-start gap-4 sm:gap-5 lg:grid-cols-2">
         <Panel title="Сохранённые сборки">
           <SavesPanel />
         </Panel>

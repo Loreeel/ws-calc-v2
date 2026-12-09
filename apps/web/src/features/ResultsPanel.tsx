@@ -38,6 +38,7 @@ import {
   SUMMARY_ROWS,
 } from "@/lib/tooltips";
 import { skillConfigOf, useCalc, useCalcState } from "@/state/store";
+import { SupportSection } from "./support/SupportSection";
 
 export function Summary({ state, eff, withTooltips = true }: { state: CalcState; eff: EffectiveStats; withTooltips?: boolean }) {
   const damageTypes = getDamageTypes(state.classId);
@@ -304,6 +305,7 @@ export function ResultsPanel() {
           </div>
         )}
       </section>
+      <SupportSection state={state} eff={eff} />
     </div>
   );
 }

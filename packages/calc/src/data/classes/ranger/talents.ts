@@ -68,14 +68,16 @@ export const WS_RANGER_TALENTS: Talent[] = [
     maxLevel: 4,
     defaultLevel: 4,
     description: "Навык постоянного действия (126): физическая сила +8 / 12 / 16 / 20%, «Точность» +5 / 7 / 9 / 12%.",
-    effect: { type: "statPercent", stat: "physPower", valueByLevel: { 1: 8, 2: 12, 3: 16, 4: 20 } }
+    effect: { type: "statPercent", stat: "physPower", valueByLevel: { 1: 8, 2: 12, 3: 16, 4: 20 } },
+    extraEffects: [{ type: "statPercent", stat: "accuracy", valueByLevel: { 1: 5, 2: 7, 3: 9, 4: 12 } }]
   },
   {
     id: "ranger_piercing_wrath",
     name: "Пронзающий гнев",
     category: "skills",
     maxLevel: 4,
-    description: "Эффект на 25 сек. (387): после каждого крита — «Обузданная ярость», сила крит. урона +2 / 4 / 6 / 8% за эффект, до 4 эффектов: 8 / 16 / 24 / 32%. Отметьте уровень, если эффект набран полностью.",
-    effect: { type: "allSkillsCritDamagePercent", valueByLevel: { 1: 8, 2: 16, 3: 24, 4: 32 } }
+    description: "Эффект на 25 сек. (387): после каждого крита — «Обузданная ярость», сила крит. урона +2 / 4 / 6 / 8% за эффект, до 4 эффектов: 8 / 16 / 24 / 32%.",
+    note: "Прежде — один эффект, набранный полностью; теперь число эффектов выставляется (по умолчанию 4).",
+    effect: { type: "allSkillsCritDamagePercent", valueByLevel: { 1: 2, 2: 4, 3: 6, 4: 8 }, maxStacks: 4, stackLabel: "Эффектов «Обузданная ярость»" }
   }
 ];

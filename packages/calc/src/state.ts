@@ -13,6 +13,7 @@ import { WS_STATS } from "./data/stats";
 import { WS_TALENTS } from "./data/talents";
 import type { DamageType } from "./types";
 import type { GearPick } from "./equipment";
+import type { SupportInputs } from "./support";
 
 export interface DamageGridCellState {
   /** Фиксированный ДД (или % ДД, если mode === "percent" у "choice"-ячейки) */
@@ -113,12 +114,20 @@ export interface CalcState {
   /** Учебники с условием, у которых отмечено «условие выполнено» */
   bookConditions?: number[];
   /**
-   * Параметры окна персонажа из игры (перенос из ddmeter): { "<номер параметра>": значение, проценты × 100 },
-   * см. GAME_PARAMS. Для сверки с расчётом; на расчёт не влияют.
+   * Прибавки к характеристикам, которые калькулятор считает сам из экипировки (все бонусы предметов, кроме урона —
+   * он в сетке ДД) и узлов деревьев без привязки (числа рангов из игры): { характеристика: значение }. Пишет сайт
+   * при изменении экипировки и талантов (apps/web, features/params). Поля нет, пока прибавок нет.
    */
-  gameStats?: Record<string, number>;
+  derivedStats?: Record<string, number>;
+  /**
+   * Ранги узлов невыбранных веток и гильдий: { "<treeId>:<talentId>": ранг }. Как в игре: при смене ветки ранги
+   * прежней сохраняются, но не действуют, и возвращаются, если выбрать её снова. Поля нет, пока пусто.
+   */
+  treeStash?: Record<string, number>;
   /** Урон от бонусов серий надетых предметов (equipment.ts, setGearPick): в сетке ДД для них ячейки нет */
   gearSetDamage?: Record<DamageType, { fixed: number; percent: number }>;
+  /** Лечение и щиты (support.ts): сила лечения, крит. лечения, здоровье. Поля нет, пока ничего не введено. */
+  support?: SupportInputs;
   /** Уровни навыков гильдии 1–3 по id навыка игры (guild.ts) */
   guildSkills?: Record<string, number>;
 }
@@ -195,11 +204,36 @@ const TALENT_MIGRATIONS: Record<string, [string, (level: number) => number]> = {
  */
 function migrateStackTalents(loaded: any): void {
   const level = loaded.talents?.crushing_will_rank1;
-  if (level == null) return;
-  delete loaded.talents.crushing_will_rank1;
-  if (!level) return;
-  loaded.talents.cloth_crushing_will = 1;
-  loaded.talentInputs = { ...loaded.talentInputs, cloth_crushing_will: level };
+  if (level != null) {
+    delete loaded.talents.crushing_will_rank1;
+    if (level) {
+      loaded.talents.cloth_crushing_will = 1;
+      loaded.talentInputs = { ...loaded.talentInputs, cloth_crushing_will: level };
+    }
+  }
+  // Были талантами на несколько уровней (уровень = набранный эффект), в игре — 1 ранг: уровень становится стаками
+  for (const id of LEVEL_TO_STACKS) {
+    const old = loaded.talents?.[id];
+    if (!old || old <= 1 || loaded.talentInputs?.[id] != null) continue;
+    loaded.talents[id] = 1;
+    loaded.talentInputs = { ...loaded.talentInputs, [id]: old };
+  }
+}
+
+/** «Манипуляция пространством» (7 уровней → 7 нарастаний), «Долгое противостояние» (10 уровней → 10 баффов) */
+const LEVEL_TO_STACKS = ["mage_spatial_manipulation", "underwater_territory_long_standoff"];
+
+/**
+ * Характеристики, которые прежде заполнялись из окна игры при переносе из ddmeter (поле gameStats): теперь
+ * калькулятор считает их сам, а поля «Основной» — только ручная прибавка. Перенесённые числа обнуляются, иначе
+ * экипировка и таланты посчитались бы дважды.
+ */
+const GAME_WINDOW_STATS = ["dodge", "accuracy", "resilience", "attackSpeed", "penetrationPower", "hp", "lifeSteal", "rage", "ferocity", "critDamagePower", "skillPower"];
+
+function migrateGameStats(loaded: any): void {
+  if (!loaded.gameStats) return;
+  for (const id of GAME_WINDOW_STATS) if (loaded.stats && id in loaded.stats) loaded.stats[id] = 0;
+  delete loaded.gameStats;
 }
 
 function migrateTalents(talents: Record<string, number> | undefined): void {
@@ -230,6 +264,7 @@ export function mergeWithDefaults(snap: any): CalcState {
   const bi = loaded.buffInputs;
   migrateTalents(loaded.talents);
   migrateStackTalents(loaded);
+  migrateGameStats(loaded);
 
   return {
     envMode: loaded.envMode || fresh.envMode,
@@ -261,9 +296,11 @@ export function mergeWithDefaults(snap: any): CalcState {
     ...(loaded.charms?.length ? { charms: loaded.charms } : {}),
     ...(loaded.books && Object.keys(loaded.books).length ? { books: loaded.books } : {}),
     ...(loaded.bookConditions?.length ? { bookConditions: loaded.bookConditions } : {}),
-    ...(loaded.gameStats ? { gameStats: loaded.gameStats } : {}),
+    ...(loaded.derivedStats && Object.keys(loaded.derivedStats).length ? { derivedStats: loaded.derivedStats } : {}),
+    ...(loaded.treeStash && Object.keys(loaded.treeStash).length ? { treeStash: loaded.treeStash } : {}),
     ...(loaded.gearSetDamage ? { gearSetDamage: loaded.gearSetDamage } : {}),
     ...(loaded.guildSkills && Object.keys(loaded.guildSkills).length ? { guildSkills: loaded.guildSkills } : {}),
+    ...(loaded.support && Object.keys(loaded.support).length ? { support: loaded.support } : {}),
   };
 }
 
@@ -375,6 +412,24 @@ export function setTreePick(state: CalcState, key: string, rank: number): void {
   else delete state.treePicks;
 }
 
+/** Ввод для лечения и щитов (CalcState.support); 0 или пусто — убрать поле */
+export function setSupportInput(state: CalcState, key: keyof SupportInputs, value: number | undefined): void {
+  const next: SupportInputs = { ...state.support };
+  if (value) next[key] = value;
+  else delete next[key];
+  if (Object.keys(next).length) state.support = next;
+  else delete state.support;
+}
+
+/** Ранг узла невыбранной ветки/гильдии (см. CalcState.treeStash). 0 — убрать. */
+export function setTreeStash(state: CalcState, key: string, rank: number): void {
+  const stash = { ...state.treeStash };
+  if (rank > 0) stash[key] = rank;
+  else delete stash[key];
+  if (Object.keys(stash).length) state.treeStash = stash;
+  else delete state.treeStash;
+}
+
 export function setBuffInput<K extends keyof BuffInputs>(state: CalcState, buffId: K, patch: Partial<BuffInputs[K]>): void {
   state.buffInputs[buffId] = { ...state.buffInputs[buffId], ...patch };
 }
@@ -431,5 +486,7 @@ export function selectClass(state: CalcState, classId: string): void {
   state.classId = classId;
   state.talents = {};
   delete state.treePicks;
+  delete state.treeStash;
+  delete state.derivedStats;
   normalizeForClass(state);
 }

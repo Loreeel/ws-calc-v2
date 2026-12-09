@@ -21,8 +21,12 @@ export const WS_PRIEST_TALENTS: Talent[] = [
     name: "Помощь богов",
     category: "skills",
     maxLevel: 4,
-    description: "Эффект на персонажа или члена группы на 15 / 20 / 25 / 30 сек. (136): «Сила критического урона» +10 / 15 / 20 / 30%, «Критический удар» +4 / 6 / 8 / 10%, скорость атаки +5 / 7 / 9 / 12%. Отметьте уровень, если эффект на персонаже.",
-    effect: { type: "allSkillsCritDamagePercent", valueByLevel: { 1: 10, 2: 15, 3: 20, 4: 30 } }
+    description: "Эффект на персонажа или члена группы на 15 / 20 / 25 / 30 сек. (136): «Сила критического урона» +10 / 15 / 20 / 30%, «Критический удар» +4 / 6 / 8 / 10%, скорость атаки +5 / 7 / 9 / 12%.",
+    effect: { type: "allSkillsCritDamagePercent", valueByLevel: { 1: 10, 2: 15, 3: 20, 4: 30 }, toggle: "Эффект на персонаже" },
+    extraEffects: [
+      { type: "statPercent", stat: "crit", valueByLevel: { 1: 4, 2: 6, 3: 8, 4: 10 } },
+      { type: "statPercent", stat: "attackSpeed", valueByLevel: { 1: 5, 2: 7, 3: 9, 4: 12 } }
+    ]
   },
   {
     id: "priest_tears_of_harad_plus_covenant",

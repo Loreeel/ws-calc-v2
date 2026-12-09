@@ -96,8 +96,9 @@ export const WS_SEEKER_TALENTS: Talent[] = [
     name: "Солнечная мощь",
     category: "skills",
     maxLevel: 4,
-    description: "Навык постоянного действия: «Сила критического урона» +8 / 13 / 17 / 20%, «Критический удар» +5 / 7 / 9 / 12% (шанс крита в расчёте не участвует).",
-    effect: { type: "allSkillsCritDamagePercent", valueByLevel: { 1: 8, 2: 13, 3: 17, 4: 20 } }
+    description: "Навык постоянного действия: «Сила критического урона» +8 / 13 / 17 / 20%, «Критический удар» +5 / 7 / 9 / 12% (шанс крита в расчёте урона не участвует, виден в «Параметрах»).",
+    effect: { type: "allSkillsCritDamagePercent", valueByLevel: { 1: 8, 2: 13, 3: 17, 4: 20 } },
+    extraEffects: [{ type: "statPercent", stat: "crit", valueByLevel: { 1: 5, 2: 7, 3: 9, 4: 12 } }]
   },
   {
     id: "seeker_dangerous_strike_plus_minor",
@@ -155,7 +156,7 @@ export const WS_SEEKER_TALENTS: Talent[] = [
     category: "skills",
     maxLevel: 5,
     description: "На 22 / 24 / 26 / 28 / 30 сек.: пробивная способность +2 / 3 / 4 / 5 / 6%; скорость атаки +2.5 / 3.5 / 4.5 / 6 / 7.5% за каждый кинжал; перезарядка навыков +15 / 22 / 28 / 32 / 40% с двуручным оружием.",
-    note: "На урон навыка в калькуляторе не влияет: пробивной способности, скорости атаки и перезарядки в расчёте нет.",
-    effect: null
+    note: "На урон навыка не влияет. Пробивная способность видна в «Параметрах»; скорость атаки и перезарядка зависят от оружия и не учитываются.",
+    effect: { type: "statPercent", stat: "penetrationPower", valueByLevel: { 1: 2, 2: 3, 3: 4, 4: 5, 5: 6 }, toggle: "Эффект на персонаже" }
   }
 ];

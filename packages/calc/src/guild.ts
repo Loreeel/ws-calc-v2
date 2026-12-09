@@ -7,14 +7,11 @@
  *    «Превосходство гильдии» — скорость атаки (и перезарядка), «Меткость гильдии» — точность.
  * Остальные пассивные (защита, здоровье, энергия, регенерация, надёжность/сопротивление) показаны с описанием.
  *
- * Окно характеристик игры пассивные навыки гильдии уже содержит (../ws-dd-counter, docs/character.md: Точность 7,
- * Сила крит. урона 20 и т.д. — «база» параметров). Поэтому характеристики, перенесённые из ddmeter, хранятся без
- * них (как и без учебников): deriveGameStats вычитает прибавку гильдии, а при смене уровня пересчитывает.
+ * Остальные параметры навыков (шанс крита, перезарядка, надёжность и т.д.) — в окне «Параметры» (params.ts).
  */
 import { GUILD_SKILLS } from "./data/guild-skills";
 import type { GuildSkill } from "./guild-skills-types";
 import type { CalcState } from "./state";
-import { deriveGameStats } from "./transfer";
 
 export { GUILD_SKILLS };
 
@@ -40,12 +37,11 @@ export function guildStatBonus(state: CalcState, stat: string): number {
   return GUILD_SKILLS.filter((s) => s.target === stat).reduce((sum, s) => sum + guildSkillValue(state, s), 0);
 }
 
-/** Уровень навыка гильдии (0 — снять). Характеристики из ddmeter пересчитываются без новой прибавки гильдии. */
+/** Уровень навыка гильдии (0 — снять) */
 export function setGuildSkill(state: CalcState, id: number, level: number): void {
   const skills = { ...state.guildSkills };
   if (level > 0) skills[String(id)] = Math.min(level, 3);
   else delete skills[String(id)];
   if (Object.keys(skills).length) state.guildSkills = skills;
   else delete state.guildSkills;
-  deriveGameStats(state);
 }

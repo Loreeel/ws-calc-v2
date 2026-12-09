@@ -53,6 +53,11 @@ function round2(x: number): number {
   return Math.round(x * 100) / 100;
 }
 
+/** Поле «Основной» (ручная прибавка) + то, что калькулятор посчитал сам из экипировки и деревьев (derivedStats) */
+function ownStat(state: CalcState, stat: string): number {
+  return (state.stats[stat] || 0) + (state.derivedStats?.[stat] || 0);
+}
+
 function classTalentsOf(state: CalcState): Talent[] {
   return (state.classId != null && WS_TALENTS[state.classId]) || [];
 }
@@ -66,13 +71,17 @@ function activeTalentEffects(state: CalcState): { t: Talent; eff: TalentEffect; 
     if (!level) return;
     const t = classTalents.find((x) => x.id === talentId);
     if (!t || !t.effect) return;
-    let eff = t.effect;
-    // Стакающийся талант: значение уровня — за один стак, × выбранное число стаков
-    if (eff.maxStacks) {
-      const value = getTalentPercentValue(eff, level) * getTalentStacks(t, state);
-      eff = { ...eff, valueByLevel: { [level]: Math.round(value * 1e4) / 1e4 } };
+    // Бафф с переключателем: выключен — не действует ни одна его часть
+    if (t.effect.toggle && !isTalentToggleOn(t, state)) return;
+    for (const part of [t.effect, ...(t.extraEffects ?? [])]) {
+      let eff = part;
+      // Стакающийся талант: значение уровня — за один стак, × выбранное число стаков (stackValues — по числу стаков)
+      if (t.effect.maxStacks) {
+        const value = getTalentEffectValue(t, part, level, state);
+        eff = { ...part, valueByLevel: { [level]: Math.round(value * 1e4) / 1e4 } };
+      }
+      out.push({ t, eff, level });
     }
-    out.push({ t, eff, level });
   });
   // «… +»: усиление эффекта другого таланта (Ожесточение + → Ожесточение) — его значение на текущем уровне × (1 + X/100)
   for (const boost of out) {
@@ -127,6 +136,23 @@ export function getTalentStacks(talent: Talent, state: CalcState): number {
   const max = talent.effect?.maxStacks ?? 0;
   const raw = state.talentInputs?.[talent.id] ?? talent.effect?.defaultStacks ?? max;
   return Math.min(Math.max(Math.floor(raw), 0), max);
+}
+
+/** Действует ли бафф с переключателем (effect.toggle): ввод на вкладке талантов, по умолчанию — да */
+export function isTalentToggleOn(talent: Talent, state: CalcState): boolean {
+  return (state.talentInputs?.[talent.id] ?? 1) > 0;
+}
+
+/**
+ * Значение части эффекта таланта (effect или одна из extraEffects) на уровне с учётом переключателя и стаков:
+ * «значение уровня × стаки» или, со stackValues, значение по числу стаков.
+ */
+export function getTalentEffectValue(talent: Talent, effect: TalentEffect, level: number, state: CalcState): number {
+  if (talent.effect?.toggle && !isTalentToggleOn(talent, state)) return 0;
+  if (!talent.effect?.maxStacks) return getTalentPercentValue(effect, level);
+  const stacks = getTalentStacks(talent, state);
+  if (effect.stackValues) return stacks ? effect.stackValues[stacks] ?? 0 : 0;
+  return getTalentPercentValue(effect, level) * stacks;
 }
 
 /** % от таланта, зависящего от ручного ввода «игроков на локации», с потолком effect.cap (по рангам — capByLevel). */
@@ -299,6 +325,10 @@ export function getPowerBreakdown(state: CalcState, type: DamageType): PowerBrea
   const faction = cls && FACTION_PASSIVES[cls.faction];
   if (faction) percentEntries.push({ label: faction.label, value: faction.power });
 
+  // Узлы деревьев без привязки к талантам калькулятора («физическая и магическая сила +X%», params.ts)
+  const derivedPercent = state.derivedStats?.[percentField];
+  if (derivedPercent) percentEntries.push({ label: "Таланты деревьев (без привязки)", value: derivedPercent });
+
   const percentTotal = percentEntries.reduce((sum, e) => sum + e.value, 0);
   const finalValue = fixTotal * (1 + percentTotal / 100);
 
@@ -311,6 +341,10 @@ export function getPowerBreakdown(state: CalcState, type: DamageType): PowerBrea
  */
 export function getEffectiveStats(state: CalcState): EffectiveStats {
   const s: EffectiveStats = { ...state.stats };
+  // Прибавки, которые калькулятор посчитал сам: экипировка (кроме урона — он в сетке ДД) и узлы деревьев (params.ts)
+  for (const [stat, value] of Object.entries(state.derivedStats ?? {})) {
+    if (POWER_RELATED_STATS.indexOf(stat) === -1) s[stat] = (s[stat] || 0) + value;
+  }
 
   for (const { eff, level } of activeTalentEffects(state)) {
     if (eff.type === "missingHpStackStatPercent") continue;
@@ -385,15 +419,32 @@ function applyTalentStatEffect(statsObj: EffectiveStats, effect: TalentEffect, l
   }
 }
 
+/**
+ * Прибавки талантов к параметрам персонажа (для окна «Параметры», params.ts): statPercent (кроме силы — она
+ * считается в getPowerBreakdown) и сила крит. урона на все навыки — в окне игры она входит в параметр.
+ */
+export function getTalentStatEntries(state: CalcState): { stat: string; value: number; label: string }[] {
+  const out: { stat: string; value: number; label: string }[] = [];
+  for (const { t, eff, level } of activeTalentEffects(state)) {
+    const value = getTalentPercentValue(eff, level);
+    if (eff.type === "allSkillsCritDamagePercent") out.push({ stat: "critDamagePower", value, label: t.name });
+    if (eff.type !== "statPercent" || POWER_RELATED_STATS.indexOf(eff.stat!) !== -1) continue;
+    for (const stat of [eff.stat!, ...(eff.alsoStats ?? [])]) out.push({ stat, value, label: t.name });
+  }
+  return out;
+}
+
 /** Адресные skillDamagePercent + общие allSkillsDamagePercent для навыка. */
 export function getSkillTalentDamageBonusPercent(skillId: string, state: CalcState): number {
   let bonus = 0;
   for (const { eff, level } of activeTalentEffects(state)) {
+    // Как у старого сайта — valuePerLevel × уровень; у стакающихся и нелинейных — valueByLevel
+    const value = eff.valueByLevel ? getTalentPercentValue(eff, level) : eff.valuePerLevel! * level;
     if (eff.type === "skillDamagePercent" && eff.skills && eff.skills.indexOf(skillId) !== -1) {
-      bonus += eff.valuePerLevel! * level;
+      bonus += value;
     }
     if (eff.type === "allSkillsDamagePercent") {
-      bonus += eff.valuePerLevel! * level;
+      bonus += value;
     }
   }
   return bonus;
@@ -506,7 +557,7 @@ export function getTalentCritDamageBonusPercent(state: CalcState, targetId?: str
  */
 export function getCritDamageMultiplier(state: CalcState, skillId?: string): number {
   const statPercent =
-    (state.stats.critDamagePower || 0) + bookStatBonus(state, "critDamagePower") + guildStatBonus(state, "critDamagePower");
+    ownStat(state, "critDamagePower") + bookStatBonus(state, "critDamagePower") + guildStatBonus(state, "critDamagePower");
   const talentPercent = getTalentCritDamageBonusPercent(state, state.targetId, skillId);
   const buffPercent = getBuffCritDamageBonusPercent(state);
   const relicPercent = skillId ? getSkillRelicCritDamagePercent(state.skillsConfig[skillId]) : 0;
@@ -515,7 +566,7 @@ export function getCritDamageMultiplier(state: CalcState, skillId?: string): num
 
 /** Множитель «Гнева глубин»: 1 + X/100. */
 export function getDepthsWrathMultiplier(state: CalcState): number {
-  const percent = state && state.stats ? state.stats.depthsWrath || 0 : 0;
+  const percent = state && state.stats ? ownStat(state, "depthsWrath") : 0;
   return 1 + percent / 100;
 }
 
@@ -659,7 +710,7 @@ function computeSkillFormulaDamage(
     state && !phantomCopy ? getSkillTalentDamageBonusPercent(skill.id, state) : 0;
   const targetDebuffBonusPercent = state ? getTargetDebuffDamageBonusPercent(state) : 0;
   // «Гнев глубин» — финальный множитель (для крита применяется автоматически, т.к. крит = final × критМножитель).
-  const depthsWrathPercent = state && state.stats ? state.stats.depthsWrath || 0 : 0;
+  const depthsWrathPercent = state && state.stats ? ownStat(state, "depthsWrath") : 0;
 
   let final =
     base * (1 + targetTypeBonusPercent / 100) * (1 + relicBonusPercent / 100) * (1 + skillPowerPercent / 100);
@@ -823,7 +874,7 @@ export function getSkillDamageBreakdown(
   const deliveryBonusPercent2 = state ? getSkillDeliveryTypeDamageBonusPercent(skill, state) : 0;
   const finalMultiplierBonus2 = state ? getFinalSkillDamageMultiplierBonusPercent(state) : 0;
   const targetDebuffBonusPercent2 = state ? getTargetDebuffDamageBonusPercent(state) : 0;
-  const depthsWrathPercent2 = state && state.stats ? state.stats.depthsWrath || 0 : 0;
+  const depthsWrathPercent2 = state && state.stats ? ownStat(state, "depthsWrath") : 0;
 
   let final2 =
     base2 *

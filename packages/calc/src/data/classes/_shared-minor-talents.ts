@@ -310,9 +310,10 @@ export const WS_SHARED_MINOR_TALENTS: Talent[] = [
     id: "underwater_territory_long_standoff",
     name: "Долгое противостояние",
     category: "ship_graveyard",
-    maxLevel: 10,
-    description: "Увеличивает физическую и магическую силу персонажа на 1.5% за стак, максимум 10 стаков (15%).",
-    effect: { type: "bothPowerPercent", valuePerLevel: 1.5 }
+    maxLevel: 1,
+    description: "В бою с PvE-монстрами на Кладбище кораблей каждые 10 сек.: физическая и магическая сила +1.5%, до 10 баффов (15%).",
+    note: "В игре 1 ранг; прежде — 10 уровней калькулятора (уровень = число баффов), старые сборки переводятся в баффы.",
+    effect: { type: "bothPowerPercent", valueByLevel: { 1: 1.5 }, maxStacks: 10, stackLabel: "Баффов" }
   },
   {
     id: "moment_of_power",

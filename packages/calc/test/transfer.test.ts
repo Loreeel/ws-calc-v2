@@ -90,17 +90,17 @@ describe("applyCharacter", () => {
     assert.equal(r.books, 2);
     assert.deepEqual(s.books, { "148": 1, "150": 1 });
   });
-  it("уровень и характеристики окна игры — без прибавки учебников (калькулятор прибавит их сам)", () => {
+  it("уровень переносится, окно игры (p) не читается: ручные прибавки обнуляются, параметры считает калькулятор", () => {
     const s = buildDefaultState();
-    // №105, комплект 1: Пробивная способность 50.05%, Сила навыков 12.24%, Магическая сила 1244; учебник 150 — +3% пробивной
-    const r = applyCharacter(s, { ...character, l: 34, p: [[17, 5005], [50, 1224], [1, 1244], [45, 3775], [99, 7]] }, idx);
+    s.stats.penetrationPower = 40;
+    s.stats.critDamagePower = 27.75;
+    applyCharacter(s, { ...character, l: 34, p: [[17, 5005], [50, 1224], [1, 1244], [45, 3775], [99, 7]] }, idx);
     assert.equal(s.stats.level, 34);
-    assert.equal(s.stats.penetrationPower, 47.05);
-    assert.equal(s.stats.skillPower, 12.24);
-    assert.equal(s.stats.critDamagePower, 27.75, "№107: 37.75% в окне минус учебник 148 (+10%)");
-    assert.equal(r.stats, 3);
-    assert.deepEqual(s.gameStats, { "17": 5005, "50": 1224, "1": 1244, "45": 3775, "99": 7 });
-    assert.equal(getEffectiveStats(s).penetrationPower, 50.05, "в расчёте — как в игре");
+    assert.equal(s.stats.penetrationPower, 0);
+    assert.equal(s.stats.critDamagePower, 0);
+    assert.equal("gameStats" in s, false);
+    // учебник 150 — +3% пробивной способности: его калькулятор прибавляет сам
+    assert.equal(getEffectiveStats(s).penetrationPower, 3);
   });
   it("прежняя экипировка снимается", () => {
     const s = buildDefaultState();

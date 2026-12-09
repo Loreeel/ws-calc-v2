@@ -150,9 +150,9 @@ function ReportView({ report, onDone }: { report: FullReport; onDone: () => void
         <li>
           Навыки калькулятора: {report.skills}, реликвий {report.relics}, учебников {report.books}
         </li>
-        <li>Характеристики из окна игры: {report.stats ? `${report.stats} в поля «Основной»` : "нет"}</li>
         <li>
           Таланты в деревьях: {report.talents} из {report.talentsTotal}
+          {report.stashed ? `, отложенных рангов других веток: ${report.stashed}` : ""}
         </li>
       </ul>
       {report.enchantsDiffer.length > 0 && (

@@ -9,18 +9,21 @@
  *     e: [[ячейка, предмет, +N, [[бонус, значение×100, великие 0|1], …], [[бонус, значение×100], …]], …]
  *        чары — как их присылает сервер; последний список — прибавки талантов «Закалённое …»
  *     s: [[навык, уровень], …], r: [[навык, реликвия], …] реликвии в билде, b: [навык, …] активные учебники,
- *     t: [[дерево, талант, ранг], …] взятые таланты,
+ *     t: [[дерево, талант, ранг], …] взятые таланты (действующие),
+ *     ti: [[дерево, талант, ранг], …] ранги в невыбранных подветках — в игре сохраняются, но не действуют; необязательно,
  *     p: [[параметр, значение], …] окно персонажа с этим комплектом (пакет 40, проценты × 100) — необязательно,
+ *        калькулятор его не читает: параметры он считает сам (params.ts),
  *     l: уровень — необязательно
  *   }  — все id игровые.
  *
  * Здесь — разбор кода и то, что не зависит от сайта: класс, экипировка, навыки, реликвии, учебники, «Чарующие» таланты.
- * Узлы деревьев талантов переносит сайт (apps/web/src/features/transfer.ts): деревья есть только у него.
+ * Узлы деревьев талантов переносит сайт (apps/web/src/features/transfer/logic.ts): деревья есть только у него.
  */
 import { WS_CLASSES } from "./data/classes";
 import { SKILL_GAME_IDS, SKILL_GAME_TALENT_IDS, TALENT_GAME_SKILL_IDS, TALENT_GAME_SKILL_WEAPON, type WeaponSpec } from "./data/game-ids";
-import { bookStatBonus, gameBook, setBook } from "./books";
-import { guildStatBonus } from "./guild";
+import { gameBook, setBook } from "./books";
+import { WS_STATS } from "./data/stats";
+import { supportSkillsFor } from "./support";
 import { relicById } from "./relics";
 import { WS_TALENTS } from "./data/talents";
 import {
@@ -50,45 +53,12 @@ export interface CharacterTransfer {
   r: [skill: number, relic: number][];
   b: number[];
   t: [tree: number, talent: number, rank: number][];
+  /** Ранги в невыбранных подветках (не действуют) — ddmeter с 9 декабря 2026 */
+  ti?: [tree: number, talent: number, rank: number][];
+  /** Окно персонажа: калькулятор не читает, параметры считает сам */
   p?: [param: number, value: number][];
   l?: number;
 }
-
-/**
- * Параметры окна персонажа (пакет 40; ../ws-dd-counter, core/src/character.rs). Номера определены по записи
- * №105 (сравнением четырёх комплектов с суммой их бонусов) и сверены с записью №107 и снимком окна «Характеристики»,
- * сделанными одновременно.
- * percent — значение × 100. 20, 21 — защита в процентах («7201/52.5%» в окне).
- */
-export const GAME_PARAMS: Record<number, { name: string; percent?: true; stat?: string }> = {
-  0: { name: "Физическая сила" },
-  1: { name: "Магическая сила" },
-  5: { name: "Физическая защита" },
-  6: { name: "Магическая защита" },
-  12: { name: "Критический удар", percent: true },
-  13: { name: "Уклонение", percent: true, stat: "dodge" },
-  14: { name: "Точность", percent: true, stat: "accuracy" },
-  15: { name: "Устойчивость", percent: true, stat: "resilience" },
-  16: { name: "Скорость атаки", percent: true, stat: "attackSpeed" },
-  17: { name: "Пробивная способность", percent: true, stat: "penetrationPower" },
-  20: { name: "Физическая защита, %", percent: true },
-  21: { name: "Магическая защита, %", percent: true },
-  25: { name: "Здоровье", stat: "hp" },
-  31: { name: "Надёжность", percent: true },
-  27: { name: "Кража здоровья", percent: true, stat: "lifeSteal" },
-  28: { name: "Оглушение", percent: true },
-  29: { name: "Ярость", percent: true, stat: "rage" },
-  30: { name: "Отражение урона", percent: true },
-  32: { name: "Свирепость", percent: true, stat: "ferocity" },
-  33: { name: "Сопротивление", percent: true },
-  42: { name: "Пронзающая атака", percent: true },
-  45: { name: "Сила критического урона", percent: true, stat: "critDamagePower" },
-  46: { name: "Истощающий зной", percent: true },
-  50: { name: "Сила навыков", percent: true, stat: "skillPower" },
-};
-
-/** Значение параметра в единицах окна игры (проценты — 27.79, а не 2779) */
-export const gameParamValue = (param: number, raw: number) => (GAME_PARAMS[param]?.percent ? raw / 100 : raw);
 
 const CODE = /wsc([01])\.([A-Za-z0-9_-]+)/;
 
@@ -142,8 +112,6 @@ export interface TransferReport {
   charms: number;
   /** Учебников перенесено (активных в билде) */
   books: number;
-  /** Характеристик, записанных в поля калькулятора */
-  stats: number;
   /** Строки для отчёта о том, что не перенесено */
   notes: string[];
 }
@@ -180,7 +148,6 @@ export function applyCharacter(state: CalcState, t: CharacterTransfer, idx: Equi
     relics: 0,
     charms: 0,
     books: 0,
-    stats: 0,
     notes: [],
   };
 
@@ -246,6 +213,13 @@ export function applyCharacter(state: CalcState, t: CharacterTransfer, idx: Equi
       report.relics++;
     }
   }
+  // Лечение и щиты (support.ts): только уровень
+  for (const skill of supportSkillsFor(report.classId)) {
+    const level = levels.get(skill.gameId);
+    if (!level) continue;
+    setSkillLevel(state, skill.id, Math.min(level, skill.maxLevel));
+    report.skills++;
+  }
   // Пассивные навыки — таланты калькулятора; разделённые по оружию — по оружию в руках (ячейки 2 и 4)
   const wielded = wieldedWeapons(t, idx);
   for (const talent of (report.classId && WS_TALENTS[report.classId]) || []) {
@@ -263,16 +237,11 @@ export function applyCharacter(state: CalcState, t: CharacterTransfer, idx: Equi
     report.books++;
   }
 
-  // Уровень и характеристики окна персонажа
+  // Уровень. Характеристики калькулятор считает сам (экипировка, таланты, учебники, гильдия — params.ts): ручные
+  // прибавки на «Основной» обнуляются, иначе прежние числа добавились бы к посчитанным
   if (t.l) state.stats.level = Math.min(Math.max(t.l, 1), 34);
-  if (t.p?.length) {
-    state.gameStats = Object.fromEntries(t.p.map(([k, v]) => [String(k), v]));
-    report.stats = deriveGameStats(state);
-    report.notes.push("В характеристиках окна игры уже учтены навыки гильдии — отметьте их уровни на вкладке «Гильдия», калькулятор вычтет их прибавку.");
-  } else {
-    delete state.gameStats;
-    report.notes.push("Характеристик в коде нет — их даёт ddmeter с выгрузками комплектов после 2 декабря 2026.");
-  }
+  for (const def of [...WS_STATS.state, ...WS_STATS.attack, ...WS_STATS.defense]) state.stats[def.id] = def.default ?? 0;
+  report.notes.push("Характеристики посчитаны калькулятором — вкладка «Параметры». Базы класса и уровня в архиве игры нет, поэтому окно игры может показывать немного больше. Отметьте уровни навыков гильдии на вкладке «Гильдия».");
   return report;
 }
 
@@ -293,22 +262,4 @@ function wieldedWeapons(t: CharacterTransfer, idx: EquipmentIndex): Set<WeaponSp
   if (main === 3 && off === 3) out.add("axes");
   if ((main === 1 && off === 3) || (main === 3 && off === 1)) out.add("swordAxe");
   return out;
-}
-
-/**
- * Характеристики калькулятора из параметров окна игры (state.gameStats). В окне учебники и навыки гильдии уже
- * учтены, а калькулятор прибавляет их сам — поэтому их прибавка вычитается (иначе посчиталась бы дважды).
- * Вызывается при переносе и при смене уровня навыка гильдии. Возвращает число заполненных характеристик.
- */
-export function deriveGameStats(state: CalcState): number {
-  let n = 0;
-  for (const [key, raw] of Object.entries(state.gameStats ?? {})) {
-    const param = Number(key);
-    const def = GAME_PARAMS[param];
-    if (!def?.stat) continue;
-    const value = gameParamValue(param, raw) - bookStatBonus(state, def.stat) - guildStatBonus(state, def.stat);
-    state.stats[def.stat] = Math.round(value * 100) / 100;
-    n++;
-  }
-  return n;
 }

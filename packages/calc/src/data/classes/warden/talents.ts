@@ -7,10 +7,10 @@ import type { Talent, TargetDebuffInfo } from "../../../types";
 export const WS_WARDEN_TALENTS: Talent[] = [
   {
     id: "warden_inner_harmony",
-    name: "Inner Harmony (ветка Righteous Fury)",
+    name: "Внутренняя гармония",
     maxLevel: 1,
-    skillHint: "Righteous Fury",
-    description: "Увеличивает Resistance от всех источников на 30%.",
+    skillHint: "Природное сопротивление",
+    description: "С навыком «Природное сопротивление»: длительность отрицательных эффектов и эффектов контроля на персонаже меньше за каждые N «Сопротивления» (на расчёт урона не влияет).",
     effect: null
   },
   {

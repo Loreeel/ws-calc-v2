@@ -137,6 +137,34 @@ async function main() {
     assert.match(await cmpFb.innerText(), new RegExp(`\\b${Math.round(fb.final)}\\b`), "урон в окне сравнения");
     console.log("✔ окно сравнения считает сохранённую сборку");
 
+    // --- Вкладка «Параметры»: узел «Точность I» (без привязки) считается калькулятором ---
+    await page.keyboard.press("Escape");
+    await page.getByRole("tab", { name: "Параметры" }).click();
+    const accuracy = page.locator("details", { hasText: "Точность" }).first();
+    await accuracy.locator("summary").click();
+    assert.match(await accuracy.innerText(), /Деревья талантов/, "точность из узла дерева в разборе параметра");
+    console.log("✔ вкладка «Параметры» показывает параметры с источниками");
+
+    // --- Лечение и щиты (Жрец): лечение = (фикс. + Magic Power × %) × сила лечения ---
+    await page.getByRole("radio", { name: "Priest (Жрец)" }).click();
+    await page.getByLabel("Целительное прикосновение: уровень").fill("5");
+    await page.getByLabel("Сила лечения, %").fill("10");
+    const shownMp = await num(page, "dt:text-is('Magic Power') + dd");
+    const heal = page.locator("[data-support=priest_healing_touch] span.text-base").first();
+    const expected = (130 + shownMp * 1.55) * 1.1;
+    // Magic Power на экране округлён — допуск 2 ед.
+    assert.ok(Math.abs(Number(await heal.innerText()) - expected) <= 2, `лечение ${await heal.innerText()} ≈ ${Math.round(expected)}`);
+    console.log(`✔ лечение «Целительного прикосновения» = расчёт (${await heal.innerText()})`);
+
+    // --- Ширина телефона: без горизонтальной прокрутки страницы ---
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const tab of ["Основная", "Экипировка", "Навыки и таланты", "Бафы", "Параметры"]) {
+      await page.getByRole("tab", { name: tab }).click();
+      const [scroll, inner] = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
+      assert.ok(scroll <= inner, `вкладка «${tab}» шире экрана телефона: ${scroll} > ${inner}`);
+    }
+    console.log("✔ на ширине телефона страница не прокручивается вбок");
+
     assert.deepEqual(errors, [], "ошибки в консоли браузера");
     console.log("✔ ошибок в консоли нет");
   } finally {

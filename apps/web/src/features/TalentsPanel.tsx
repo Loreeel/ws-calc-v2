@@ -11,8 +11,11 @@ import {
   getMissingHpStackPercent,
   getMissingHpStacks,
   getPlayerCountPercent,
+  getTalentEffectValue,
   getTalentStacks,
   getTalentPercentValue,
+  isTalentToggleOn,
+  paramById,
   WS_TALENTS,
   type CalcState,
   type Talent,
@@ -105,13 +108,15 @@ function TalentInput({ t, list, state, level }: { t: Talent; list: Talent[]; sta
     // Стаки: кнопки −/+ и «N / максимум», как у уровня таланта
     const stacks = getTalentStacks(t, state);
     const per = getTalentPercentValue(eff, level || 1);
+    const total = getTalentEffectValue(t, eff, level || 1, state);
     const stackLabel = eff.stackLabel ?? "Стаков";
     return (
       <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
         <span className="text-muted-foreground">{stackLabel}</span>
         <Stepper label={`${t.name}: ${stackLabel}`} value={stacks} min={0} max={eff.maxStacks} maxButton onChange={(v) => setTalentInput(t.id, v)} />
         <span className="tabular-nums text-primary">
-          {eff.stackText ? eff.stackText.replace("{v}", String(round2(per * stacks))) : `+${round2(per * stacks)}%`} ({round2(per)}% за стак)
+          {eff.stackText ? eff.stackText.replace("{v}", String(round2(total))) : `+${round2(total)}%`}
+          {!eff.stackValues && ` (${round2(per)}% за стак)`}
         </span>
       </div>
     );
@@ -158,6 +163,28 @@ function TalentInput({ t, list, state, level }: { t: Talent; list: Talent[]; sta
   );
 }
 
+/** Переключатель «эффект действует» у баффов, которые висят не всегда (effect.toggle) */
+function TalentToggle({ t, state }: { t: Talent; state: CalcState }) {
+  const setTalentInput = useCalc((x) => x.setTalentInput);
+  const label = t.effect!.toggle!;
+  return (
+    <label className="mt-1 flex cursor-pointer items-center gap-2 text-xs">
+      <PixelCheckbox aria-label={`${t.name}: ${label}`} checked={isTalentToggleOn(t, state)} onChange={(on) => setTalentInput(t.id, on ? 1 : 0)} />
+      <span>{label}</span>
+    </label>
+  );
+}
+
+/** Прочие части эффекта таланта (extraEffects): «Также: Точность +9%» */
+function TalentExtras({ t, state, level }: { t: Talent; state: CalcState; level: number }) {
+  const parts = (t.extraEffects ?? []).map((e) => {
+    const name = e.type === "allSkillsCritDamagePercent" ? "Сила крит. урона" : (e.stat && paramById(e.stat)?.name) || e.stat || e.type;
+    return `${name} +${round2(getTalentEffectValue(t, e, level || 1, state))}%`;
+  });
+  if (!parts.length) return null;
+  return <div className="mt-0.5 text-xs tabular-nums text-primary">Также: {parts.join(", ")}</div>;
+}
+
 function TalentRow({ t, list }: { t: Talent; list: Talent[] }) {
   const state = useCalcState();
   const icon = talentIcon(getGameData(state.classId), t.id);
@@ -196,6 +223,8 @@ function TalentRow({ t, list }: { t: Talent; list: Talent[] }) {
         {description && <div className="text-xs text-muted-foreground">{description}</div>}
         {t.note && <div className="text-xs text-rarity-legendary/80 italic">{t.note}</div>}
         {needsInput && <TalentInput t={t} list={list} state={state} level={level} />}
+        {level > 0 && t.effect?.toggle && <TalentToggle t={t} state={state} />}
+        {level > 0 && <TalentExtras t={t} state={state} level={level} />}
         {sub && (
           <label className="mt-1 flex cursor-pointer items-center gap-2 text-xs" title={sub.description || ""}>
             <PixelCheckbox
@@ -262,6 +291,8 @@ function TreeSection({ data, tree, extra, header, nav }: {
   let pickedCount = 0;
   for (const node of tree.nodes) {
     const st = nodeState(state, data, tree, node);
+    // Отложенные ранги невыбранной ветки/гильдии видны в дереве, но в расчёт не идут
+    if (st.area && currentArea(state, st.area.slot) !== st.area.id) continue;
     if (st.rank > 0) pickedCount++;
     if (st.rank > 0 && st.talent && !picked.includes(st.talent)) picked.push(st.talent);
   }

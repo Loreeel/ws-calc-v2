@@ -16,10 +16,10 @@ import type { Talent } from "../../../types";
 export const WS_BLADE_DANCER_TALENTS: Talent[] = [
   {
     id: "bd_weakness_suppression",
-    name: "Weakness Suppression (ветка Featherlike Agility)",
+    name: "Проворство пера: Подавление слабости",
     maxLevel: 1,
-    skillHint: "Spirit of Resistance",
-    description: "При активации Spirit of Resistance даёт иммунитет к контролю на 1 сек.",
+    skillHint: "Дух сопротивления",
+    description: "После срабатывания эффекта навыка «Дух сопротивления» входящие эффекты контроля игнорируются некоторое время (числа в игре приходят с рангом, на сайте их нет).",
     effect: null
   },
   {
@@ -28,8 +28,8 @@ export const WS_BLADE_DANCER_TALENTS: Talent[] = [
     category: "skills",
     maxLevel: 5,
     description: "Увеличивает параметр «Парирование» на 4% / 5% / 6% / 8% / 10% (по уровням 1-5), длительность 20/30/40/50/60 сек.",
-    note: "Стат «Парирование» не отслеживается калькулятором — эффект не учитывается в расчёте, хранится как данные.",
-    effect: null
+    note: "На урон не влияет — видно в «Параметрах».",
+    effect: { type: "statPercent", stat: "parry", valueByLevel: { 1: 4, 2: 5, 3: 6, 4: 8, 5: 10 }, toggle: "Эффект на персонаже" }
   },
   {
     id: "bd_enlightenment",
@@ -98,7 +98,7 @@ export const WS_BLADE_DANCER_TALENTS: Talent[] = [
     category: "talents_main",
     maxLevel: 1,
     description: "Ключевой талант ветки «Проворство пера». Снижает получаемый дальний урон на 40% (по шансу парирования); при попадании в ближнем бою даёт стакающийся баф «Виртуоз» на 10 сек, +2% к параметру парирования за стак (макс. 6%).",
-    note: "Стат «Парирование» и снижение получаемого урона не отслеживаются калькулятором — эффект не учитывается в расчёте, хранится как данные.",
-    effect: null
+    note: "На урон не влияет: парирование видно в «Параметрах», снижение получаемого урона не учитывается.",
+    effect: { type: "statPercent", stat: "parry", valueByLevel: { 1: 2 }, maxStacks: 3, stackLabel: "Баффов «Виртуоз»" }
   }
 ];

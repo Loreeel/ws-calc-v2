@@ -14,8 +14,8 @@ export const WS_TEMPLAR_TALENTS: Talent[] = [
     name: "Благодать",
     category: "skills",
     maxLevel: 5,
-    description: "Эффект на персонажа на 22 / 24 / 26 / 28 / 30 сек. (597): физическая и магическая сила +10 / 13 / 15 / 18 / 22%. Отметьте уровень, если эффект на персонаже.",
-    effect: { type: "bothPowerPercent", valueByLevel: { 1: 10, 2: 13, 3: 15, 4: 18, 5: 22 } }
+    description: "Эффект на персонажа на 22 / 24 / 26 / 28 / 30 сек. (597): физическая и магическая сила +10 / 13 / 15 / 18 / 22%.",
+    effect: { type: "bothPowerPercent", valueByLevel: { 1: 10, 2: 13, 3: 15, 4: 18, 5: 22 }, toggle: "Эффект на персонаже" }
   },
   {
     id: "templar_censure_plus_oath_keeper",

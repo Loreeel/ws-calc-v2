@@ -63,7 +63,7 @@ function randomState(classId: string, r: Rng): CalcState {
 
   const talents = calc.WS_TALENTS[classId] ?? [];
   for (const t of talents) {
-    if (OWN_TALENTS.has(t.id) || t.effect?.maxStacks) continue; // стаки — своими тестами
+    if (OWN_TALENTS.has(t.id) || t.effect?.maxStacks || t.effect?.toggle || t.extraEffects) continue; // стаки и переключатели — своими тестами
     if (r.bool(0.45)) s.talents[t.id] = r.int(1, Math.max(1, t.maxLevel));
     if (r.bool(0.5)) s.talentInputs[t.id] = r.num(0, 100);
   }
@@ -112,6 +112,14 @@ const OWN_TALENTS = new Set([
   // ячейки гильдий Альмахада: 2 ранга по пакету 255 (у старого сайта один уровень)
   "mage_fireball_plus_adventurers_guild_ranked",
   "mage_stone_shards_plus_mages_guild_ranked",
+  // В игре 1 ранг с нарастающим эффектом (пакет 255), у старого сайта — уровни калькулятора: «Манипуляция
+  // пространством» 7 уровней (6…18%), «Долгое противостояние» 10 уровней по 1.5%. Теперь — стаки (state.ts
+  // migrateStackTalents переводит старые уровни в стаки), проверяются в game-skills.test.ts.
+  "mage_spatial_manipulation",
+  "underwater_territory_long_standoff",
+  // «Глаз дракона»: в архиве игры (skills.csd, навык 113) — точность 7…18% на 4 уровнях; у старого сайта — +14% силы
+  // навыков на одном уровне. Расчёт урона Мага с этим навыком теперь без 14% силы навыков.
+  "mage_dragon_eye",
 ]);
 
 /** Классы, сверенные с архивом игры: данные и формулы — свои */

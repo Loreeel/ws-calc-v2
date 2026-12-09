@@ -58,6 +58,33 @@ describe("дерево талантов Мага", () => {
     assert.equal(nodeState(s, data, classTree, node(classTree, 528)).rank, 2);
   });
 
+  it("ранги прежней ветки откладываются и возвращаются при её повторном выборе", () => {
+    const s = mage();
+    setNodeRank(s, data, classTree, node(classTree, 396), 1); // Магмовая глыба (пиро)
+    setNodeRank(s, data, classTree, node(classTree, 806), 1); // Крит. урон II (пиро, без привязки)
+    setNodeRank(s, data, classTree, node(classTree, 464), 2); // общая «Силовая атака» ранг 4
+    setNodeRank(s, data, classTree, node(classTree, 399), 1); // тайная ветка
+    assert.deepEqual(s.treeStash, { "14:396": 1, "14:806": 1 }, "общий талант не откладывается");
+    assert.equal(nodeState(s, data, classTree, node(classTree, 396)).rank, 1, "отложенный ранг виден");
+    assert.equal(s.talents.mage_magma_boulder, undefined, "но не действует");
+
+    selectArea(s, data, "branch", "pyromancy");
+    assert.equal(s.talents.mage_magma_boulder, 1);
+    assert.deepEqual(s.treePicks, { "14:806": 1 });
+    assert.equal(s.talents.power_attack_rank4, 2);
+    assert.deepEqual(s.treeStash, { "14:399": 1 }, "теперь отложена тайная ветка");
+
+    resetTree(s, data, classTree);
+    assert.equal(s.treeStash, undefined);
+  });
+
+  it("ранг без привязки выше известного сайту максимума не обрезается", () => {
+    const s = mage();
+    const n = node(classTree, 46);
+    setNodeRank(s, data, classTree, n, (n.max ?? 1) + 2);
+    assert.deepEqual(nodeState(s, data, classTree, n), { rank: (n.max ?? 1) + 2, max: (n.max ?? 1) + 2, talent: null, area: null });
+  });
+
   it("гильдия: узел дерева другой гильдии переключает её", () => {
     const s = mage();
     const mages = findTree(data, 52);
@@ -118,7 +145,7 @@ describe("дерево талантов Искателя", () => {
 describe("деревья Избранных и Перворождённых", () => {
   for (const [classId, treeId, count] of [
     ["paladin", 17, 4], ["priest", 26, 6], ["templar", 13, 4],
-    ["blade_dancer", 22, 4], ["ranger", 23, 3], ["druid", 27, 3], ["warden", 18, 4], ["beastmaster", 39, 2],
+    ["blade_dancer", 22, 4], ["ranger", 23, 3], ["druid", 27, 4], ["warden", 18, 4], ["beastmaster", 39, 2],
   ] as const) {
     it(`${classId}: привязки указывают на существующие узлы и таланты калькулятора`, () => {
       const d = getGameData(classId)!;

@@ -112,18 +112,15 @@ describe("навыки гильдии", () => {
     assert.deepEqual(s.guildSkills, { 18: 2 });
   });
 
-  it("характеристики из ddmeter — без прибавки гильдии, пересчитываются при смене уровня", () => {
+  it("навыки гильдии прибавляются к ручным полям, ничего не вычитая", () => {
     const s = buildDefaultState();
-    const idx = indexEquipment({ version: "t", bonuses: {}, classes: {}, enchants: [], charms: [], items: [] });
-    applyCharacter(s, { v: 1, n: "x", c: 3, e: [], s: [], r: [], b: [], t: [], p: [[45, 3775], [14, 2234]] }, idx);
-    assert.equal(s.stats.critDamagePower, 37.75);
+    s.classId = "mage";
+    s.stats.critDamagePower = 5;
     setGuildSkill(s, 7, 3); // Могущество: 20%
     setGuildSkill(s, 24, 3); // Меткость: 7%
-    assert.equal(s.stats.critDamagePower, 17.75);
-    assert.equal(s.stats.accuracy, 15.34);
-    assert.equal(getEffectiveStats(s).critDamagePower, 37.75);
-    setGuildSkill(s, 7, 0);
-    assert.equal(s.stats.critDamagePower, 37.75);
+    assert.equal(s.stats.critDamagePower, 5, "поле — ручная прибавка, не меняется");
+    assert.equal(getEffectiveStats(s).critDamagePower, 25);
+    assert.equal(getEffectiveStats(s).accuracy, 7);
   });
 });
 

@@ -4,10 +4,7 @@
  * Перенесено из ws-calc/js/ui-stats.js.
  */
 import {
-  GAME_PARAMS,
-  gameParamValue,
   getDamageTypes,
-  getEffectiveStats,
   WS_DAMAGE_GRID,
   WS_STATS,
   type DamageGridCell,
@@ -29,9 +26,11 @@ const findDef = (id: string) => allDefs.find((d) => d.id === id);
 
 function StatField({ def }: { def: StatDef }) {
   const value = useCalcState().stats[def.id];
+  const derived = useCalcState().derivedStats?.[def.id];
   const setStat = useCalc((x) => x.setStat);
+  const auto = derived ? `Калькулятор сам прибавит ${Math.round(derived * 100) / 100} от экипировки и деревьев (вкладка «Параметры»).` : undefined;
   return (
-    <Field label={def.name + (def.cap != null ? ` (макс. ${def.cap})` : "")} hint={def.note}>
+    <Field label={def.name + (def.cap != null ? ` (макс. ${def.cap})` : "")} hint={[def.note, auto].filter(Boolean).join(" ") || undefined}>
       {(id) => (
         <NumberField
           id={id}
@@ -174,13 +173,11 @@ export function StatsPanel() {
           <span className="inline-flex items-center gap-1">Дополнительные ДД характеристики</span>
         </SectionTitle>
         <Hint>
-          Значения из окна персонажа в игре. При переносе из ddmeter они заполняются сами; учебники калькулятор прибавляет
-          сам (вкладка «Навыки и таланты» → «Учебники»), поэтому их прибавка из этих полей вычтена.
+          Только то, чего калькулятор не знает сам (баф, временный эффект и т. п.). Экипировку, деревья талантов, учебники
+          и навыки гильдии он считает сам — итог и разбор по источникам на вкладке «Параметры».
         </Hint>
         <StatGrid defs={ATTACK_ROW2.map((id) => findDef(id)!).filter(Boolean)} />
       </section>
-
-      <GameStats />
 
       {state.envMode === "dev" && (
         <section className="flex flex-col gap-2">
@@ -190,39 +187,5 @@ export function StatsPanel() {
         </section>
       )}
     </div>
-  );
-}
-
-/** Параметры окна персонажа из игры (перенос из ddmeter) и сверка с расчётом */
-function GameStats() {
-  const state = useCalcState();
-  const game = state.gameStats;
-  if (!game) return null;
-  const eff = getEffectiveStats(state);
-  const calcOf: Record<number, number | undefined> = { 0: eff.physPower, 1: eff.magicPower };
-  const rows = Object.entries(game)
-    .map(([k, raw]) => [Number(k), raw] as const)
-    .filter(([k]) => GAME_PARAMS[k])
-    .sort((a, b) => a[0] - b[0]);
-  const fmt = (k: number, v: number) => (GAME_PARAMS[k]!.percent ? `${Math.round(v * 100) / 100}%` : String(Math.round(v)));
-  return (
-    <section className="flex flex-col gap-2">
-      <SectionTitle>Окно персонажа в игре</SectionTitle>
-      <Hint>
-        Из переноса ddmeter (с этим комплектом). Сила — для сверки: расчёт калькулятора стоит рядом; разница — то, чего
-        калькулятор ещё не учитывает.
-      </Hint>
-      <ul className="grid gap-x-6 gap-y-0.5 text-sm sm:grid-cols-2">
-        {rows.map(([k, raw]) => (
-          <li key={k} className="flex justify-between gap-3">
-            <span className="text-muted-foreground">{GAME_PARAMS[k]!.name}</span>
-            <span className="tabular-nums">
-              {fmt(k, gameParamValue(k, raw))}
-              {calcOf[k] != null && <span className="ml-2 text-xs text-muted-foreground">расчёт {Math.round(calcOf[k]!)}</span>}
-            </span>
-          </li>
-        ))}
-      </ul>
-    </section>
   );
 }

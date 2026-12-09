@@ -57,7 +57,6 @@ export const SKILL_GAME_IDS: Record<string, number> = {
   warden_powerful_strike: 203,
   warden_powerful_lunge: 228,
   warden_shield_throw: 230,
-  warden_combat_healing: 194,
   beastmaster_chain_lightning: 780,
   beastmaster_moon_touch: 777,
   beastmaster_forest_aura: 786,
@@ -115,6 +114,10 @@ export const TALENT_GAME_SKILL_IDS: Record<string, number> = {
   plate_steel_whirlwind: 899,
   bd_parrying: 15,
   bd_enlightenment: 133,
+  // Баффы с переключателем «Эффект на персонаже» (effect.toggle) и стаками: уровень — уровень навыка
+  priest_divine_help: 136,
+  templar_grace: 597,
+  ranger_piercing_wrath: 387,
 };
 
 /** Только иконка навыка игры — для талантов, которые при переносе не отмечаются (условные эффекты) */

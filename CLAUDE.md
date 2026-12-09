@@ -53,6 +53,8 @@
 - `tools/import-skills.mjs` (`make import-skills`) читает `warspear.pak` и пишет деревья талантов всех классов (`apps/web/public/game-data/trees.json`, `apps/web/src/data/game/classes.json`), учебники и реликвии (`packages/calc/src/data/game-skills.ts`) и иконки. Результат коммитится. `tools/import-equipment.mjs` (`make import-equipment`) — предметы и чары.
 - Привязку узлов дерева к талантам калькулятора (`<класс>-binding.ts`) ведём руками. Сверяй по описанию и положению в дереве, не только по названию: одинаковые названия встречаются в разных ветках.
 - Узлы без привязки хранятся в `state.treePicks`. Поле необязательное и появляется, только когда что-то отмечено, поэтому паритет со старым сайтом не ломается. Логика дерева лежит в `features/talent-tree/logic.ts`.
+- Ранги невыбранной ветки/гильдии — в `state.treeStash` (`selectArea` откладывает и возвращает). Прибавки экипировки и узлов без привязки — в `state.derivedStats`: их пересчитывает `features/params/derived.ts` (`useDerivedStatsSync` в App, `syncDerivedStats` при переносе). Руками в `derivedStats` не пиши; поля `stats` — ручная прибавка сверх расчёта.
+- Числа навыков и талантов бери из архива игры, не на глаз: тесты `values.test.ts` (таланты ↔ ранги узлов), `archive.test.ts` и `support.test.ts` (навыки ↔ `skills.csd`) ловят расхождения. Лечение и щиты — `packages/calc/src/support.ts`, отдельно от урона.
 
 **E2E** (`apps/web/e2e/smoke.ts`). Тест работает через `playwright-core` с установленным Edge или Chrome, браузеры не скачиваются. Он сверяет числа на экране с `@wscalc/calc`. Если меняешь подписи или aria-label, обнови тест.
 

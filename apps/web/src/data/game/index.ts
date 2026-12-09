@@ -154,6 +154,8 @@ const GUILD_SLOT_NODES: Record<string, Record<string, string>> = {
   druid: {
     "49:1085": "druid_whirlwind_plus_almahada_guild", "50:1085": "druid_whirlwind_plus_almahada_guild", "52:1085": "druid_whirlwind_plus_almahada_guild",
     "49:1088": "druid_lightning_plus_almahada_guild",
+    "49:1001": "druid_vegetation", "50:1001": "druid_vegetation", "52:1001": "druid_vegetation",
+    "49:1002": "druid_forest_adept",
   },
   warden: {
     "49:1080": "warden_powerful_strike_plus_adventurers_guild", "50:1080": "warden_powerful_strike_plus_assassins_guild", "52:1080": "warden_powerful_strike_plus_mages_guild",
@@ -225,6 +227,7 @@ const CLASS_NODES: Record<string, { branches: Record<number, string>; talents: R
       "27:711": "druid_insect_swarm_plus_minor",
       // 1 ранг — узел 708 (ряд 21); 249 (ряд 10) — 3 ранга, чисел нет
       "27:708": "druid_elemental_support_plus_minor",
+      "27:441": "druid_myriads_of_forest",
     },
   },
   // Страж (дерево 18): Необузданная воля 0–2, Секира хранителя 3–5, Опаление гневом 6–8

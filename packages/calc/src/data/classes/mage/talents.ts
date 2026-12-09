@@ -19,9 +19,11 @@ export const WS_MAGE_TALENTS: Talent[] = [
     id: "mage_dragon_eye",
     name: "Глаз дракона",
     category: "skills",
-    maxLevel: 1,
-    description: "Увеличивает Сила навыков на 14%.",
-    effect: { type: "statPercent", stat: "skillPower", valuePerLevel: 14 }
+    maxLevel: 4,
+    defaultLevel: 4,
+    description: "Эффект на персонаже или члене группы на 24 / 26 / 28 / 30 сек.: точность +7 / 10 / 13 / 18%, восстановление 4 / 5 / 6 / 7% энергии от любых атак.",
+    note: "По архиву игры навык даёт точность, а не силу навыков (старый сайт считал +14% силы навыков).",
+    effect: { type: "statPercent", stat: "accuracy", valueByLevel: { 1: 7, 2: 10, 3: 13, 4: 18 } }
   },
   {
     id: "mage_magma_boulder",
@@ -52,11 +54,20 @@ export const WS_MAGE_TALENTS: Talent[] = [
     id: "mage_spatial_manipulation",
     name: "Тайная магия: Манипуляция пространством",
     category: "talents_main",
-    maxLevel: 7,
+    maxLevel: 1,
     branch: "arcane_magic",
     exclusiveGroup: "mage_school",
-    description: "Увеличивает Magic Power, % на 6% сразу на 1 уровне, затем +2% за каждый следующий уровень (6/8/10/12/14/16/18% на уровнях 1-7).",
-    effect: { type: "statPercent", stat: "magicPowerPercent", baseValue: 6, valuePerLevel: 2 }
+    description: "Эффект на 18 сек. после «Искажения времени», «Иллюзорных цепей», «Эфирного барьера», «Глаза дракона», «Облагораживания» и «Волшебного запрета»: магическая сила +6%, каждые 2 сек. ещё +2%, до 18% (пакет 255).",
+    note: "В игре 1 ранг; прежде — 7 уровней калькулятора (уровень = набранный эффект), старые сборки переводятся в нарастания.",
+    effect: {
+      type: "statPercent",
+      stat: "magicPowerPercent",
+      valueByLevel: { 1: 6 },
+      maxStacks: 7,
+      stackValues: { 1: 6, 2: 8, 3: 10, 4: 12, 5: 14, 6: 16, 7: 18 },
+      stackLabel: "Нарастаний (6% → 18%)",
+      stackText: "магическая сила +{v}%"
+    }
   },
   {
     id: "mage_nature_magic",
