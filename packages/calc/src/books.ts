@@ -83,14 +83,25 @@ export function bookStatBonus(state: CalcState, stat: string): number {
   return activeBookEffects(state).reduce((sum, { effect }) => sum + (effect.target === stat && !effect.per ? effect.value : 0), 0);
 }
 
-/** Взять / снять учебник (level 0 — снять) */
-export function setBook(state: CalcState, id: number, level: number): void {
+/** Сколько внеклассовых учебников может быть активно в билде игры (ячейки 1–15, пакет 1e7 в ../ws-dd-counter) */
+export const BOOK_SLOTS = 15;
+
+/** Активных учебников в сборке */
+export const activeBookCount = (state: CalcState): number => Object.keys(state.books ?? {}).length;
+
+/**
+ * Взять / снять учебник (level 0 — снять). Новый учебник сверх BOOK_SLOTS не берётся (false), уровень уже взятого
+ * меняется всегда.
+ */
+export function setBook(state: CalcState, id: number, level: number): boolean {
   const books = { ...state.books };
+  if (level > 0 && books[id] == null && Object.keys(books).length >= BOOK_SLOTS) return false;
   if (level > 0) books[id] = level;
   else delete books[id];
   if (Object.keys(books).length) state.books = books;
   else delete state.books;
   if (level <= 0) setBookCondition(state, id, false);
+  return true;
 }
 
 /** Отметить, что условие учебника выполнено (для учебников с условием) */

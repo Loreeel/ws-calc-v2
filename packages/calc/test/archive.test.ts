@@ -12,7 +12,6 @@ import { matchesSome, skillLevels, skipArchive } from "./game-archive";
 const DERIVED = new Set([
   "templar_whirlwind_of_repentance baseByLevel", // фикс. часть входит дважды: 2 × %9
   "ranger_arrow_rain secondary.percentByLevel", // %1 этого урона × %3
-  "beastmaster_forest_aura stacks.max", // %7 / %6
 ]);
 
 function series(f: DamageFormula | undefined, p = ""): [string, Record<number, number>, number][] {

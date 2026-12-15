@@ -113,8 +113,9 @@ export const WS_SEEKER_TALENTS: Talent[] = [
     name: "Гильдия Авантюристов: Опасный удар +",
     category: "talents_minor",
     maxLevel: 2,
-    description: "Увеличивает крит. урон «Опасного удара» на 1% / 2% (по уровням 1-2).",
-    effect: { type: "skillCritDamagePercent", skills: ["seeker_dangerous_strike"], baseValue: 1, valuePerLevel: 1 }
+    description: "Увеличивает силу кровотечения «Опасного удара» от физической силы персонажа (прирост % от ДД периодического урона).",
+    note: "13.7.2: прежде — усиление кровотечения с шансом крита на 1% / 2%. Число нового эффекта приходит с талантом и пока не записано — в расчёте не учитывается.",
+    effect: null
   },
   {
     id: "seeker_slash_plus_righteous_fury",
@@ -122,16 +123,16 @@ export const WS_SEEKER_TALENTS: Talent[] = [
     category: "talents_minor",
     maxLevel: 3,
     branch: "seeker_righteous_fury",
-    description: "Увеличивает множитель от % ДД у «Рассекания» на 3% / 6% / 9% (по уровням 1-3).",
-    effect: { type: "skillPowerScalingBonus", skills: ["seeker_slash"], baseValue: 3, valuePerLevel: 3 }
+    description: "Увеличивает множитель от % ДД мгновенного урона «Рассекания» (не кровотечения) на 3% / 6% / 9% (по уровням 1-3).",
+    effect: { type: "skillPowerScalingBonus", skills: ["seeker_slash"], part: "primary", baseValue: 3, valuePerLevel: 3 }
   },
   {
     id: "seeker_slash_plus_guild",
     name: "Гильдия: Рассекание +",
     category: "talents_minor",
     maxLevel: 2,
-    description: "Увеличивает множитель от % ДД у «Рассекания» на 4.5% / 9% (по уровням 1-2).",
-    effect: { type: "skillPowerScalingBonus", skills: ["seeker_slash"], baseValue: 4.5, valuePerLevel: 4.5 }
+    description: "Увеличивает множитель от % ДД мгновенного урона «Рассекания» (не кровотечения) на 4.5% / 9% (по уровням 1-2).",
+    effect: { type: "skillPowerScalingBonus", skills: ["seeker_slash"], part: "primary", baseValue: 4.5, valuePerLevel: 4.5 }
   },
   {
     id: "seeker_crushing_blow_plus_assassins_guild",

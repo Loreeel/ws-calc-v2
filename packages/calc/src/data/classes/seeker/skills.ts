@@ -24,14 +24,21 @@ import type { Skill, TargetDebuffInfo } from "../../../types";
 export const WS_SEEKER_SKILLS: Skill[] = [
   {
     id: "seeker_slash", name: "Рассекание", type: "physical", maxLevel: 5, damageDelivery: "instant",
+    note: "Архив игры 13.7.2 (208): удар %1 ед. + %3 физ. силы и «Кровотечение» на 8 сек. — %5 ед. + %7 физ. силы каждые 2 сек. (4 тика), показан один тик.",
     damageFormula: {
       baseByLevel: { 1: 20, 2: 40, 3: 60, 4: 80, 5: 100 },
-      percentByLevel: { 1: 140, 2: 145, 3: 150, 4: 155, 5: 160 }
+      percentByLevel: { 1: 65, 2: 74, 3: 83, 4: 96, 5: 110 },
+      secondary: {
+        label: "Кровотечение (тик раз в 2 сек., 4 тика)",
+        delivery: "periodic",
+        baseByLevel: { 1: 4, 2: 8, 3: 12, 4: 16, 5: 25 },
+        percentByLevel: { 1: 15, 2: 17, 3: 19, 4: 22, 5: 25 }
+      }
     }
   },
   {
     id: "seeker_dangerous_strike", name: "Опасный удар", type: "physical", maxLevel: 4, damageDelivery: "instant",
-    note: "Кровотечение — 4 тика за 12 сек., показан один тик. Свой крит кровотечения (+10/13/16/20% урона тика с шансом крита) не учтён.",
+    note: "Кровотечение — 4 тика за 12 сек., показан один тик. С 13.7.2 у кровотечения нет своего усиления с шансом крита.",
     damageFormula: {
       baseByLevel: { 1: 0, 2: 0, 3: 0, 4: 0 },
       percentByLevel: { 1: 110, 2: 115, 3: 120, 4: 130 },
@@ -49,14 +56,21 @@ export const WS_SEEKER_SKILLS: Skill[] = [
     damageFormula: {
       label: "Кровотечение (тик)",
       baseByLevel: { 1: 0, 2: 0, 3: 0, 4: 0 },
-      percentByLevel: { 1: 45, 2: 50, 3: 60, 4: 70 }
+      percentByLevel: { 1: 70, 2: 80, 3: 95, 4: 120 }
     }
   },
   {
     id: "seeker_bloodlust", name: "Жажда крови", type: "physical", maxLevel: 4, damageDelivery: "instant",
+    note: "Архив игры 13.7.2 (241): урон +%5 за каждое «Кровотечение» на цели, до +%1 (5 эффектов). Лечения от кровотечений больше нет.",
     damageFormula: {
       baseByLevel: { 1: 0, 2: 0, 3: 0, 4: 0 },
-      percentByLevel: { 1: 160, 2: 180, 3: 200, 4: 225 }
+      percentByLevel: { 1: 160, 2: 180, 3: 200, 4: 225 },
+      stacks: {
+        label: "«Кровотечений» на цели",
+        maxByLevel: { 1: 5, 2: 5, 3: 5, 4: 5 },
+        percentPerStackByLevel: { 1: 2.8, 2: 3.2, 3: 3.6, 4: 4 },
+        capPercent: 20
+      }
     }
   },
   {

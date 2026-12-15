@@ -181,6 +181,11 @@ const ranks = JSON.parse(fs.readFileSync(path.join(root, "tools/data/talent-rank
 // Числа описаний по рангам (пакет 255, tools/update-talent-ranks.mjs): { "<талант>": { percent, ranks } }
 const valuesFile = path.join(root, "tools/data/talent-values.json");
 const talentValues = fs.existsSync(valuesFile) ? JSON.parse(fs.readFileSync(valuesFile, "utf8")) : {};
+// Числа, записанные до обновления игры, в котором описание таланта изменилось (tools/data/talent-values-stale.json):
+// %1… могли поменять смысл, поэтому на сайт они не идут, пока update-talent-ranks не запишет их заново
+const staleFile = path.join(root, "tools/data/talent-values-stale.json");
+const stale = new Set(fs.existsSync(staleFile) ? JSON.parse(fs.readFileSync(staleFile, "utf8")).talents : []);
+// (число рангов из них по-прежнему годится для максимального ранга ячеек)
 const maxRank = (talent, kind, x, y) => ranks.talents[talent] ?? (kind === "class" ? ranks.classTreePositions[`${x}:${y}`] : undefined) ?? 3;
 
 /** Узел дерева по таланту игры (без положения) */
@@ -194,7 +199,7 @@ function talentNode(id, max) {
     description: t.desc.replace(/\s+/g, " "),
     icon: t.icon,
     max,
-    ...(talentValues[id] ? { values: talentValues[id] } : {}),
+    ...(talentValues[id] && !stale.has(id) ? { values: talentValues[id] } : {}),
     ...(t.kind === 3 || t.kind === 4 ? { frame: t.kind === 3 ? "major" : "skill" } : {}),
   };
 }

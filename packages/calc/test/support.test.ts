@@ -31,14 +31,15 @@ describe("лечение и щиты", () => {
     assert.equal(b[0]!.value, a[0]!.value);
   });
 
-  it("щит: без силы лечения и без крита; от здоровья и от недостающего здоровья", () => {
+  it("щит: без силы лечения и без крита; от здоровья", () => {
     const [holy] = getSupportBreakdown(skill("priest_holy_shield"), eff, { level: 1, relics: [] }, { healPower: 50 });
     assert.equal(holy!.value, 30 + 900);
     assert.equal(holy!.crit, undefined);
     const [harad] = getSupportBreakdown(skill("seeker_harad_shield"), eff, { level: 5, relics: [] }, { maxHp: 10000 });
     assert.equal(harad!.value, 200 + 2000);
-    const [bd] = getSupportBreakdown(skill("bd_magic_transformation"), eff, { level: 4, relics: [] }, { missingHp: 47 });
-    assert.equal(bd!.value, 500 * 1.2 * (1 + (9 * 2) / 100)); // 9 полных шагов по 5% × 2%
+    // «Магическое преобразование» с 13.7.2 — 90% максимального здоровья на 4 ур. (прежде — от физ. силы и недостающего здоровья)
+    const [bd] = getSupportBreakdown(skill("bd_magic_transformation"), eff, { level: 4, relics: [] }, { maxHp: 10000 });
+    assert.equal(bd!.value, 9000);
   });
 
   it("периодическое: за тик и за всё время; прибавки «Навык +»", () => {

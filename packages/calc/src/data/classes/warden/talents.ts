@@ -50,24 +50,24 @@ export const WS_WARDEN_TALENTS: Talent[] = [
     name: "Мощный выпад +",
     category: "talents_minor",
     maxLevel: 3,
-    description: "Увеличивает множитель от % ДД у «Мощного выпада» на 3% / 6% / 9% (по уровням 1-3).",
-    effect: { type: "skillPowerScalingBonus", skills: ["warden_powerful_lunge"], baseValue: 3, valuePerLevel: 3 }
+    description: "Увеличивает множитель от % ДД «Мощного выпада» по основной цели на 3% / 6% / 9% (по уровням 1-3).",
+    effect: { type: "skillPowerScalingBonus", skills: ["warden_powerful_lunge"], part: "primary", baseValue: 3, valuePerLevel: 3 }
   },
   {
     id: "warden_powerful_lunge_plus_mages_guild",
     name: "Гильдия Магов: Мощный выпад +",
     category: "talents_minor",
     maxLevel: 2,
-    description: "Увеличивает множитель от % ДД у «Мощного выпада» на 4% / 8% (по уровням 1-2).",
-    effect: { type: "skillPowerScalingBonus", skills: ["warden_powerful_lunge"], baseValue: 4, valuePerLevel: 4 }
+    description: "Увеличивает множитель от % ДД «Мощного выпада» по основной цели на 4% / 8% (по уровням 1-2).",
+    effect: { type: "skillPowerScalingBonus", skills: ["warden_powerful_lunge"], part: "primary", baseValue: 4, valuePerLevel: 4 }
   },
   {
     id: "warden_powerful_lunge_plus_guardian_axe",
     name: "Секира хранителя: Мощный выпад +",
     category: "talents_minor",
     maxLevel: 1,
-    description: "Увеличивает множитель от % ДД у «Мощного выпада» на 8%.",
-    effect: { type: "skillPowerScalingBonus", skills: ["warden_powerful_lunge"], valuePerLevel: 8 }
+    description: "Увеличивает множитель от % ДД «Мощного выпада» по дополнительным целям на 8%.",
+    effect: { type: "skillPowerScalingBonus", skills: ["warden_powerful_lunge"], part: "secondary", valuePerLevel: 8 }
   }
 ];
 

@@ -110,11 +110,15 @@ export function PixelCheckbox({
   checked,
   onChange,
   id,
+  disabled,
+  title,
   "aria-label": ariaLabel,
 }: {
   checked: boolean;
   onChange: (v: boolean) => void;
   id?: string;
+  disabled?: boolean;
+  title?: string;
   "aria-label"?: string;
 }) {
   return (
@@ -122,9 +126,11 @@ export function PixelCheckbox({
       id={id}
       type="checkbox"
       aria-label={ariaLabel}
+      title={title}
       checked={checked}
+      disabled={disabled}
       onChange={(e) => onChange(e.target.checked)}
-      className="size-4 shrink-0 cursor-pointer accent-primary"
+      className="size-4 shrink-0 cursor-pointer accent-primary disabled:cursor-not-allowed disabled:opacity-40"
     />
   );
 }

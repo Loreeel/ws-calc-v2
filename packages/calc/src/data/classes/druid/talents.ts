@@ -31,7 +31,7 @@ export const WS_DRUID_TALENTS: Talent[] = [
     name: "Адепт леса",
     category: "golden_sands",
     maxLevel: 1,
-    description: "Гильдия Авантюристов: критический урон персонажа и группы на локации +1% за каждые 10% пробивной способности персонажа и членов группы.",
+    description: "Гильдия Авантюристов: параметр «Сила критического урона» персонажа и группы на локации +1% за каждые 10% пробивной способности персонажа и членов группы.",
     effect: { type: "allSkillsCritDamagePercent", valueByLevel: { 1: 1 }, maxStacks: 30, defaultStacks: 0, stackLabel: "Пробивной способности группы, по 10%" }
   },
   {

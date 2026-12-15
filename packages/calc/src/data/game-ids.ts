@@ -38,6 +38,7 @@ export const SKILL_GAME_IDS: Record<string, number> = {
   templar_life_particle: 624,
   templar_onslaught: 626,
   templar_haradan_teachings: 604,
+  templar_solar_brand: 625,
   bd_lightning_strike: 13,
   bd_whirlwind_blade: 213,
   bd_hamstring: 14,

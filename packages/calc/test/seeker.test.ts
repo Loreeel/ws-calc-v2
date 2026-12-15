@@ -99,12 +99,14 @@ describe("Искатель: навыки", () => {
     assert.equal(damage(s, "seeker_crushing_blow").final, crushing);
   });
 
-  it("Рассекание 5 ур.: 100 ед. + 160% физ. силы", () => {
+  it("Рассекание 5 ур. (13.7.2): 100 ед. + 110% физ. силы и кровотечение 25 ед. + 25% за тик", () => {
     const s = seeker();
     s.skillsConfig.seeker_slash = { level: 5, relics: [] };
     const power = getEffectiveStats(s).physPower!;
-    const base = damage(s, "seeker_slash").lines.find((l) => l.label === "База (фикс. + от ДД)")!.value;
-    assert.equal(Number(base), Math.round((100 + power * 1.6) * 100) / 100);
+    const b = damage(s, "seeker_slash");
+    const base = (x: typeof b) => Number(x.lines.find((l) => l.label === "База (фикс. + от ДД)")!.value);
+    assert.equal(base(b), Math.round((100 + power * 1.1) * 100) / 100);
+    assert.equal(base(b.secondary!), Math.round((25 + power * 0.25) * 100) / 100);
   });
 });
 

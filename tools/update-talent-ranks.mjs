@@ -16,6 +16,9 @@
  * Данные только дополняются: прежние значения остаются, новые записываются поверх. Результат (коммитится):
  *   tools/data/talent-ranks.json  — talents: { "<id таланта>": максимальный ранг }
  *   tools/data/talent-values.json — { "<id таланта>": { percent: [..], ranks: [[%1×10000, …], …] } }
+ *   tools/data/talent-values-stale.json — { archive, talents: [id…] }: числа, записанные до обновления игры, в котором
+ *     описание таланта изменилось (сайт их не показывает). Число из персонажа, сохранённого не раньше даты archive,
+ *     снимает пометку; из более старого — не записывается.
  * После обновления — `make import-skills`.
  */
 import fs from "node:fs";
@@ -38,23 +41,27 @@ if (dbPath && fs.existsSync(dbPath)) {
   const db = new DatabaseSync(dbPath, { readOnly: true });
   const has = db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'my_character_talents'").get();
   if (!has) console.log(`${dbPath}: персонажей ещё нет (версия ddmeter без «Моего персонажа») — пропущено`);
-  else for (const r of db.prepare("SELECT c.name, t.data FROM my_character_talents t JOIN my_characters c ON c.id = t.character").all()) {
-    sources.push({ label: `ddmeter: ${r.name}`, talents: JSON.parse(r.data) });
+  else for (const r of db.prepare("SELECT c.name, t.data, t.saved_ms FROM my_character_talents t JOIN my_characters c ON c.id = t.character").all()) {
+    sources.push({ label: `ddmeter: ${r.name}`, talents: JSON.parse(r.data), at: r.saved_ms });
   }
 }
 for (const file of process.argv.slice(2)) {
   for (const line of fs.readFileSync(file, "utf8").split(/\r?\n/)) {
     if (!line.trim()) continue;
     const data = JSON.parse(line);
-    if (data.talents) sources.push({ label: `${path.basename(file)}: ${data.own?.name ?? "?"}`, talents: data.talents });
+    if (data.talents) sources.push({ label: `${path.basename(file)}: ${data.own?.name ?? "?"}`, talents: data.talents, at: fs.statSync(file).mtimeMs });
   }
 }
 if (!sources.length) throw new Error("Нет источников: ни базы ddmeter, ни файлов character_dump --json");
 
 const ranks = JSON.parse(fs.readFileSync(ranksFile, "utf8"));
 const values = fs.existsSync(valuesFile) ? JSON.parse(fs.readFileSync(valuesFile, "utf8")) : {};
-let newRanks = 0, newValues = 0;
-for (const { label, talents } of sources) {
+const staleFile = path.join(root, "tools/data/talent-values-stale.json");
+const stale = fs.existsSync(staleFile) ? JSON.parse(fs.readFileSync(staleFile, "utf8")) : { archive: null, talents: [] };
+const staleIds = new Set(stale.talents);
+const staleSince = stale.archive ? Date.parse(stale.archive) : 0;
+let newRanks = 0, newValues = 0, fresh = 0;
+for (const { label, talents, at } of sources) {
   const talentOfNode = new Map();
   let n = 0;
   for (const tree of talents.trees ?? []) {
@@ -71,6 +78,11 @@ for (const { label, talents } of sources) {
   for (const nv of talents.values ?? []) {
     const talent = talentOfNode.get(`${nv.tree}:${nv.node}`);
     if (talent == null) continue;
+    if (staleIds.has(talent)) {
+      if (!(at >= staleSince)) continue; // запись до обновления игры: числа к новому описанию не подходят
+      staleIds.delete(talent);
+      fresh++;
+    }
     const entry = { percent: nv.percent, ranks: nv.ranks };
     if (JSON.stringify(values[talent]) !== JSON.stringify(entry)) newValues++;
     values[talent] = entry;
@@ -82,4 +94,6 @@ ranks.source = "ddmeter: ранги из 191 и числа из 255 сохран
 fs.writeFileSync(ranksFile, JSON.stringify(ranks, null, 1) + "\n");
 const sorted = Object.fromEntries(Object.entries(values).sort((a, b) => Number(a[0]) - Number(b[0])));
 fs.writeFileSync(valuesFile, JSON.stringify(sorted) + "\n");
+if (stale.archive) fs.writeFileSync(staleFile, JSON.stringify({ archive: stale.archive, talents: [...staleIds].sort((a, b) => a - b) }) + "\n");
+if (fresh) console.log(`заново записаны числа ${fresh} талантов, изменённых обновлением игры ${stale.archive}`);
 console.log(`рангов: ${Object.keys(ranks.talents).length} (изменено ${newRanks}), талантов с числами: ${Object.keys(sorted).length} (изменено ${newValues})`);

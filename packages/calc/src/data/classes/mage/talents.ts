@@ -21,7 +21,7 @@ export const WS_MAGE_TALENTS: Talent[] = [
     category: "skills",
     maxLevel: 4,
     defaultLevel: 4,
-    description: "Эффект на персонаже или члене группы на 24 / 26 / 28 / 30 сек.: точность +7 / 10 / 13 / 18%, восстановление 4 / 5 / 6 / 7% энергии от любых атак.",
+    description: "Эффект на персонаже или члене группы на 24 / 26 / 28 / 30 сек.: точность +7 / 10 / 13 / 18%, расход энергии на классовые навыки −35 / 42 / 52 / 65%.",
     note: "По архиву игры навык даёт точность, а не силу навыков (старый сайт считал +14% силы навыков).",
     effect: { type: "statPercent", stat: "accuracy", valueByLevel: { 1: 7, 2: 10, 3: 13, 4: 18 } }
   },
@@ -32,9 +32,9 @@ export const WS_MAGE_TALENTS: Talent[] = [
     maxLevel: 1,
     branch: "pyromancy",
     exclusiveGroup: "mage_school",
-    description: "Повышает урон навыка «Ледяная стрела» на 15%.",
-    note: "Прибавляется напрямую к % от ДД «Ледяной стрелы» (как «Огненный шар +» и т.п.), а НЕ как отдельный финальный множитель — см. skillPowerScalingBonus в js/formulas.js.",
-    effect: { type: "skillPowerScalingBonus", skills: ["mage_ice_arrow"], valuePerLevel: 15 }
+    description: "«Ледяная стрела» больше не накладывает «Обледенение»; параметр «Сила навыков» влияет на её урон эффективнее (число приходит с талантом, в архиве его нет). С этим талантом «Пироманьяк» работает, а «Аура огня» накладывает «Горение» от «Огненного шара», «Яростного пламени» и «Ледяной стрелы» чаще.",
+    note: "13.7.2: прежде — урон «Ледяной стрелы» +15% от ДД. Теперь — усиление «Силы навыков» для неё; число неизвестно до записи персонажа с этим талантом, в расчёте не учитывается.",
+    effect: null
   },
   {
     id: "mage_pyromaniac",
@@ -43,7 +43,7 @@ export const WS_MAGE_TALENTS: Talent[] = [
     maxLevel: 1,
     branch: "pyromancy",
     exclusiveGroup: "mage_school",
-    description: "Увеличивает критический урон навыков «Огненный шар», «Пламенеющая земля», «Яростное пламя», «Аура огня» и «Ледяная стрела» на 50%.",
+    description: "Увеличивает критический урон навыков «Огненный шар», «Пламенеющая земля», «Яростное пламя», «Аура огня» и «Ледяная стрела» на 50%, если активен талант «Магмовая глыба»; по целям со здоровьем от 80% — гарантированный крит.",
     effect: {
       type: "skillCritDamagePercent",
       skills: ["mage_fireball", "mage_blazing_ground", "mage_raging_flame", "mage_fire_aura", "mage_ice_arrow"],
@@ -76,7 +76,7 @@ export const WS_MAGE_TALENTS: Talent[] = [
     maxLevel: 1,
     branch: "geomancy",
     exclusiveGroup: "mage_school",
-    description: "Увеличивает Сила навыков на 10%.",
+    description: "«Смертоносность розы» (один из трёх случайных эффектов после «Перегрузки», «Ледяной стрелы», «Огненного шара», «Каменных осколков», «Солнечной брони»): параметр «Сила навыков» +10%.",
     effect: { type: "statPercent", stat: "skillPower", valuePerLevel: 10 }
   },
   {
@@ -196,8 +196,9 @@ export const WS_MAGE_TALENTS: Talent[] = [
     category: "talents_minor",
     maxLevel: 1,
     branch: "pyromancy",
-    description: "Увеличивает силу дебафа «Яростного пламени» (доп. урон по цели) на 2% (НЕ множитель урона самого навыка).",
-    effect: { type: "debuffEffectPercent", skills: ["mage_raging_flame"], valuePerLevel: 2 }
+    description: "Увеличивает множитель от % ДД у «Яростного пламени» на 2%.",
+    note: "13.7.2: прежде усиливал «Испепеление», теперь — силу навыка от магической силы. 2% — число из записи до обновления.",
+    effect: { type: "skillPowerScalingBonus", skills: ["mage_raging_flame"], valuePerLevel: 2 }
   },
   {
     id: "mage_raging_flame_plus_adventurers_guild",
@@ -205,8 +206,9 @@ export const WS_MAGE_TALENTS: Talent[] = [
     category: "talents_minor",
     maxLevel: 2,
     branch: "guild_adventurers",
-    description: "Увеличивает множитель от % ДД у «Яростного пламени» на 4% / 8% (по уровням 1-2).",
-    effect: { type: "skillPowerScalingBonus", skills: ["mage_raging_flame"], baseValue: 4, valuePerLevel: 4 }
+    description: "Увеличивает шанс «Горения» от «Яростного пламени» (эффект «Ауры огня»); на урон самого навыка не влияет.",
+    note: "13.7.2: прежде — множитель от % ДД «Яростного пламени» +4% / 8%.",
+    effect: null
   },
   {
     id: "mage_raging_flame_plus_mages_guild",
@@ -214,8 +216,9 @@ export const WS_MAGE_TALENTS: Talent[] = [
     category: "talents_minor",
     maxLevel: 2,
     branch: "guild_mages",
-    description: "Увеличивает множитель от % ДД у «Яростного пламени» на 4% / 8% (по уровням 1-2).",
-    effect: { type: "skillPowerScalingBonus", skills: ["mage_raging_flame"], baseValue: 4, valuePerLevel: 4 }
+    description: "Увеличивает шанс «Горения» от «Яростного пламени» (эффект «Ауры огня»); на урон самого навыка не влияет.",
+    note: "13.7.2: прежде — множитель от % ДД «Яростного пламени» +4% / 8%.",
+    effect: null
   },
   {
     id: "mage_raging_flame_plus_almahada_guild",
@@ -223,8 +226,9 @@ export const WS_MAGE_TALENTS: Talent[] = [
     category: "talents_minor",
     maxLevel: 2,
     branch: "guild_assassins",
-    description: "Увеличивает множитель от % ДД у «Яростного пламени» на 4% / 8% (по уровням 1-2).",
-    effect: { type: "skillPowerScalingBonus", skills: ["mage_raging_flame"], baseValue: 4, valuePerLevel: 4 }
+    description: "Увеличивает шанс «Горения» от «Яростного пламени» (эффект «Ауры огня»); на урон самого навыка не влияет.",
+    note: "13.7.2: прежде — множитель от % ДД «Яростного пламени» +4% / 8%.",
+    effect: null
   },
   {
     id: "mage_fire_aura_plus_pyro",

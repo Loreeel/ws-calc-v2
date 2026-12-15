@@ -4,6 +4,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  activeBookCount,
+  BOOK_SLOTS,
   bookEffect,
   bookText,
   buildDefaultState,
@@ -11,6 +13,7 @@ import {
   getCritDamageMultiplier,
   getEffectiveStats,
   getPowerBreakdown,
+  GAME_BOOKS,
   getSkillRelicBonusPercent,
   relicById,
   relicsForSkill,
@@ -49,6 +52,17 @@ describe("внеклассовые учебники", () => {
     setBook(s, 150, 1); // 30% вместе с учебником
     setBook(s, 895, 1);
     assert.equal(getEffectiveStats(s).skillPower, 3);
+  });
+  it("активных — не больше 15, как в игре: лишний не берётся, уровень взятого меняется", () => {
+    const s = buildDefaultState();
+    const ids = GAME_BOOKS.slice(0, BOOK_SLOTS + 1).map((b) => b.id);
+    for (const id of ids.slice(0, BOOK_SLOTS)) assert.equal(setBook(s, id, 1), true);
+    assert.equal(setBook(s, ids[BOOK_SLOTS]!, 1), false);
+    assert.equal(activeBookCount(s), BOOK_SLOTS);
+    assert.equal(s.books?.[ids[BOOK_SLOTS]!], undefined);
+    assert.equal(setBook(s, ids[0]!, 2), true);
+    setBook(s, ids[1]!, 0);
+    assert.equal(setBook(s, ids[BOOK_SLOTS]!, 1), true);
   });
 });
 

@@ -162,7 +162,8 @@
    "templar_forbidden_technique": 5410,
    "templar_life_particle": 5516,
    "templar_onslaught": 5518,
-   "templar_haradan_teachings": 5407
+   "templar_haradan_teachings": 5407,
+   "templar_solar_brand": 8948
   },
   "talentIcons": {
    "templar_grace": 5404,
@@ -197,6 +198,7 @@
    "bd_counterattack": 3017
   },
   "talentIcons": {
+   "bd_weakness_suppression": 6250,
    "bd_parrying": 472,
    "bd_enlightenment": 3095,
    "bd_blade_power_swords": 3462,
@@ -266,6 +268,9 @@
    "druid_elemental_support": 4495
   },
   "talentIcons": {
+   "druid_myriads_of_forest": 6889,
+   "druid_vegetation": 7798,
+   "druid_forest_adept": 7799,
    "druid_lightning_plus_minor": 467,
    "druid_lightning_plus_almahada_guild": 467,
    "druid_insect_swarm_plus_minor": 1798,
@@ -289,9 +294,10 @@
    "warden_powerful_strike": 3941,
    "warden_powerful_lunge": 3963,
    "warden_shield_throw": 5392,
-   "warden_combat_healing": 3929
+   "warden_combat_healing": 6894
   },
   "talentIcons": {
+   "warden_inner_harmony": 6246,
    "warden_powerful_strike_plus_adventurers_guild": 3941,
    "warden_powerful_strike_plus_assassins_guild": 3941,
    "warden_powerful_strike_plus_mages_guild": 3941,

@@ -21,7 +21,7 @@
  */
 import { WS_CLASSES } from "./data/classes";
 import { SKILL_GAME_IDS, SKILL_GAME_TALENT_IDS, TALENT_GAME_SKILL_IDS, TALENT_GAME_SKILL_WEAPON, type WeaponSpec } from "./data/game-ids";
-import { gameBook, setBook } from "./books";
+import { BOOK_SLOTS, gameBook, setBook } from "./books";
 import { WS_STATS } from "./data/stats";
 import { supportSkillsFor } from "./support";
 import { relicById } from "./relics";
@@ -231,11 +231,15 @@ export function applyCharacter(state: CalcState, t: CharacterTransfer, idx: Equi
   }
   // Внеклассовые учебники: активные в билде, уровень — из списка навыков
   for (const id of Object.keys(state.books ?? {})) setBook(state, Number(id), 0);
+  let unknownBooks = 0, overBooks = 0;
   for (const id of t.b) {
-    if (!gameBook(id)) continue;
-    setBook(state, id, levels.get(id) || 1);
-    report.books++;
+    const book = gameBook(id);
+    if (!book) unknownBooks++;
+    else if (setBook(state, id, Math.min(levels.get(id) || 1, book.max))) report.books++;
+    else overBooks++;
   }
+  if (unknownBooks) report.notes.push(`Учебников, которых нет в справочнике сайта: ${unknownBooks} — не перенесены.`);
+  if (overBooks) report.notes.push(`Активных учебников больше ${BOOK_SLOTS} — лишние (${overBooks}) не перенесены.`);
 
   // Уровень. Характеристики калькулятор считает сам (экипировка, таланты, учебники, гильдия — params.ts): ручные
   // прибавки на «Основной» обнуляются, иначе прежние числа добавились бы к посчитанным

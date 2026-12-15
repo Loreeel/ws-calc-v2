@@ -156,9 +156,20 @@ async function main() {
     assert.ok(Math.abs(Number(await heal.innerText()) - expected) <= 2, `лечение ${await heal.innerText()} ≈ ${Math.round(expected)}`);
     console.log(`✔ лечение «Целительного прикосновения» = расчёт (${await heal.innerText()})`);
 
+    // --- Учебники: отдельная вкладка, активных не больше 15, как в игре ---
+    await page.getByRole("tab", { name: "Учебники" }).click();
+    const boxes = page.locator("[role=tabpanel] li input[type=checkbox][aria-label]");
+    for (let i = 0; i < 15; i++) await boxes.nth(15).click(); // взятые уходят наверх, в «Активные»
+    assert.equal(await page.getByRole("meter", { name: "Активные учебники" }).getAttribute("aria-valuenow"), "15");
+    assert.ok(await boxes.nth(15).isDisabled(), "16-й учебник взять нельзя");
+    if (process.env.E2E_SHOTS) await page.screenshot({ path: process.env.E2E_SHOTS + "/books.png", fullPage: false });
+    await page.getByRole("button", { name: "Снять все" }).click();
+    assert.equal(await page.getByRole("meter", { name: "Активные учебники" }).getAttribute("aria-valuenow"), "0");
+    console.log("✔ вкладка «Учебники»: не больше 15 активных");
+
     // --- Ширина телефона: без горизонтальной прокрутки страницы ---
     await page.setViewportSize({ width: 390, height: 844 });
-    for (const tab of ["Основная", "Экипировка", "Навыки и таланты", "Бафы", "Параметры"]) {
+    for (const tab of ["Основная", "Экипировка", "Навыки и таланты", "Учебники", "Бафы", "Параметры"]) {
       await page.getByRole("tab", { name: tab }).click();
       const [scroll, inner] = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
       assert.ok(scroll <= inner, `вкладка «${tab}» шире экрана телефона: ${scroll} > ${inner}`);

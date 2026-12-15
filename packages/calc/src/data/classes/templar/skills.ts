@@ -17,9 +17,16 @@ import type { Skill, TargetDebuffInfo } from "../../../types";
 export const WS_TEMPLAR_SKILLS: Skill[] = [
   {
     id: "templar_censure", name: "Порицание", type: "magic", maxLevel: 5, damageDelivery: "instant",
+    note: "Архив игры 13.7.2 (594): со щитом даёт эффект на 12 сек. — следующая автоатака наносит доп. физический урон %5 ед. + %6 физ. силы.",
     damageFormula: {
       baseByLevel: { 1: 30, 2: 55, 3: 80, 4: 105, 5: 130 },
-      percentByLevel: { 1: 130, 2: 145, 3: 160, 4: 180, 5: 200 }
+      percentByLevel: { 1: 130, 2: 145, 3: 160, 4: 180, 5: 200 },
+      secondary: {
+        label: "Следующая автоатака (со щитом)",
+        type: "physical",
+        baseByLevel: { 1: 30, 2: 55, 3: 80, 4: 105, 5: 130 },
+        percentByLevel: { 1: 120, 2: 125, 3: 130, 4: 140, 5: 150 }
+      }
     }
   },
   {
@@ -80,6 +87,14 @@ export const WS_TEMPLAR_SKILLS: Skill[] = [
         magic: { 1: 45, 2: 55, 3: 65, 4: 80 }
       }
     }
+  },
+  {
+    id: "templar_solar_brand", name: "Солнечное клеймо", type: "magic", maxLevel: 4, damageDelivery: "instant",
+    note: "Архив игры 13.7.2 (625): зона на 12 / 14 / 17 / 20 сек. (до 3 зон) взрывается, когда в неё попадает противник: %4 маг. силы всем в области и «Стигмация» на 6 сек. (лечение — в «Лечении и щитах»).",
+    damageFormula: {
+      baseByLevel: { 1: 0, 2: 0, 3: 0, 4: 0 },
+      percentByLevel: { 1: 95, 2: 110, 3: 130, 4: 160 }
+    }
   }
 ];
 
@@ -90,6 +105,5 @@ export const WS_TEMPLAR_SKILLS: Skill[] = [
 export const WS_TEMPLAR_TARGET_DEBUFFS: TargetDebuffInfo[] = [
   { id: "templar_healing_mantra_slow", name: "Мантра исцеления", note: "Снижение скорости движения цели -50/35/25/15% по уровням 1-4 — не реализовано." },
   { id: "templar_reverse_current_stun", name: "Обратный поток", note: "Оглушение цели 1/1.2/1.4/1.6/1.8 сек по уровням 1-5 — не реализовано." },
-  { id: "templar_touch_of_truth", name: "Касание истины", note: "Блокирует использование навыков цели на 4-7 сек — не реализовано." },
-  { id: "templar_sunburst_stigma", name: "Солнечное клеймо", note: "Дебафф-эффект (без прямого урона) + лечение персонажа от автоатак 110/120/130/140% маг. силы по уровням — не реализовано." }
+  { id: "templar_touch_of_truth", name: "Касание истины", note: "Блокирует использование навыков цели на 4-7 сек — не реализовано." }
 ];

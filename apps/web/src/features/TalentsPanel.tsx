@@ -27,10 +27,9 @@ import { boundTalentIds, findTree, getGameData, talentIcon, useGameTrees, type C
 import { useCalc, useCalcState } from "@/state/store";
 import { currentArea, nodeState, resetTree, selectArea } from "./talent-tree/logic";
 import { TalentTree } from "./talent-tree/TalentTree";
-import { BooksPanel } from "./books/BooksPanel";
 import { GuildPanel } from "./guild/GuildPanel";
 
-type TopTab = "skills" | "talents" | "ship_graveyard" | "golden_sands" | "holiday" | "books" | "guild";
+type TopTab = "skills" | "talents" | "ship_graveyard" | "golden_sands" | "holiday" | "guild";
 type SubTab = "talents_main" | "talents_minor";
 
 const TOP_TABS: { id: TopTab; label: string }[] = [
@@ -39,7 +38,6 @@ const TOP_TABS: { id: TopTab; label: string }[] = [
   { id: "ship_graveyard", label: "Кладбище Кораблей" },
   { id: "golden_sands", label: "Золотые пески" },
   { id: "holiday", label: "Праздничные" },
-  { id: "books", label: "Учебники" },
   { id: "guild", label: "Гильдия" },
 ];
 const SUB_TABS: { id: SubTab; label: string }[] = [
@@ -434,11 +432,11 @@ export function TalentsPanel() {
 
   const all = WS_TALENTS[classId] || [];
   const gameData = getGameData(classId);
-  if (topTab === "books" || topTab === "guild") {
+  if (topTab === "guild") {
     return (
       <div className="flex flex-col gap-3">
         <ChoiceRow label="Раздел" size="xs" items={TOP_TABS} value={topTab} onChange={setTopTab} />
-        {topTab === "books" ? <BooksPanel /> : <GuildPanel />}
+        <GuildPanel />
       </div>
     );
   }

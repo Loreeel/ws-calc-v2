@@ -90,6 +90,17 @@ describe("applyCharacter", () => {
     assert.equal(r.books, 2);
     assert.deepEqual(s.books, { "148": 1, "150": 1 });
   });
+  it("учебники: активные из билда с уровнем навыка, не больше 15; неизвестные и лишние — в заметках", async () => {
+    const { GAME_BOOKS } = await import("../src/index");
+    const s = buildDefaultState();
+    const ids = GAME_BOOKS.slice(0, 16).map((b) => b.id);
+    const r = applyCharacter(s, { ...character, s: [...character.s, [ids[0]!, 2]], b: [...ids, 999999] }, idx);
+    assert.equal(r.books, 15);
+    assert.equal(s.books?.[ids[0]!], Math.min(2, GAME_BOOKS[0]!.max), "уровень — из навыков, не выше уровней учебника");
+    assert.equal(s.books?.[ids[15]!], undefined);
+    assert.ok(r.notes.some((n) => n.includes("больше 15")));
+    assert.ok(r.notes.some((n) => n.includes("нет в справочнике")));
+  });
   it("уровень переносится, окно игры (p) не читается: ручные прибавки обнуляются, параметры считает калькулятор", () => {
     const s = buildDefaultState();
     s.stats.penetrationPower = 40;

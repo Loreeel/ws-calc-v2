@@ -100,18 +100,16 @@ export const SUPPORT_SKILLS: SupportSkill[] = [
   },
   {
     id: "priest_redemption", gameId: 131, classId: "priest", name: "Искупление", maxLevel: 4,
-    note: "Всем союзникам в области (PvP-целей 4 / 5 / 6 / 7); снимает 2 / 2 / 3 / 4 отрицательных эффекта.",
-    parts: [{ kind: "heal", label: "Лечение каждому", percent: by([150, 165, 185, 210]), power: "magic", crit: CRIT_HEAL }],
+    note: "Всем союзникам в области (целей 4 / 5 / 6 / 7); снимает 2 / 2 / 3 / 4 отрицательных эффекта. С 13.7.2 оставляет зону лечения на 10 сек.",
+    parts: [
+      { kind: "heal", label: "Лечение каждому", percent: by([150, 165, 185, 210]), power: "magic", crit: CRIT_HEAL },
+      { kind: "heal", label: "Зона: лечение за тик", percent: by([25, 29, 34, 40]), power: "magic", every: same(4, 2), duration: same(4, 10) },
+    ],
   },
   {
     id: "bd_magic_transformation", gameId: 99, classId: "blade_dancer", name: "Магическое преобразование", maxLevel: 4,
-    note: "Щит на 10 / 12 / 14 / 16 сек.",
-    parts: [
-      {
-        kind: "shield", label: "Щит", percent: by([80, 90, 105, 120]), power: "physical",
-        missingHpBonus: { per: by([0.5, 1, 1.5, 2]), step: 5 },
-      },
-    ],
+    note: "Неснимаемый щит на 8 / 9 / 10 / 12 сек. (13.7.2: от максимального здоровья, а не от физической силы). Парирование восстанавливает 8 / 10 / 12 / 15% прочности, не чаще раза в 4 сек.",
+    parts: [{ kind: "shield", label: "Щит", percentMaxHp: by([50, 60, 75, 90]), power: "physical" }],
   },
   {
     id: "druid_healing_dew", gameId: 33, classId: "druid", name: "Целебная роса", maxLevel: 5,
@@ -139,7 +137,7 @@ export const SUPPORT_SKILLS: SupportSkill[] = [
   },
   {
     id: "seeker_harad_shield", gameId: 209, classId: "seeker", name: "Щит Харада", maxLevel: 5,
-    note: "Щит на 4 / 6 / 8 / 10 / 12 сек.; каждые 20% поглощённого снижают входящий урон на 2 / 2.5 / 3 / 4 / 5% после щита.",
+    note: "Щит на 4 / 6 / 8 / 10 / 12 сек.; каждые 20% поглощённого снижают входящий урон на 2 / 2.4 / 2.8 / 3.4 / 4% после щита.",
     parts: [{ kind: "shield", label: "Щит", base: by([50, 80, 120, 150, 200]), percentMaxHp: by([8, 10, 12, 16, 20]), power: "physical" }],
   },
   {
@@ -152,8 +150,8 @@ export const SUPPORT_SKILLS: SupportSkill[] = [
   },
   {
     id: "templar_solar_brand", gameId: 625, classId: "templar", name: "Солнечное клеймо", maxLevel: 4,
-    note: "За каждую атаку по цели со «Стигмацией» (эффект при этом снимается; целей 3 / 4 / 5 / 6).",
-    parts: [{ kind: "heal", label: "Лечение за атаку", percent: by([110, 120, 130, 140]), power: "magic" }],
+    note: "13.7.2: зона на 12 / 14 / 17 / 20 сек. взрывается при противнике в ней и накладывает «Стигмацию» на 6 сек. (урон взрыва — в навыках урона). Атаки по цели со «Стигмацией» лечат персонажа и союзников, не чаще раза в 1.5 сек.",
+    parts: [{ kind: "heal", label: "Лечение за атаку", percent: by([15, 18, 21, 25]), power: "magic" }],
   },
   {
     id: "beastmaster_healing", gameId: 779, classId: "beastmaster", name: "Врачевание", maxLevel: 5,
@@ -162,7 +160,7 @@ export const SUPPORT_SKILLS: SupportSkill[] = [
   },
   {
     id: "beastmaster_nature_affinity", gameId: 789, classId: "beastmaster", name: "Близость к природе", maxLevel: 4,
-    note: "Персонажу и союзникам в радиусе 3 ярдов; защита +10 / 15 / 20 / 25% на 8–14 сек.",
+    note: "Персонажу и союзникам в радиусе 3 ярдов (с 13.7.2 без «Защиты леса»).",
     parts: [{ kind: "heal", label: "Лечение за тик", percent: by([25, 30, 35, 40]), power: "magic", every: same(4, 1), duration: by([3, 4, 5, 6]) }],
   },
 ];

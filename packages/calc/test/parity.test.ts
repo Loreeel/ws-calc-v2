@@ -120,7 +120,25 @@ const OWN_TALENTS = new Set([
   // «Глаз дракона»: в архиве игры (skills.csd, навык 113) — точность 7…18% на 4 уровнях; у старого сайта — +14% силы
   // навыков на одном уровне. Расчёт урона Мага с этим навыком теперь без 14% силы навыков.
   "mage_dragon_eye",
+  // Обновление игры 13.7.2 (архив 2026-12-15): у этих талантов Мага изменился смысл (описание в talents.csd).
+  // «Магмовая глыба» — теперь усиление «Силы навыков» «Ледяной стрелы» (числа нет, effect: null), «Яростное
+  // пламя +» ветки — сила навыка вместо силы «Испепеления», гильдий — шанс «Горения» (на урон не влияет).
+  "mage_magma_boulder",
+  "mage_raging_flame_plus_pyro",
+  "mage_raging_flame_plus_adventurers_guild",
+  "mage_raging_flame_plus_mages_guild",
+  "mage_raging_flame_plus_almahada_guild",
+  // Те же числа, новые описания игры: «Пироманьяк» — только с «Магмовой глыбой», «Магия природы» — «Сила навыков»
+  // от «Смертоносности розы»
+  "mage_pyromaniac",
+  "mage_nature_magic",
 ]);
+
+/**
+ * Навыки Мага в 13.7.2: «Яростное пламя» 150…250% и «Испепеление» +15…30%, «Аура огня» — периодическое «Горение»
+ * 25 / 29 / 34 / 40%. Данные старого сайта для Мага заменяются новыми, формулы Мага по-прежнему сравниваются.
+ */
+const ARCHIVE_SKILL_CLASSES = ["mage"];
 
 /** Классы, сверенные с архивом игры: данные и формулы — свои */
 const REVIEWED = ["seeker", "paladin", "priest", "templar", "blade_dancer", "ranger", "druid", "warden", "beastmaster"];
@@ -147,7 +165,7 @@ describe("паритет со старым сайтом", { skip: legacyAvailabl
       old.WS_TALENTS[cls] = list.map((t) => (own(t) ? plain(t) : oldList.find((o) => o.id === t.id) ?? plain(t)));
     }
     const oldClasses = old.WS_CLASSES as { id: string; skills: unknown }[];
-    for (const id of REVIEWED) oldClasses.find((c) => c.id === id)!.skills = plain(calc.WS_CLASSES.find((c) => c.id === id)!.skills);
+    for (const id of [...REVIEWED, ...ARCHIVE_SKILL_CLASSES]) oldClasses.find((c) => c.id === id)!.skills = plain(calc.WS_CLASSES.find((c) => c.id === id)!.skills);
   }
   // Формулы своими тестами: сверенные классы и Легион — у него теперь фракционные навыки «Сила гор» / «Преданность»
   // (FACTION_PASSIVES), которых у старого сайта не было; остальное у Легиона — заглушки навыков.

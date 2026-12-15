@@ -5,6 +5,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PixelCheckbox } from "@/components/form";
 import { getJson } from "./api";
 import { useCalc, useCalcState } from "./state/store";
+import { BooksPanel } from "./features/books/BooksPanel";
 import { BuffsPanel } from "./features/BuffsPanel";
 import { ClassPanel } from "./features/ClassPanel";
 import { DebugPanel } from "./features/DebugPanel";
@@ -77,6 +78,7 @@ export function App() {
                 <TabsTrigger value="stats">Основная</TabsTrigger>
                 <TabsTrigger value="gear">Экипировка</TabsTrigger>
                 <TabsTrigger value="talents">Навыки и таланты</TabsTrigger>
+                <TabsTrigger value="books">Учебники</TabsTrigger>
                 <TabsTrigger value="buffs">Бафы</TabsTrigger>
                 <TabsTrigger value="params">Параметры</TabsTrigger>
               </TabsList>
@@ -88,6 +90,9 @@ export function App() {
               </TabsContent>
               <TabsContent value="talents" className="pt-3">
                 <TalentsPanel />
+              </TabsContent>
+              <TabsContent value="books" className="pt-3">
+                <BooksPanel />
               </TabsContent>
               <TabsContent value="buffs" className="pt-3">
                 <BuffsPanel />

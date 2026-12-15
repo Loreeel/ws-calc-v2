@@ -1,18 +1,17 @@
 /*
- * Внеклассовые учебники (из архива игры): какие взяты в билд, уровень, «условие выполнено» для учебников
- * с условием. Сначала — те, что влияют на расчёт (сила критического урона, пробивная способность, сила навыков,
- * физическая и магическая сила), затем остальные: их можно отметить для сборки.
+ * Вкладка «Учебники»: внеклассовые учебники из архива игры. Активных в билде игры — не больше BOOK_SLOTS (15), как
+ * ячеек в окне игры; бонус дают только они. Сверху — активные, затем те, что влияют на расчёт (сила критического
+ * урона, пробивная способность, сила навыков, физическая и магическая сила), затем остальные.
+ * Учебники с условием считаются, только если отмечено «условие выполнено».
  */
 import { useMemo, useState } from "react";
-import { bookEffect, bookText, GAME_BOOKS, setBook, setBookCondition, type GameBook } from "@wscalc/calc";
+import { activeBookCount, BOOK_SLOTS, bookEffect, bookText, GAME_BOOKS, setBook, setBookCondition, type GameBook } from "@wscalc/calc";
 import { GameIcon } from "@/components/GameIcon";
 import { Hint, PixelCheckbox, PixelSelect, SectionTitle } from "@/components/form";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { useCalc, useCalcState } from "@/state/store";
-
-/** Сколько учебников активно в билде игры (ячейки 1–15) */
-const BOOK_SLOTS = 15;
 
 const TARGET_NAMES: Record<string, string> = {
   critDamagePower: "сила критического урона",
@@ -21,15 +20,22 @@ const TARGET_NAMES: Record<string, string> = {
   power: "физическая и магическая сила",
 };
 
-function BookRow({ book }: { book: GameBook }) {
+function BookRow({ book, full }: { book: GameBook; full: boolean }) {
   const state = useCalcState();
   const mutate = useCalc((x) => x.mutate);
   const level = state.books?.[book.id] ?? 0;
   const effect = bookEffect(book, Math.max(level, 1));
   const conditionOn = !!state.bookConditions?.includes(book.id);
+  const blocked = level === 0 && full;
   return (
     <li className={cn("flex items-start gap-3 border-b py-2 last:border-0", level === 0 && "opacity-70")}>
-      <PixelCheckbox aria-label={book.name} checked={level > 0} onChange={(on) => mutate((s) => setBook(s, book.id, on ? Math.max(level, 1) : 0))} />
+      <PixelCheckbox
+        aria-label={book.name}
+        checked={level > 0}
+        disabled={blocked}
+        title={blocked ? `Уже ${BOOK_SLOTS} активных — снимите один, чтобы взять этот` : undefined}
+        onChange={(on) => mutate((s) => void setBook(s, book.id, on ? Math.max(level, 1) : 0))}
+      />
       <GameIcon id={book.icon} size={32} className="mt-0.5 shrink-0 rounded-sm" />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex flex-wrap items-center gap-2">
@@ -39,13 +45,13 @@ function BookRow({ book }: { book: GameBook }) {
               {TARGET_NAMES[effect.target] ?? effect.target}
             </span>
           )}
-          {book.max > 1 && (
+          {book.max > 1 && level > 0 && (
             <PixelSelect
               className="ml-auto w-20"
               aria-label={`${book.name}: уровень`}
-              value={Math.max(level, 1)}
+              value={level}
               options={Array.from({ length: book.max }, (_, i) => [i + 1, `ур. ${i + 1}`] as const)}
-              onChange={(l) => mutate((s) => setBook(s, book.id, l))}
+              onChange={(l) => mutate((s) => void setBook(s, book.id, l))}
             />
           )}
         </div>
@@ -61,35 +67,78 @@ function BookRow({ book }: { book: GameBook }) {
   );
 }
 
+function BookList({ title, hint, books, full }: { title: string; hint?: string; books: GameBook[]; full: boolean }) {
+  if (!books.length) return null;
+  return (
+    <section className="flex flex-col gap-1">
+      <SectionTitle aside={<span className="text-xs text-muted-foreground">{books.length}</span>}>{title}</SectionTitle>
+      {hint && <Hint>{hint}</Hint>}
+      <ul className="surface px-3">
+        {books.map((b) => (
+          <BookRow key={b.id} book={b} full={full} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export function BooksPanel() {
   const state = useCalcState();
+  const mutate = useCalc((x) => x.mutate);
   const [query, setQuery] = useState("");
-  const taken = Object.keys(state.books ?? {}).length;
-  const [inCalc, other] = useMemo(() => {
+  const taken = activeBookCount(state);
+  const full = taken >= BOOK_SLOTS;
+  const [active, inCalc, other] = useMemo(() => {
     const q = query.trim().toLowerCase();
     const list = GAME_BOOKS.filter((b) => !q || b.name.toLowerCase().includes(q) || b.desc.toLowerCase().includes(q));
-    const has = (b: GameBook) => (state.books?.[b.id] ? 0 : 1);
-    const sorted = [...list].sort((a, b) => has(a) - has(b));
-    return [sorted.filter((b) => bookEffect(b)), sorted.filter((b) => !bookEffect(b))];
+    const on = (b: GameBook) => !!state.books?.[b.id];
+    return [list.filter(on), list.filter((b) => !on(b) && bookEffect(b)), list.filter((b) => !on(b) && !bookEffect(b))];
   }, [query, state.books]);
 
   return (
     <div className="flex flex-col gap-3">
-      <Hint>
-        Внеклассовые учебники из игры. В билде игры активно до {BOOK_SLOTS}; бонус дают только активные. Взято: {taken}
-        {taken > BOOK_SLOTS ? ` — больше, чем можно в игре` : ""}. Если характеристики на вкладке «Основная» взяты из игры
-        (перенос из ddmeter), учебники в них уже учтены — их прибавку калькулятор вычитает при переносе.
-      </Hint>
+      <div className="surface flex flex-col gap-2 px-3 py-2">
+        <div className="flex items-center gap-3">
+          <span className="text-sm">
+            Активные учебники: <span className={cn("font-semibold", full ? "text-primary" : "text-foreground")}>{taken}</span> из {BOOK_SLOTS}
+          </span>
+          {taken > 0 && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="ml-auto"
+              onClick={() => mutate((s) => Object.keys(s.books ?? {}).forEach((id) => setBook(s, Number(id), 0)))}
+            >
+              Снять все
+            </Button>
+          )}
+        </div>
+        <div
+          className="h-1.5 overflow-hidden rounded-full bg-muted"
+          role="meter"
+          aria-label="Активные учебники"
+          aria-valuemin={0}
+          aria-valuemax={BOOK_SLOTS}
+          aria-valuenow={taken}
+        >
+          <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${Math.min(100, (taken / BOOK_SLOTS) * 100)}%` }} />
+        </div>
+        <Hint>
+          Как в игре: бонус дают только активные учебники, их не больше {BOOK_SLOTS}.{" "}
+          {full ? "Все ячейки заняты — чтобы взять другой учебник, снимите один из активных. " : ""}
+          Перенос из ddmeter («Мой персонаж» → «Перенести в калькулятор») ставит активные учебники билда с их уровнями.
+          Если характеристики на вкладке «Основная» введены из окна игры, учебники в них уже учтены.
+        </Hint>
+      </div>
       <Input aria-label="Поиск учебника" placeholder="Название или эффект" value={query} onChange={(e) => setQuery(e.target.value)} />
-      <section className="flex flex-col gap-1">
-        <SectionTitle>Влияют на расчёт</SectionTitle>
-        <ul className="surface px-3">{inCalc.map((b) => <BookRow key={b.id} book={b} />)}</ul>
-      </section>
-      <section className="flex flex-col gap-1">
-        <SectionTitle>Остальные</SectionTitle>
-        <Hint>На урон не влияют (или калькулятор этот параметр пока не считает) — отмечаются для сборки.</Hint>
-        <ul className="surface px-3">{other.map((b) => <BookRow key={b.id} book={b} />)}</ul>
-      </section>
+      <BookList title="Активные" books={active} full={full} />
+      <BookList title="Влияют на расчёт" books={inCalc} full={full} />
+      <BookList
+        title="Остальные"
+        hint="На урон не влияют (или калькулятор этот параметр пока не считает) — отмечаются для сборки."
+        books={other}
+        full={full}
+      />
     </div>
   );
 }

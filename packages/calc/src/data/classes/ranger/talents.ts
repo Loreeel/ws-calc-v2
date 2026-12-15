@@ -50,16 +50,18 @@ export const WS_RANGER_TALENTS: Talent[] = [
     name: "Гильдия Ассасинов: Мстительный выстрел +",
     category: "talents_minor",
     maxLevel: 2,
-    description: "Увеличивает множитель от % ДД у «Мстительного выстрела» на 1.5% / 3% (по уровням 1-2).",
-    effect: { type: "skillPowerScalingBonus", skills: ["ranger_vengeful_shot"], baseValue: 1.5, valuePerLevel: 1.5 }
+    description: "Увеличивает множитель от % ДД периодического урона «Мстительного выстрела» на 1.5% / 3% (по уровням 1-2).",
+    note: "13.7.2: в игре теперь «сила эффекта от физической силы» (в тексте игры — «Горение», у навыка это «Кровотечение»). Числа — из записи до обновления.",
+    effect: { type: "skillPowerScalingBonus", skills: ["ranger_vengeful_shot"], part: "secondary", baseValue: 1.5, valuePerLevel: 1.5 }
   },
   {
     id: "ranger_vengeful_shot_plus_massive_barrage",
     name: "Массивный обстрел: Мстительный выстрел +",
     category: "talents_minor",
     maxLevel: 3,
-    description: "Увеличивает множитель от % ДД у кровотечения «Мстительного выстрела» на 1% / 2% / 3% (по уровням 1-3) — в игре «прирост силы периодического урона».",
-    effect: { type: "skillPowerScalingBonus", skills: ["ranger_vengeful_shot"], part: "secondary", baseValue: 1, valuePerLevel: 1 }
+    description: "Увеличивает множитель от % ДД «Мстительного выстрела» (удара и кровотечения) на 1% / 2% / 3% (по уровням 1-3).",
+    note: "13.7.2: прежде усиливал только кровотечение, теперь в игре — «прирост силы навыка». Числа — из записи до обновления.",
+    effect: { type: "skillPowerScalingBonus", skills: ["ranger_vengeful_shot"], baseValue: 1, valuePerLevel: 1 }
   },
   {
     id: "ranger_aimed_shooting",

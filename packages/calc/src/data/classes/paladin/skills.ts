@@ -37,15 +37,11 @@ export const WS_PALADIN_SKILLS: Skill[] = [
     }
   },
   {
-    id: "paladin_solar_seal", name: "Солнечная печать", type: "physical", maxLevel: 4, damageDelivery: "instant",
-    note: "Тип урона — по преобладающей силе (берётся больший вклад).",
+    id: "paladin_solar_seal", name: "Солнечная печать", type: "magic", maxLevel: 4, damageDelivery: "instant",
+    note: "Архив игры 13.7.2 (106): только магический урон, %5 маг. силы (физического варианта больше нет).",
     damageFormula: {
       baseByLevel: { 1: 0, 2: 0, 3: 0, 4: 0 },
-      hybridPercentByLevel: {
-        combine: "max",
-        physical: { 1: 170, 2: 180, 3: 200, 4: 220 },
-        magic: { 1: 180, 2: 200, 3: 220, 4: 250 }
-      }
+      percentByLevel: { 1: 180, 2: 200, 3: 220, 4: 250 }
     }
   },
   {

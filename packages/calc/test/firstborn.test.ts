@@ -78,12 +78,17 @@ describe("Рейнджер", () => {
     assert.equal(entry(s, "Прицельная стрельба"), 20);
   });
 
-  it("кровотечение «Мстительного выстрела» — периодический урон, «Массивный обстрел +» — только к нему", () => {
+  it("кровотечение «Мстительного выстрела» — периодический урон; «Массивный обстрел +» (13.7.2) — к удару и кровотечению, гильдия Ассасинов — только к кровотечению", () => {
     const s = make("ranger");
     const before = breakdown(s, "ranger_vengeful_shot", 4);
+    setTalentLevel(s, "ranger_vengeful_shot_plus_assassins_guild", 2);
+    const guild = breakdown(s, "ranger_vengeful_shot", 4);
+    assert.equal(guild.final, before.final);
+    assert.ok(guild.secondary!.final > before.secondary!.final);
+    setTalentLevel(s, "ranger_vengeful_shot_plus_assassins_guild", 0);
     setTalentLevel(s, "ranger_vengeful_shot_plus_massive_barrage", 3);
     const after = breakdown(s, "ranger_vengeful_shot", 4);
-    assert.equal(after.final, before.final);
+    assert.ok(after.final > before.final);
     assert.ok(after.secondary!.final > before.secondary!.final);
     setTalentLevel(s, "long_death", 4);
     assert.equal(r2(breakdown(s, "ranger_vengeful_shot", 4).secondary!.final / after.secondary!.final), 1.02);
@@ -96,10 +101,10 @@ describe("Друид, Ловчий", () => {
     assert.equal(baseLine(breakdown(s, "druid_lightning", 5)), r2(155 + getEffectiveStats(s).magicPower! * 1.55));
   });
 
-  it("Лунное касание: 140 ед. + 200%; Аура леса — периодическая; Двойная концентрация +24% крит. урона", () => {
+  it("Лунное касание: 140 ед. + 200% маг. + 150% физ. силы (13.7.2); Аура леса — периодическая; Двойная концентрация +24% крит. урона", () => {
     const s = make("beastmaster");
     const eff = getEffectiveStats(s);
-    assert.equal(baseLine(breakdown(s, "beastmaster_moon_touch", 5)), r2(140 + eff.magicPower! * 2));
+    assert.equal(baseLine(breakdown(s, "beastmaster_moon_touch", 5)), r2(140 + eff.magicPower! * 2 + eff.physPower! * 1.5));
     assert.equal(skillOf("beastmaster", "beastmaster_forest_aura").damageDelivery, "periodic");
     const crit = getCritDamageMultiplier(s);
     setTalentLevel(s, "beastmaster_double_concentration", 4);
@@ -108,12 +113,9 @@ describe("Друид, Ловчий", () => {
     assert.equal(r2(getCritDamageMultiplier(s) - crit), 0.12);
   });
 
-  it("стаки навыков: Аура леса +5% за удар по Луне до 20%; Лунный свет — урон за каждый из 3 эффектов", () => {
+  it("стаки навыков: у Ауры леса с 13.7.2 нет стаков от ударов по Луне; Лунный свет — урон за каждый из 3 эффектов", () => {
     const s = make("beastmaster");
-    const full = breakdown(s, "beastmaster_forest_aura", 4).final;
-    const none = breakdown(s, "beastmaster_forest_aura", 4, { stacks: 0 }).final;
-    assert.equal(r2(full / none), 1.2);
-    assert.equal(r2(breakdown(s, "beastmaster_forest_aura", 4, { stacks: 2 }).final / none), 1.1);
+    assert.equal(skillOf("beastmaster", "beastmaster_forest_aura").damageFormula!.stacks, undefined);
     const one = breakdown(s, "beastmaster_moonlight", 4).final;
     assert.equal(r2(breakdown(s, "beastmaster_moonlight", 4, { stacks: 3 }).final / one), 3);
   });

@@ -20,15 +20,20 @@ export const WS_WARDEN_SKILLS: Skill[] = [
   },
   {
     id: "warden_powerful_lunge", name: "Мощный выпад", type: "physical", maxLevel: 4, damageDelivery: "instant",
-    note: "baseByLevel не подтверждён — принят за 0.",
+    note: "Архив игры 13.7.2 (228): основная цель — %3 физ. силы, но на 20% физ. силы меньше за каждого задетого противника (не ниже %1); противники рядом — %1. Показан урон по одной цели.",
     damageFormula: {
       baseByLevel: { 1: 0, 2: 0, 3: 0, 4: 0 },
-      percentByLevel: { 1: 185, 2: 210, 3: 240, 4: 280 }
+      percentByLevel: { 1: 185, 2: 210, 3: 240, 4: 280 },
+      secondary: {
+        label: "Противники рядом с целью",
+        baseByLevel: { 1: 0, 2: 0, 3: 0, 4: 0 },
+        percentByLevel: { 1: 80, 2: 95, 3: 115, 4: 140 }
+      }
     }
   },
   {
     id: "warden_shield_throw", name: "Бросок щита", type: "physical", maxLevel: 4, damageDelivery: "instant",
-    note: "baseByLevel не подтверждён — принят за 0.",
+    note: "Архив игры 13.7.2 (230): урон и оглушение — цели и всем противникам в радиусе 1 ярда (PvP до 1–2 целей, PvE до 1–3).",
     damageFormula: {
       baseByLevel: { 1: 0, 2: 0, 3: 0, 4: 0 },
       percentByLevel: { 1: 150, 2: 160, 3: 180, 4: 200 }

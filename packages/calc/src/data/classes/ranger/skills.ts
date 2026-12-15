@@ -57,7 +57,7 @@ export const WS_RANGER_SKILLS: Skill[] = [
   },
   {
     id: "ranger_vengeful_shot", name: "Мстительный выстрел", type: "physical", maxLevel: 4, damageDelivery: "instant",
-    note: "Кровотечение получают и противники рядом (по очереди), каждая следующая цель — на 10% меньше.",
+    note: "Архив игры 13.7.2 (584): от атаки нельзя уклониться и её нельзя заблокировать; неснимаемое кровотечение получают и противники рядом (по очереди), без уменьшения урона.",
     damageFormula: {
       baseByLevel: { 1: 0, 2: 0, 3: 0, 4: 0 },
       percentByLevel: { 1: 70, 2: 80, 3: 90, 4: 100 },
@@ -65,7 +65,7 @@ export const WS_RANGER_SKILLS: Skill[] = [
         label: "Кровотечение (тик раз в 2 сек., 5 тиков)",
         delivery: "periodic",
         baseByLevel: { 1: 0, 2: 0, 3: 0, 4: 0 },
-        percentByLevel: { 1: 20, 2: 30, 3: 40, 4: 50 }
+        percentByLevel: { 1: 40, 2: 60, 3: 80, 4: 100 }
       }
     }
   },

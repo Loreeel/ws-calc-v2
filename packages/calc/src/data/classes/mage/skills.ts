@@ -66,23 +66,23 @@ export const WS_MAGE_SKILLS: Skill[] = [
   },
   {
     id: "mage_raging_flame", name: "Яростное пламя", type: "magic", maxLevel: 4, damageDelivery: "instant",
-    note: "baseByLevel не подтверждён игроком — принят за 0, реальны только percentByLevel.",
+    note: "Архив игры 13.7.2 (165): %3 маг. силы цели и всем в радиусе 1 ярда; от урона нельзя уклониться и его нельзя заблокировать. «Испепеление» на основной цели — +%6 входящего урона.",
     damageFormula: {
       baseByLevel: { 1: 0, 2: 0, 3: 0, 4: 0 },
-      percentByLevel: { 1: 100, 2: 110, 3: 120, 4: 135 }
+      percentByLevel: { 1: 150, 2: 170, 3: 200, 4: 250 }
     },
     // Дебафф "повышенный урон по цели" — не привязан к урону самого навыка, выбирается
     // отдельно в панели "Цель" (см. js/ui-target.js, state.targetDebuffs) со СВОИМ уровнем
     // (1-4, независимым от уровня навыка в карточке "Навыки"). Применяется как ФИНАЛЬНЫЙ
     // множитель ко ВСЕМУ урону по цели (любым навыком), см. getTargetDebuffDamageBonusPercent.
-    debuffDamageTakenByLevel: { 1: 5, 2: 10, 3: 15, 4: 20 }
+    debuffDamageTakenByLevel: { 1: 15, 2: 20, 3: 25, 4: 30 }
   },
   {
-    id: "mage_fire_aura", name: "Аура огня", type: "magic", maxLevel: 4, damageDelivery: "instant",
-    note: "baseByLevel не подтверждён игроком — принят за 0, реальны только percentByLevel.",
+    id: "mage_fire_aura", name: "Аура огня", type: "magic", maxLevel: 4, damageDelivery: "periodic",
+    note: "Архив игры 13.7.2 (383): с шансом 30% при мгновенном уроне накладывает «Горение» на 6 сек., тик раз в 2 сек. (3 тика), показан один тик. «Огненный шар», «Яростное пламя» и «Ледяная стрела» с «Магмовой глыбой» накладывают его с шансом на 30% выше.",
     damageFormula: {
       baseByLevel: { 1: 0, 2: 0, 3: 0, 4: 0 },
-      percentByLevel: { 1: 25, 2: 30, 3: 35, 4: 40 }
+      percentByLevel: { 1: 25, 2: 29, 3: 34, 4: 40 }
     }
   },
   {
