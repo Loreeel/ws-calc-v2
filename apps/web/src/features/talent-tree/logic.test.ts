@@ -137,21 +137,24 @@ describe("дерево талантов Искателя", () => {
     setNodeRank(s, sd, tree, node(tree, 660), 1); // Беспощадность: Ожесточение +
     assert.equal(currentArea(s, "branch"), "seeker_ruthlessness");
     assert.equal(s.talents.seeker_slash_plus_righteous_fury, undefined);
-    assert.equal(s.talents.seeker_hardening_plus, 1);
+    assert.equal(s.treePicks?.["21:660"], 1);
     assert.equal(nodeKey(tree, node(tree, 660)), "21:660");
   });
 });
 
-describe("деревья Избранных и Перворождённых", () => {
+describe("привязки деревьев классов", () => {
   for (const [classId, treeId, count] of [
     ["paladin", 17, 4], ["priest", 26, 6], ["templar", 13, 4],
-    ["blade_dancer", 22, 4], ["ranger", 23, 3], ["druid", 27, 4], ["warden", 18, 4], ["beastmaster", 39, 2],
+    ["blade_dancer", 22, 4], ["ranger", 23, 2], ["druid", 27, 4], ["warden", 18, 3], ["beastmaster", 39, 2],
+    // Легион: ключевые таланты веток, «Навык +» считает skill-plus.ts
+    ["barbarian", 19, 1], ["rogue", 15, 2], ["shaman", 28, 1], ["hunter", 24, 0], ["chieftain", 12, 4],
+    ["death_knight", 20, 2], ["necromancer", 29, 3], ["warlock", 25, 2], ["charmer", 31, 3], ["reaper", 40, 1],
   ] as const) {
     it(`${classId}: привязки указывают на существующие узлы и таланты калькулятора`, () => {
       const d = getGameData(classId)!;
       const s = buildDefaultState();
       selectClass(s, classId);
-      const own = Object.keys(d.binding.talents).filter((k) => k.startsWith(`${treeId}:`) && !/^\d+:(45|140|141|142|157|159|161|163|52|150|463|464|528|535|51|53|478|479)$/.test(k));
+      const own = Object.keys(d.binding.talents).filter((k) => k.startsWith(`${treeId}:`) && !/^\d+:(45|140|141|142|157|159|161|163|52|150|463|464|528|535|51|53|478|479|480|481)$/.test(k));
       assert.equal(own.length, count);
       for (const [key, talentId] of Object.entries(d.binding.talents)) {
         const [t, n] = key.split(":").map(Number);

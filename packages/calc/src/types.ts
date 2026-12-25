@@ -18,8 +18,18 @@ export interface DamageFormula {
   hybridPercentByLevel?: {
     physical: ByLevel;
     magic: ByLevel;
-    combine?: "sum" | "max";
+    /** sum — складываются; max — большее из двух; dominant — тип урона по преобладающей силе персонажа */
+    combine?: "sum" | "max" | "dominant";
   };
+  /** Фиксированная часть у dominant, своя у каждого типа урона (вместо baseByLevel) */
+  hybridBaseByLevel?: { physical: ByLevel; magic: ByLevel };
+  /** Эта часть урона есть, только если у персонажа преобладает эта сила */
+  onlyIfDominant?: DamageType;
+  /** Пробивная способность этой части урона выше на столько пунктов (…IfDominant — если преобладает эта сила) */
+  penetrationByLevel?: ByLevel;
+  penetrationIfDominant?: DamageType;
+  /** Прибавка урона, формулы которой нет в описании игры: % вводится у навыка (SkillConfig.manualBonus) */
+  manualBonus?: { label: string; hint: string };
   /** Второй источник урона навыка */
   secondary?: DamageFormula;
   /** Тип нанесения этой части урона, если он не как у навыка (напр. кровотечение от мгновенной атаки) */
@@ -49,6 +59,8 @@ export interface Skill {
   mirrorsSkills?: string[];
   /** Информационное поле, в расчёте не участвует */
   debuff?: Record<string, unknown>;
+  /** Урон таланта, а не навыка: на карточке без уровня (SKILL_GAME_TALENT_IDS) */
+  fromTalent?: true;
   healBasedDamage?: { percentOfHeal: number; capPercentMaxHp: number };
 }
 
@@ -70,6 +82,16 @@ export type TalentEffectType =
   | "missingHpStackStatPercent"
   | "missingHpStackBonusPercent"
   | "talentEffectPercent"
+  /** Пробивная способность навыков с мгновенным или периодическим уроном (deliveryType), пункты */
+  | "deliveryPenetrationPercent"
+  /** Прибавка к условному урону навыка (DamageFormula.conditional), пункты */
+  | "skillConditionalPercent"
+  /** +percentPerStack% урона за каждые stackHpStepByLevel % недостающего здоровья цели (ввод — talentInputs) */
+  | "targetMissingHpDamagePercent"
+  /** «Сила навыков» действует на урон навыков skills на столько % сильнее */
+  | "skillPowerEffectPercent"
+  /** База силы stat увеличивается на % от базы другой силы («Консонанс», «Крещение тьмой») */
+  | "basePowerFromOther"
   /** Эффект вне расчёта (защита, контроль): стаки выставляются, итог — текстом (stackText) */
   | "info";
 
@@ -108,6 +130,8 @@ export interface TalentEffect {
    * талантов (talentInputs[id]: 1 — действует, 0 — нет; по умолчанию действует). Значение — подпись переключателя.
    */
   toggle?: string;
+  /** Переключатель выключен, пока его не включили (эффект редкий: невидимость, срабатывание с шансом) */
+  toggleOff?: true;
   /** Итог стаков текстом, {v} — значение × стаки (напр. «здоровье +{v}%») */
   stackText?: string;
   /** statPercent: те же проценты ещё и к этим статам */
@@ -218,6 +242,8 @@ export interface Relic {
   description?: string;
   /** % к силе критического урона навыка */
   critDamagePercent?: number;
+  /** Пункты к пробивной способности навыка */
+  penetrationPercent?: number;
   /** % к физической или магической силе персонажа, пока действует срабатывание (отметка SkillRelicRef.active) */
   powerBuff?: { type: DamageType; percent: number; trigger: string };
 }

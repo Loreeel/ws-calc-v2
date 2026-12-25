@@ -12,6 +12,7 @@ import {
   getMissingHpStacks,
   getPlayerCountPercent,
   getTalentEffectValue,
+  getTargetMissingHpPercent,
   getTalentStacks,
   getTalentPercentValue,
   isTalentToggleOn,
@@ -129,6 +130,9 @@ function TalentInput({ t, list, state, level }: { t: Talent; list: Talent[]; sta
     value = missingHp;
     disabled = !!forcer;
     result = `≈${stacks} стак. (+${round2(total)}%)` + (forcer ? ` · зафиксировано «${forcer.name}»` : "");
+  } else if (eff.type === "targetMissingHpDamagePercent") {
+    label = "Недостающее здоровье цели, %";
+    result = `+${round2(getTargetMissingHpPercent(t, state))}% урона`;
   } else if (eff.type === "targetHpBelowDamagePercent") {
     const isAbove = eff.direction === "above";
     const active = isAbove ? raw > eff.threshold! : raw > 0 && raw < eff.threshold!;
@@ -176,7 +180,7 @@ function TalentToggle({ t, state }: { t: Talent; state: CalcState }) {
 /** Прочие части эффекта таланта (extraEffects): «Также: Точность +9%» */
 function TalentExtras({ t, state, level }: { t: Talent; state: CalcState; level: number }) {
   const parts = (t.extraEffects ?? []).map((e) => {
-    const name = e.type === "allSkillsCritDamagePercent" ? "Сила крит. урона" : (e.stat && paramById(e.stat)?.name) || e.stat || e.type;
+    const name = e.type === "allSkillsCritDamagePercent" ? "Сила крит. урона" : e.type === "basePowerFromOther" ? (e.stat === "magicPower" ? "Маг. сила от базовой физической" : "Физ. сила от базовой магической") : (e.stat && paramById(e.stat)?.name) || e.stat || e.type;
     return `${name} +${round2(getTalentEffectValue(t, e, level || 1, state))}%`;
   });
   if (!parts.length) return null;
@@ -205,6 +209,7 @@ function TalentRow({ t, list }: { t: Talent; list: Talent[] }) {
     t.effect &&
     (!!t.effect.maxStacks ||
       t.effect.type === "missingHpStackStatPercent" ||
+      t.effect.type === "targetMissingHpDamagePercent" ||
       t.effect.type === "targetHpBelowDamagePercent" ||
       t.effect.type === "playerCountBothPowerPercent");
 

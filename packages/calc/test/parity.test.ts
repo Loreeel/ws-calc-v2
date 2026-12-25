@@ -80,7 +80,7 @@ function randomState(classId: string, r: Rng): CalcState {
     battle: { active: r.bool() },
     groupBuffs: Object.fromEntries(calc.WS_GROUP_BUFFS.map((b) => [b.id, r.bool(0.4)])),
   };
-  s.targetId = r.pick(calc.WS_TARGETS.map((t) => t.id));
+  s.targetId = r.pick(OLD_TARGETS.map((t) => t.id));
 
   const cls = calc.WS_CLASSES.find((c) => c.id === classId)!;
   for (const sk of cls.skills) {
@@ -121,13 +121,9 @@ const OWN_TALENTS = new Set([
   // навыков на одном уровне. Расчёт урона Мага с этим навыком теперь без 14% силы навыков.
   "mage_dragon_eye",
   // Обновление игры 13.7.2 (архив 2026-12-15): у этих талантов Мага изменился смысл (описание в talents.csd).
-  // «Магмовая глыба» — теперь усиление «Силы навыков» «Ледяной стрелы» (числа нет, effect: null), «Яростное
-  // пламя +» ветки — сила навыка вместо силы «Испепеления», гильдий — шанс «Горения» (на урон не влияет).
+  // «Магмовая глыба» — теперь «Сила навыков» действует на «Ледяную стрелу» на 75% сильнее. «Яростное пламя +» в игре
+  // больше нет: на его местах «Ледяная стрела +» и «Аура огня +» (features/params/skill-plus.ts).
   "mage_magma_boulder",
-  "mage_raging_flame_plus_pyro",
-  "mage_raging_flame_plus_adventurers_guild",
-  "mage_raging_flame_plus_mages_guild",
-  "mage_raging_flame_plus_almahada_guild",
   // Те же числа, новые описания игры: «Пироманьяк» — только с «Магмовой глыбой», «Магия природы» — «Сила навыков»
   // от «Смертоносности розы»
   "mage_pyromaniac",
@@ -140,8 +136,18 @@ const OWN_TALENTS = new Set([
  */
 const ARCHIVE_SKILL_CLASSES = ["mage"];
 
+/** Легион: у старого сайта — заглушки «Навык 1 / Навык 2», здесь — навыки и таланты из игры (legion.test.ts) */
+const LEGION = calc.WS_CLASSES.filter((c) => c.union === "legion").map((c) => c.id);
+
 /** Классы, сверенные с архивом игры: данные и формулы — свои */
-const REVIEWED = ["seeker", "paladin", "priest", "templar", "blade_dancer", "ranger", "druid", "warden", "beastmaster"];
+const REVIEWED = ["seeker", "paladin", "priest", "templar", "blade_dancer", "ranger", "druid", "warden", "beastmaster", ...LEGION];
+
+/**
+ * Цели старого сайта. «Игрок (PvP)» — новая: свои проценты навыков, устойчивость, свирепость, база крита 1.5
+ * (target.test.ts). Защита цели у старого сайта в расчёте не участвовала; здесь участвует, если её ввести, поэтому в
+ * случайных сборках она нулевая, как у старого сайта по умолчанию.
+ */
+const OLD_TARGETS = calc.WS_TARGETS.filter((t) => t.id !== calc.PLAYER_TARGET);
 
 describe("паритет со старым сайтом", { skip: legacyAvailable ? false : `старый сайт не найден: ${legacyRoot}` }, () => {
   const old = legacyAvailable ? loadLegacy() : null;
@@ -166,17 +172,18 @@ describe("паритет со старым сайтом", { skip: legacyAvailabl
     }
     const oldClasses = old.WS_CLASSES as { id: string; skills: unknown }[];
     for (const id of [...REVIEWED, ...ARCHIVE_SKILL_CLASSES]) oldClasses.find((c) => c.id === id)!.skills = plain(calc.WS_CLASSES.find((c) => c.id === id)!.skills);
+    // Типы урона классов Легиона: у старого сайта у всех стояли оба
+    for (const id of LEGION) (oldClasses.find((c) => c.id === id) as unknown as { damageTypes: unknown }).damageTypes = plain(calc.WS_CLASSES.find((c) => c.id === id)!.damageTypes);
   }
-  // Формулы своими тестами: сверенные классы и Легион — у него теперь фракционные навыки «Сила гор» / «Преданность»
-  // (FACTION_PASSIVES), которых у старого сайта не было; остальное у Легиона — заглушки навыков.
-  const OWN_FORMULAS = new Set([...REVIEWED, ...calc.WS_CLASSES.filter((c) => c.union === "legion").map((c) => c.id)]);
+  // Формулы своими тестами: сверенные классы
+  const OWN_FORMULAS = new Set(REVIEWED);
   // Мутаторы: Искатель — ветки дерева (TALENT_BRANCH_IDS), которых старый сайт не знает
   const OWN_MUTATORS = new Set(["seeker"]);
 
   it("данные совпадают", () => {
     assert.deepEqual(plain(calc.WS_CLASSES), plain(old.WS_CLASSES));
     assert.deepEqual(plain(calc.WS_TALENTS), plain(old.WS_TALENTS));
-    assert.deepEqual(plain(calc.WS_TARGETS), plain(old.WS_TARGETS));
+    assert.deepEqual(plain(OLD_TARGETS), plain(old.WS_TARGETS));
     assert.deepEqual(plain(calc.WS_RELICS), plain(old.WS_RELICS));
     assert.deepEqual(plain(calc.WS_DAMAGE_GRID), plain(old.WS_DAMAGE_GRID));
     assert.deepEqual(plain(calc.WS_POTION_OPTIONS), plain(old.WS_POTION_OPTIONS));

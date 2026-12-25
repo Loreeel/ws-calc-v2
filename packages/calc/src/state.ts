@@ -43,6 +43,8 @@ export interface SkillConfig {
   targetMissingHp?: number;
   /** Стаков у навыка (DamageFormula.stacks) */
   stacks?: number;
+  /** Прибавка урона, введённая вручную, % (DamageFormula.manualBonus) */
+  manualBonus?: number;
 }
 
 export interface TargetDebuffState {
@@ -72,6 +74,21 @@ export interface TargetStats {
   resilience: number;
   /** Прямой срез урона (резист) */
   flatReduction: number;
+  /** Прочее снижение входящего урона у цели, % (умножается на остальные) */
+  damageReduction?: number;
+}
+
+/** Прибавки к одному навыку или пассивному навыку от узлов деревьев */
+export interface DerivedSkillBonus {
+  /** Пункты к % от силы; без уточнений — ко всем частям урона навыка */
+  scaling?: {
+    value: number;
+    power?: DamageType;
+    delivery?: "instant" | "periodic";
+    part?: "primary" | "secondary" | "conditional";
+  }[];
+  /** Пункты к эффекту навыка; effect — характеристика, "damageTaken", "defence", "damage" или "*" (весь эффект) */
+  effects?: { value: number; effect: string }[];
 }
 
 export interface CalcState {
@@ -124,6 +141,13 @@ export interface CalcState {
    * прежней сохраняются, но не действуют, и возвращаются, если выбрать её снова. Поля нет, пока пусто.
    */
   treeStash?: Record<string, number>;
+  /**
+   * Прибавки «Навык +» и «сила эффекта от навыка» от узлов деревьев без привязки: { id навыка или таланта
+   * калькулятора: прибавка }. Пишет сайт вместе с derivedStats (features/params/skill-plus.ts).
+   */
+  derivedSkills?: Record<string, DerivedSkillBonus>;
+  /** Дебаффы на цели от других классов группы: { id из WS_TARGET_DEBUFFS: уровень }. Поля нет, пока пусто */
+  groupDebuffs?: Record<string, number>;
   /** Урон от бонусов серий надетых предметов (equipment.ts, setGearPick): в сетке ДД для них ячейки нет */
   gearSetDamage?: Record<DamageType, { fixed: number; percent: number }>;
   /** Лечение и щиты (support.ts): сила лечения, крит. лечения, здоровье. Поля нет, пока ничего не введено. */
@@ -200,6 +224,32 @@ const TALENT_MIGRATIONS: Record<string, [string, (level: number) => number]> = {
 };
 
 /**
+ * Таланты «Навык +», которых в игре 13.7 больше нет на прежнем месте: отметка переходит на узел дерева, который
+ * стоит там теперь, — { старый id: [узел, ранг] }. Прибавку узла считает сайт (derivedSkills).
+ */
+const TALENTS_TO_NODES: Record<string, [string, (level: number) => number]> = {
+  mage_raging_flame_plus_pyro: ["14:669", () => 1],
+  mage_raging_flame_plus_adventurers_guild: ["49:1026", (l) => l],
+  mage_raging_flame_plus_almahada_guild: ["50:1026", (l) => l],
+  mage_raging_flame_plus_mages_guild: ["52:1026", (l) => l],
+  seeker_hardening_plus: ["21:660", () => 1],
+  seeker_crushing_blow_plus_assassins_guild: ["50:1011", (l) => l],
+  ranger_vengeful_shot_plus_massive_barrage: ["23:747", (l) => l],
+  ranger_vengeful_shot_plus_assassins_guild: ["50:1078", (l) => l],
+  ranger_arrow_rain_plus_adventurers_guild: ["49:1076", () => 2],
+  warden_powerful_lunge_plus_guardian_axe: ["18:759", () => 1],
+};
+
+function migrateTalentsToNodes(loaded: any): void {
+  for (const [id, [key, rank]] of Object.entries(TALENTS_TO_NODES)) {
+    const level = loaded.talents?.[id];
+    if (!level) continue;
+    delete loaded.talents[id];
+    loaded.treePicks = { ...loaded.treePicks, [key]: rank(level) };
+  }
+}
+
+/**
  * «Сокрушительная воля 1» была талантом 1–5 уровня (уровень — число баффов); теперь — один уровень и стаки 0–5.
  */
 function migrateStackTalents(loaded: any): void {
@@ -264,6 +314,7 @@ export function mergeWithDefaults(snap: any): CalcState {
   const bi = loaded.buffInputs;
   migrateTalents(loaded.talents);
   migrateStackTalents(loaded);
+  migrateTalentsToNodes(loaded);
   migrateGameStats(loaded);
 
   return {
@@ -300,6 +351,8 @@ export function mergeWithDefaults(snap: any): CalcState {
     ...(loaded.treeStash && Object.keys(loaded.treeStash).length ? { treeStash: loaded.treeStash } : {}),
     ...(loaded.gearSetDamage ? { gearSetDamage: loaded.gearSetDamage } : {}),
     ...(loaded.guildSkills && Object.keys(loaded.guildSkills).length ? { guildSkills: loaded.guildSkills } : {}),
+    ...(loaded.derivedSkills && Object.keys(loaded.derivedSkills).length ? { derivedSkills: loaded.derivedSkills } : {}),
+    ...(loaded.groupDebuffs && Object.keys(loaded.groupDebuffs).length ? { groupDebuffs: loaded.groupDebuffs } : {}),
     ...(loaded.support && Object.keys(loaded.support).length ? { support: loaded.support } : {}),
   };
 }
@@ -488,5 +541,7 @@ export function selectClass(state: CalcState, classId: string): void {
   delete state.treePicks;
   delete state.treeStash;
   delete state.derivedStats;
+  delete state.derivedSkills;
+  delete state.groupDebuffs;
   normalizeForClass(state);
 }
