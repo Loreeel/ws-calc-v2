@@ -55,7 +55,7 @@ export const WS_BARBARIAN_SKILLS: Skill[] = [
   },
   {
     id: "barbarian_spiked_armor", name: "Шипованный доспех (талант)", type: "physical", maxLevel: 1, damageDelivery: "periodic", fromTalent: true, noRelics: true,
-    note: "Талант гильдий: при получении урона с шансом 25% (мгновенный) или 15% (периодический) «Кровотечение» на 8 сек. — 20% физической силы каждые 2 сек.",
+    note: "Талант гильдий: при получении урона с шансом 25% (мгновенный) или 15% (периодический) «Кровотечение» на 8 сек. — 20% физической силы каждые 2 сек. На одного противника не чаще раза в 4 сек.",
     damageFormula: { label: "Тик кровотечения", baseByLevel: noBase(1), percentByLevel: same(1, 20) },
   },
 ];

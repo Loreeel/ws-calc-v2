@@ -37,12 +37,12 @@ export const WS_ROGUE_SKILLS: Skill[] = [
   },
   {
     id: "rogue_killer_combo", name: "Комбо убийцы (талант)", type: "physical", maxLevel: 1, damageDelivery: "instant", fromTalent: true, noRelics: true,
-    note: "Талант гильдий: после автоатаки или мгновенного навыка — ещё 30% физической силы 1–3 случайным противникам рядом.",
+    note: "Талант гильдий: после автоатаки или мгновенного навыка — ещё 30% физической силы 1–3 случайным противникам рядом, не чаще раза в 2 сек.",
     damageFormula: { baseByLevel: noBase(1), percentByLevel: same(1, 30) },
   },
   {
     id: "rogue_bee_sting", name: "Жаль как пчела (талант)", type: "physical", maxLevel: 1, damageDelivery: "instant", fromTalent: true, noRelics: true,
-    note: "Талант гильдий: 60% физической силы при уклонении, не чаще раза в 1.5 сек.",
+    note: "Талант гильдий: 60% физической силы при уклонении, не чаще раза в 1.5 сек. для каждого противника.",
     damageFormula: { baseByLevel: noBase(1), percentByLevel: same(1, 60) },
   },
 ];

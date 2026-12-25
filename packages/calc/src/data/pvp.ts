@@ -108,6 +108,7 @@ export const WS_PVP: Record<string, { primary?: PvpRow; secondary?: PvpRow }> = 
   barbarian_fierce_shout: { primary: p(64, 76, 92, 112), secondary: p(32, 38, 46, 56) },
   barbarian_chop: { primary: p(16, 20, 24, 28, 32) },
   barbarian_crush: { primary: p(96, 100, 108, 120), secondary: p(64, 72, 84, 100) },
+  barbarian_bloodshed: { primary: p(33) },
   // Разбойник
   rogue_merciless_strike: { primary: p(112, 116, 120, 124, 128) },
   rogue_elusive_jump: { primary: p(92, 96, 104, 112) },
@@ -115,6 +116,7 @@ export const WS_PVP: Record<string, { primary?: PvpRow; secondary?: PvpRow }> = 
   rogue_poison_blades: { primary: p(28, 32, 40, 48) },
   rogue_ricochet: { primary: p(60, 64, 68, 76) },
   rogue_cunning_trick: { primary: p(120, 140, 170, 200) },
+  rogue_bee_sting: { primary: p(40) },
   // Шаман
   shaman_ball_lightning: { primary: { base: MAGIC_BASE, ...p(110, 115, 120, 125, 130) } },
   shaman_earthquake: { primary: p(120, 125, 135, 145, 160) },
