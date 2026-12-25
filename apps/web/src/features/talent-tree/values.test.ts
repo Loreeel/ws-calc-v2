@@ -6,13 +6,10 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { describe, it } from "node:test";
-import { getTalentPercentValue, WS_CLASSES, WS_TALENTS, type Talent, type TalentEffect } from "@wscalc/calc";
+import { getTalentPercentValue, SKILL_GAME_TALENT_IDS, WS_CLASSES, WS_TALENTS, type Talent, type TalentEffect } from "@wscalc/calc";
 import { getGameData, setGameTrees } from "@/data/game";
 
 setGameTrees(JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, "../../../public/game-data/trees.json"), "utf8")));
-
-/** Расхождения, о которых известно: в игре 2 ранга, чисел рангов в записях нет — у калькулятора один уровень на итог */
-const KNOWN_MAX = new Set(["ranger_arrow_rain_plus_adventurers_guild"]);
 
 function series(t: Talent, e: TalentEffect): [string, Record<number, number>][] {
   const out: [string, Record<number, number>][] = [];
@@ -38,16 +35,39 @@ describe("таланты калькулятора и числа рангов и�
         if (!t || !node) continue;
         const tag = `${cls.id} ${tid} [${key} «${node.name}»]`;
         const max = node.max ?? node.values?.ranks.length;
-        if (max && max !== t.maxLevel && !t.effect?.maxStacks && !KNOWN_MAX.has(tid)) problems.push(`${tag}: уровней ${t.maxLevel}, в игре ${max}`);
+        if (max && max !== t.maxLevel && !t.effect?.maxStacks) problems.push(`${tag}: уровней ${t.maxLevel}, в игре ${max}`);
         const values = node.values;
         if (!values) continue;
         const at = (k: number, rank: number) => (values.ranks[rank - 1]?.[k] ?? NaN) / (values.percent[k] ? 100 : 10000);
         for (const e of [t.effect, ...(t.extraEffects ?? [])].filter(Boolean) as TalentEffect[]) {
-          for (const [name, by] of series(t, e)) {
+          for (const [name, signed] of series(t, e)) {
+            // «Уменьшает на %1»: в игре число без знака
+            const by = Object.fromEntries(Object.entries(signed).map(([l, v]) => [l, Math.abs(v)]));
             const levels = Object.keys(by).map(Number).filter((l) => l <= values.ranks.length);
             const ok = Array.from({ length: 10 }, (_, k) => k).some((k) => levels.every((l) => Math.abs(at(k, l) - by[l]!) < 0.011));
             if (!ok) problems.push(`${tag}: ${e.type} ${name} ${JSON.stringify(Object.values(by))}`);
           }
+        }
+      }
+    }
+    assert.deepEqual(problems, []);
+  });
+
+  it("навыки от талантов (Skill.fromTalent): каждый % от силы — один из %N узла", () => {
+    const problems: string[] = [];
+    for (const cls of WS_CLASSES) {
+      const data = getGameData(cls.id);
+      for (const sk of cls.skills.filter((x) => x.fromTalent)) {
+        const node = data?.trees.flatMap((t) => t.nodes).find((n) => n.id === SKILL_GAME_TALENT_IDS[sk.id]);
+        const row = node?.values;
+        if (!row) {
+          problems.push(`${cls.id} ${sk.id}: нет узла или чисел`);
+          continue;
+        }
+        const values = row.ranks[0]!.map((v, k) => v / (row.percent[k] ? 100 : 10000));
+        const f = sk.damageFormula!;
+        for (const percent of [f.percentByLevel?.[1], f.secondary?.percentByLevel?.[1]]) {
+          if (percent != null && !values.some((v) => Math.abs(v - percent) < 0.011)) problems.push(`${cls.id} ${sk.id}: ${percent}, в игре ${values}`);
         }
       }
     }

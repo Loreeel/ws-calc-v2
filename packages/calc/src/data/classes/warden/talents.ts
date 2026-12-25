@@ -60,14 +60,6 @@ export const WS_WARDEN_TALENTS: Talent[] = [
     maxLevel: 2,
     description: "Увеличивает множитель от % ДД «Мощного выпада» по основной цели на 4% / 8% (по уровням 1-2).",
     effect: { type: "skillPowerScalingBonus", skills: ["warden_powerful_lunge"], part: "primary", baseValue: 4, valuePerLevel: 4 }
-  },
-  {
-    id: "warden_powerful_lunge_plus_guardian_axe",
-    name: "Секира хранителя: Мощный выпад +",
-    category: "talents_minor",
-    maxLevel: 1,
-    description: "Увеличивает множитель от % ДД «Мощного выпада» по дополнительным целям на 8%.",
-    effect: { type: "skillPowerScalingBonus", skills: ["warden_powerful_lunge"], part: "secondary", valuePerLevel: 8 }
   }
 ];
 

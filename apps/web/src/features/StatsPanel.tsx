@@ -5,6 +5,7 @@
  */
 import {
   getDamageTypes,
+  isPlayerTarget,
   WS_DAMAGE_GRID,
   WS_STATS,
   type DamageGridCell,
@@ -176,7 +177,7 @@ export function StatsPanel() {
           Только то, чего калькулятор не знает сам (баф, временный эффект и т. п.). Экипировку, деревья талантов, учебники
           и навыки гильдии он считает сам — итог и разбор по источникам на вкладке «Параметры».
         </Hint>
-        <StatGrid defs={ATTACK_ROW2.map((id) => findDef(id)!).filter(Boolean)} />
+        <StatGrid defs={[...ATTACK_ROW2, ...(isPlayerTarget(state.targetId) ? ["ferocity"] : [])].map((id) => findDef(id)!).filter(Boolean)} />
       </section>
 
       {state.envMode === "dev" && (

@@ -63,7 +63,9 @@ export const WS_PALADIN_SKILLS: Skill[] = [
         combine: "sum",
         physical: { 1: 130, 2: 140, 3: 150, 4: 170 },
         magic: { 1: 160, 2: 175, 3: 190, 4: 210 }
-      }
+      },
+      penetrationByLevel: { 1: 5, 2: 6, 3: 8, 4: 10 },
+      penetrationIfDominant: "physical"
     }
   },
   {

@@ -260,7 +260,7 @@ function wieldedWeapons(t: CharacterTransfer, idx: EquipmentIndex): Set<WeaponSp
   const out = new Set<WeaponSpec>();
   if (main == null) return out;
   if (main === 0) out.add("dagger");
-  if (isTwoHanded(main)) out.add("twoHanded");
+  out.add(isTwoHanded(main) ? "twoHanded" : "oneHanded");
   // одноручные: 1 — меч, 3 — топор
   if (main === 1 && off === 1) out.add("swords");
   if (main === 3 && off === 3) out.add("axes");

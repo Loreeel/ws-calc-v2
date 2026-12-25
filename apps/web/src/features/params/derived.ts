@@ -8,6 +8,7 @@ import { derivedStatsOf, gearParamLines, setDerivedStats, treeNodeParamLines, ty
 import { getGameData, useGameTrees } from "@/data/game";
 import { useCalc } from "@/state/store";
 import { useEquipment } from "../equipment/data";
+import { setDerivedSkills, skillPlusBonuses } from "./skill-plus";
 
 export interface ExternalParams {
   lines: ParamLine[];
@@ -40,13 +41,14 @@ export function externalParamLines(state: CalcState, idx: EquipmentIndex | null)
   return { lines: [...(idx ? gearParamLines(state, idx) : []), ...tree.lines], unknown: tree.unknown };
 }
 
-/** Пересчитать state.derivedStats; true — изменились */
+/** Пересчитать state.derivedStats и state.derivedSkills («Навык +» из деревьев); true — изменились */
 export function syncDerivedStats(state: CalcState, idx: EquipmentIndex | null): boolean {
-  return setDerivedStats(state, derivedStatsOf(externalParamLines(state, idx).lines));
+  const stats = setDerivedStats(state, derivedStatsOf(externalParamLines(state, idx).lines));
+  return setDerivedSkills(state, skillPlusBonuses(state).skills) || stats;
 }
 
 /**
- * Держит state.derivedStats в согласии с экипировкой и деревьями (после правок, загрузки сборки и переноса).
+ * Держит state.derivedStats и state.derivedSkills в согласии с экипировкой и деревьями (после правок, загрузки сборки и переноса).
  * Пока справочник экипировки не загружен, ничего не пишет, чтобы не обнулить прибавки сохранённой сборки.
  */
 export function useDerivedStatsSync(): void {
@@ -61,7 +63,13 @@ export function useDerivedStatsSync(): void {
     if (!idx || !ready) return;
     const current = useCalc.getState().state;
     const next = derivedStatsOf(externalParamLines(current, idx).lines);
-    if (!sameStats(current.derivedStats, next)) mutate((s) => void setDerivedStats(s, next));
+    const { skills } = skillPlusBonuses(current);
+    const same = sameStats(current.derivedStats, next) && JSON.stringify(current.derivedSkills ?? {}) === JSON.stringify(skills);
+    if (same) return;
+    mutate((s) => {
+      setDerivedStats(s, next);
+      setDerivedSkills(s, skills);
+    });
   }, [idx, ready, gear, charms, picks, classId, mutate]);
 }
 

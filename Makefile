@@ -2,7 +2,7 @@
 # Список команд: make help
 
 .DEFAULT_GOAL := help
-.PHONY: help install env dev api web build start typecheck test e2e check clean import-skills import-equipment update-talent-ranks import-guild-skills
+.PHONY: help install env dev api web build start typecheck test e2e check clean import-skills import-equipment update-talent-ranks import-guild-skills update-skill-values
 
 help: ## Показать список команд
 	@node -e "require('fs').readFileSync('Makefile','utf8').split(/\r?\n/).forEach(l=>{const m=l.match(/^([a-z0-9-]+):.*?## (.*)$$/);if(m)console.log('  make '+m[1].padEnd(10)+' '+m[2])})"
@@ -44,6 +44,9 @@ clean: ## Удалить сборки
 
 import-skills: ## Импорт деревьев талантов всех классов, учебников, реликвий и иконок из warspear.pak
 	npx tsx tools/import-skills.mjs
+
+update-skill-values: ## Числа навыков по уровням из warspear.pak (есть в архивах до 2026-12-15), затем make import-skills
+	node tools/skill-values.mjs $(PAK)
 
 update-talent-ranks: ## Настоящие ранги и числа талантов из персонажей ddmeter (база ddmeter или файлы character_dump --json), затем make import-skills
 	node --no-warnings tools/update-talent-ranks.mjs

@@ -37,13 +37,13 @@ const damage = (s: CalcState, id: string) =>
 const percentOf = (s: CalcState, label: string) => getPowerBreakdown(s, "physical").percentEntries.find((e) => e.label === label)?.value;
 
 describe("Искатель: пассивные навыки", () => {
-  it("Ожесточение с двуручным — 8…20% физ. силы по уровню, с «Ожесточением +» на 10% больше", () => {
+  it("Ожесточение с двуручным — 8…20% физ. силы по уровню; «Ожесточение +» прибавляет пункты", () => {
     const s = seeker();
     setTalentLevel(s, "seeker_hardening_2h_skill", 1);
     assert.equal(percentOf(s, "Ожесточение: двуручное оружие"), 8);
     setTalentLevel(s, "seeker_hardening_2h_skill", 5);
     assert.equal(percentOf(s, "Ожесточение: двуручное оружие"), 20);
-    setTalentLevel(s, "seeker_hardening_plus", 1);
+    s.derivedSkills = { seeker_hardening_2h_skill: { effects: [{ value: 2, effect: "physPower" }] } };
     assert.equal(percentOf(s, "Ожесточение: двуручное оружие"), 22);
   });
 

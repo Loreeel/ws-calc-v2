@@ -79,8 +79,8 @@ export function SupportSection({ state, eff }: { state: CalcState; eff: Effectiv
   const mutate = useCalc((x) => x.mutate);
   const { idx } = useEquipment();
   const skills = supportSkillsFor(state.classId);
-  const needHp = skills.some((s) => s.parts.some((p) => p.percentMaxHp));
-  const needMissing = skills.some((s) => s.parts.some((p) => p.missingHpBonus));
+  const needHp = skills.some((s) => s.parts.some((p) => p.percentMaxHp || p.percentMissingHp));
+  const needMissing = skills.some((s) => s.parts.some((p) => p.missingHpBonus || p.percentMissingHp));
   const hasHeal = skills.some((s) => s.parts.some((p) => p.kind === "heal"));
   // Здоровье по умолчанию — из «Параметров» (без базы класса и уровня), пока не введено своё
   const paramsHp = useMemo(() => {

@@ -115,6 +115,24 @@ async function main() {
     assert.ok(shownFb > 0, "урон должен быть больше нуля");
     console.log(`✔ экран = расчёт: Magic Power ${shownPower}, Огненный шар ${shownFb} / крит ${shownCrit}`);
 
+    // --- Защита цели и урон по игроку ---
+    const firstDamage = async () => Number(await card.locator("span.text-lg").first().innerText());
+    await page.getByLabel("Магическая защита", { exact: true }).fill("6500");
+    s.targetStats.magicDef = 6500;
+    const shown = () => calc.getSkillDamageBreakdown(fireball, calc.getEffectiveStats(s), calc.getTarget(s.targetId), s.skillsConfig.mage_fireball, s).final;
+    assert.equal(await firstDamage(), Math.round(shown()), "урон с защитой цели");
+    assert.ok(shown() < fb.final, "защита снижает урон");
+    await page.getByRole("radio", { name: "Игрок (PvP)" }).click();
+    s.targetId = calc.PLAYER_TARGET;
+    await page.getByLabel(/^Устойчивость/).fill("30");
+    s.targetStats.resilience = 30;
+    assert.equal(await firstDamage(), Math.round(shown()), "урон по игроку");
+    console.log(`✔ защита цели и PvP: по игроку ${await firstDamage()}`);
+    await page.getByLabel(/^Устойчивость/).fill("0");
+    await page.getByLabel("Магическая защита", { exact: true }).fill("0");
+    await page.getByRole("radio", { name: "Элитный" }).click();
+    assert.equal(await firstDamage(), shownFb, "без защиты — прежний урон");
+
     // --- Сохранение и загрузка сборки ---
     await page.getByLabel("Название сборки").fill("e2e-маг");
     await page.getByRole("button", { name: "Сохранить текущую" }).click();
