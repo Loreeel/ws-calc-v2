@@ -14,6 +14,7 @@ import { useDerivedStatsSync } from "./features/params/derived";
 import { ParamsPanel } from "./features/params/ParamsPanel";
 import { ResultsPanel } from "./features/ResultsPanel";
 import { SavesPanel } from "./features/SavesPanel";
+import { SkillGuide } from "./features/skill-guide/SkillGuide";
 import { StatsPanel } from "./features/StatsPanel";
 import { TalentsPanel } from "./features/TalentsPanel";
 import { TargetPanel } from "./features/TargetPanel";
@@ -78,6 +79,7 @@ export function App() {
                 <TabsTrigger value="stats">Основная</TabsTrigger>
                 <TabsTrigger value="gear">Экипировка</TabsTrigger>
                 <TabsTrigger value="talents">Навыки и таланты</TabsTrigger>
+                <TabsTrigger value="guide">Описания</TabsTrigger>
                 <TabsTrigger value="books">Учебники</TabsTrigger>
                 <TabsTrigger value="buffs">Бафы</TabsTrigger>
                 <TabsTrigger value="params">Параметры</TabsTrigger>
@@ -90,6 +92,9 @@ export function App() {
               </TabsContent>
               <TabsContent value="talents" className="pt-3">
                 <TalentsPanel />
+              </TabsContent>
+              <TabsContent value="guide" className="pt-3">
+                <SkillGuide />
               </TabsContent>
               <TabsContent value="books" className="pt-3">
                 <BooksPanel />

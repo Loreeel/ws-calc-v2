@@ -185,9 +185,23 @@ async function main() {
     assert.equal(await page.getByRole("meter", { name: "Активные учебники" }).getAttribute("aria-valuenow"), "0");
     console.log("✔ вкладка «Учебники»: не больше 15 активных");
 
+    // --- Описания навыков: класс справочника не меняет сборку, поиск ведёт к навыку ---
+    await page.getByRole("tab", { name: "Описания" }).click();
+    await page.getByLabel("Описания: класс").selectOption("mage");
+    const fireballGuide = page.getByRole("article", { name: "Огненный шар", exact: true });
+    await page.getByRole("radiogroup", { name: "Уровень навыка в описаниях" }).getByRole("radio", { name: "5" }).click();
+    assert.match(await fireballGuide.innerText(), /170% \(по игрокам 153%\) от магической силы/, "числа навыка 5 уровня");
+    assert.match(await fireballGuide.innerText(), /Пироманьяк/, "талант рядом с навыком");
+    await page.getByLabel("Поиск по всем классам").fill("стрела молчания");
+    await page.getByRole("button", { name: /Стрела молчания.*навык/ }).first().click();
+    assert.ok(await page.getByRole("article", { name: "Стрела молчания" }).isVisible(), "переход к навыку из поиска");
+    assert.equal(await page.getByRole("radio", { name: "Priest (Жрец)" }).getAttribute("aria-checked"), "true", "класс сборки прежний");
+    if (process.env.E2E_SHOTS) await page.screenshot({ path: process.env.E2E_SHOTS + "/guide.png" });
+    console.log("✔ вкладка «Описания»: числа по уровню, таланты, поиск по классам");
+
     // --- Ширина телефона: без горизонтальной прокрутки страницы ---
     await page.setViewportSize({ width: 390, height: 844 });
-    for (const tab of ["Основная", "Экипировка", "Навыки и таланты", "Учебники", "Бафы", "Параметры"]) {
+    for (const tab of ["Основная", "Экипировка", "Навыки и таланты", "Описания", "Учебники", "Бафы", "Параметры"]) {
       await page.getByRole("tab", { name: tab }).click();
       const [scroll, inner] = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
       assert.ok(scroll <= inner, `вкладка «${tab}» шире экрана телефона: ${scroll} > ${inner}`);
