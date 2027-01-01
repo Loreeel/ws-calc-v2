@@ -50,11 +50,17 @@
 - Игровые иконки (32×32) выводи через `GameIcon` только размером 24, 32 или 64, с `image-rendering: pixelated`.
 
 **Игровые данные и деревья талантов.**
-- `tools/import-skills.mjs` (`make import-skills`) читает `warspear.pak` и пишет деревья талантов всех классов (`apps/web/public/game-data/trees.json`, `apps/web/src/data/game/classes.json`), учебники и реликвии (`packages/calc/src/data/game-skills.ts`) и иконки. Результат коммитится. `tools/import-equipment.mjs` (`make import-equipment`) — предметы и чары. `tools/import-descriptions.mjs` (`make import-descriptions`, после `import-skills`) — вкладка «Описания»; значения по игрокам и пометки в `tools/data/skill-descriptions.json` ведём руками.
+- `tools/import-skills.mjs` (`make import-skills`) читает `warspear.pak` и пишет деревья талантов всех классов (`apps/web/public/game-data/trees.json`, `apps/web/src/data/game/classes.json`), учебники и реликвии (`packages/calc/src/data/game-skills.ts`) и иконки. Результат коммитится. `tools/import-equipment.mjs` (`make import-equipment`) — предметы и чары. `tools/import-pets.mjs` (`make import-pets`) — питомцы. `tools/import-descriptions.mjs` (`make import-descriptions`, после `import-skills`) — вкладка «Описания»; значения по игрокам и пометки в `tools/data/skill-descriptions.json` ведём руками. После неё запускай `make import-skill-args`: числа навыков для оптимизатора.
 - Привязку узлов дерева к талантам калькулятора (`<класс>-binding.ts`) ведём руками. Сверяй по описанию и положению в дереве, не только по названию: одинаковые названия встречаются в разных ветках.
 - Узлы без привязки хранятся в `state.treePicks`. Поле необязательное и появляется, только когда что-то отмечено, поэтому паритет со старым сайтом не ломается. Логика дерева лежит в `features/talent-tree/logic.ts`.
-- Ранги невыбранной ветки/гильдии — в `state.treeStash` (`selectArea` откладывает и возвращает). Прибавки экипировки и узлов без привязки — в `state.derivedStats`: их пересчитывает `features/params/derived.ts` (`useDerivedStatsSync` в App, `syncDerivedStats` при переносе). Руками в `derivedStats` не пиши; поля `stats` — ручная прибавка сверх расчёта.
+- Ранги невыбранной ветки/гильдии — в `state.treeStash` (`selectArea` откладывает и возвращает). Прибавки экипировки, узлов без привязки и питомца — в `state.derivedStats`: их пересчитывает `features/params/derived.ts` (`useDerivedStatsSync` в App, `syncDerivedStats` при переносе). Руками в `derivedStats` не пиши; поля `stats` — ручная прибавка сверх расчёта.
 - Числа навыков и талантов бери из архива игры, не на глаз: тесты `values.test.ts` (таланты ↔ ранги узлов), `archive.test.ts` и `support.test.ts` (навыки ↔ `skills.csd`) ловят расхождения. Лечение и щиты — `packages/calc/src/support.ts`, отдельно от урона.
+
+**Оптимизатор** (`packages/calc/src/optimizer`, README «Оптимизатор»).
+- Подбирает только вещи, кристаллы, прокачку и порядок навыков. Бафы, расходники, гильдию, замок и учебники не предлагает: берёт из сборки отмеченное.
+- Усиления извне: свой питомец — `packages/calc/src/pet.ts` (`state.pet`), отряд — `squad.ts` (`FightOptions.squad`, в сборку не пишется). Числа — из архива, руками заведено только, какой параметр они меняют.
+- Поведение навыков в бою заведено руками в `rotation-data.ts`. Меняешь навык в данных класса — проверь его и там.
+- Настройки оптимизатора хранятся отдельно от `CalcState`, формат сборки не трогай.
 
 **E2E** (`apps/web/e2e/smoke.ts`). Тест работает через `playwright-core` с установленным Edge или Chrome, браузеры не скачиваются. Он сверяет числа на экране с `@wscalc/calc`. Если меняешь подписи или aria-label, обнови тест.
 

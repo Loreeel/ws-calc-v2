@@ -26,6 +26,7 @@ interface Actions {
   setTalentInput: (talentId: string, value: number) => void;
   setTalentAffiliation: (classId: string, slot: "branch" | "guild", value: string | null) => void;
   setBuffInput: <K extends keyof BuffInputs>(buffId: K, patch: Partial<BuffInputs[K]>) => void;
+  setPet: (id: number | null) => void;
   setTargetDebuff: (skillId: string, patch: Partial<TargetDebuffState>) => void;
   setSkillLevel: (skillId: string, level: number) => void;
   addSkillRelic: (skillId: string, relicId: string) => void;
@@ -60,6 +61,7 @@ export const useCalc = create<CalcStore>()(
       setTalentInput: (talentId, value) => mut((s) => calc.setTalentInput(s, talentId, value)),
       setTalentAffiliation: (classId, slot, value) => mut((s) => calc.setTalentAffiliation(s, classId, slot, value)),
       setBuffInput: (buffId, patch) => mut((s) => calc.setBuffInput(s, buffId, patch)),
+      setPet: (id) => mut((s) => calc.setPet(s, id)),
       setTargetDebuff: (skillId, patch) => mut((s) => calc.setTargetDebuff(s, skillId, patch)),
       setSkillLevel: (skillId, level) => mut((s) => calc.setSkillLevel(s, skillId, level)),
       addSkillRelic: (skillId, relicId) => mut((s) => calc.addSkillRelic(s, skillId, relicId)),

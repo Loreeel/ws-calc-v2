@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 import { getDamageTypes, WS_GROUP_BUFFS, WS_POTION_OPTIONS, type DamageType } from "@wscalc/calc";
 import { NumberField, PixelCheckbox, PixelSelect, SectionTitle, Stepper } from "@/components/form";
 import { useCalc, useCalcState } from "@/state/store";
+import { PetPicker } from "./PetPicker";
 
 const TYPE_LABELS: Record<DamageType, string> = { physical: "Физический", magic: "Магический" };
 const GROUP_BUFF_KIND_LABELS: Record<string, string> = {
@@ -78,6 +79,11 @@ export function BuffsPanel() {
             <span className="text-xs text-muted-foreground">+10% физ. + маг. ДД</span>
           </label>
         </div>
+      </section>
+
+      <section className="flex flex-col gap-1">
+        <SectionTitle>Питомец</SectionTitle>
+        <PetPicker />
       </section>
 
       <section className="flex flex-col gap-1">

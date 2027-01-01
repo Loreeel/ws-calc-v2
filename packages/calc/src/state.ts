@@ -154,6 +154,8 @@ export interface CalcState {
   support?: SupportInputs;
   /** Уровни навыков гильдии 1–3 по id навыка игры (guild.ts) */
   guildSkills?: Record<string, number>;
+  /** Свой питомец (pet.ts, Pet.id). Поля нет, пока не выбран */
+  pet?: number;
 }
 
 function buildDefaultStats(): Record<string, number> {
@@ -353,6 +355,7 @@ export function mergeWithDefaults(snap: any): CalcState {
     ...(loaded.guildSkills && Object.keys(loaded.guildSkills).length ? { guildSkills: loaded.guildSkills } : {}),
     ...(loaded.derivedSkills && Object.keys(loaded.derivedSkills).length ? { derivedSkills: loaded.derivedSkills } : {}),
     ...(loaded.groupDebuffs && Object.keys(loaded.groupDebuffs).length ? { groupDebuffs: loaded.groupDebuffs } : {}),
+    ...(loaded.pet ? { pet: loaded.pet } : {}),
     ...(loaded.support && Object.keys(loaded.support).length ? { support: loaded.support } : {}),
   };
 }

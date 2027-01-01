@@ -11,6 +11,7 @@ import { ClassPanel } from "./features/ClassPanel";
 import { DebugPanel } from "./features/DebugPanel";
 import { EquipmentPanel } from "./features/equipment/EquipmentPanel";
 import { useDerivedStatsSync } from "./features/params/derived";
+import { OptimizerPanel } from "./features/optimizer/OptimizerPanel";
 import { ParamsPanel } from "./features/params/ParamsPanel";
 import { ResultsPanel } from "./features/ResultsPanel";
 import { SavesPanel } from "./features/SavesPanel";
@@ -83,6 +84,7 @@ export function App() {
                 <TabsTrigger value="books">Учебники</TabsTrigger>
                 <TabsTrigger value="buffs">Бафы</TabsTrigger>
                 <TabsTrigger value="params">Параметры</TabsTrigger>
+                <TabsTrigger value="optimizer">Оптимизатор</TabsTrigger>
               </TabsList>
               <TabsContent value="stats" className="pt-3">
                 <StatsPanel />
@@ -104,6 +106,9 @@ export function App() {
               </TabsContent>
               <TabsContent value="params" className="pt-3">
                 <ParamsPanel />
+              </TabsContent>
+              <TabsContent value="optimizer" className="pt-3">
+                <OptimizerPanel />
               </TabsContent>
             </Tabs>
           </CardContent>

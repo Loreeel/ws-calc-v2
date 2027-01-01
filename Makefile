@@ -2,7 +2,7 @@
 # Список команд: make help
 
 .DEFAULT_GOAL := help
-.PHONY: help install env dev api web build start typecheck test e2e check clean import-skills import-descriptions import-equipment update-talent-ranks import-guild-skills update-skill-values
+.PHONY: help install env dev api web build start typecheck test e2e check clean import-skills import-descriptions import-skill-args import-equipment update-talent-ranks import-guild-skills update-skill-values import-pets
 
 help: ## Показать список команд
 	@node -e "require('fs').readFileSync('Makefile','utf8').split(/\r?\n/).forEach(l=>{const m=l.match(/^([a-z0-9-]+):.*?## (.*)$$/);if(m)console.log('  make '+m[1].padEnd(10)+' '+m[2])})"
@@ -48,6 +48,9 @@ import-skills: ## Импорт деревьев талантов всех кла
 import-descriptions: ## Описания навыков всех классов со связанными талантами (после import-skills) — вкладка «Описания»
 	npx tsx tools/import-descriptions.mjs
 
+import-skill-args: ## Перезарядка и длительности навыков для оптимизатора (после import-descriptions)
+	node tools/import-skill-args.mjs
+
 update-skill-values: ## Числа навыков по уровням из warspear.pak (есть в архивах до 2026-12-15), затем make import-skills
 	node tools/skill-values.mjs $(PAK)
 
@@ -56,6 +59,9 @@ update-talent-ranks: ## Настоящие ранги и числа талант
 
 import-equipment: ## Импорт предметов, чар и ограничений классов из warspear.pak (WARSPEAR_PAK или ../ws-dd-counter/game-files)
 	node tools/import-equipment.mjs
+
+import-pets: ## Питомцы, их навыки и картинки из warspear.pak в packages/calc/src/data/pets.ts
+	node tools/import-pets.mjs
 
 import-guild-skills: ## Навыки гильдии (уровни 1–3 с описаниями) из warspear.pak в packages/calc/src/data/guild-skills.ts
 	node tools/import-guild-skills.mjs

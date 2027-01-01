@@ -1,10 +1,10 @@
 /*
  * Параметры персонажа, которые сайт считает сам: экипировка (справочник предметов) и узлы деревьев талантов без
- * привязки к талантам калькулятора (state.treePicks). Итог для расчёта урона пишется в state.derivedStats
+ * привязки к талантам калькулятора (state.treePicks) и питомец. Итог для расчёта урона пишется в state.derivedStats
  * (@wscalc/calc params.ts), строки с источниками показывает вкладка «Параметры».
  */
 import { useEffect } from "react";
-import { derivedStatsOf, gearParamLines, setDerivedStats, treeNodeParamLines, type CalcState, type EquipmentIndex, type ParamLine } from "@wscalc/calc";
+import { derivedStatsOf, gearParamLines, petParamLines, setDerivedStats, treeNodeParamLines, type CalcState, type EquipmentIndex, type ParamLine } from "@wscalc/calc";
 import { getGameData, useGameTrees } from "@/data/game";
 import { useCalc } from "@/state/store";
 import { useEquipment } from "../equipment/data";
@@ -35,10 +35,10 @@ export function treeParamLines(state: CalcState): ExternalParams {
   return out;
 }
 
-/** Все внешние для ядра строки: экипировка (если справочник загружен) + деревья */
+/** Все внешние для ядра строки: экипировка (если справочник загружен), деревья и питомец */
 export function externalParamLines(state: CalcState, idx: EquipmentIndex | null): ExternalParams {
   const tree = treeParamLines(state);
-  return { lines: [...(idx ? gearParamLines(state, idx) : []), ...tree.lines], unknown: tree.unknown };
+  return { lines: [...(idx ? gearParamLines(state, idx) : []), ...tree.lines, ...petParamLines(state)], unknown: tree.unknown };
 }
 
 /** Пересчитать state.derivedStats и state.derivedSkills («Навык +» из деревьев); true — изменились */
@@ -58,6 +58,7 @@ export function useDerivedStatsSync(): void {
   const charms = useCalc((x) => x.state.charms);
   const picks = useCalc((x) => x.state.treePicks);
   const classId = useCalc((x) => x.state.classId);
+  const pet = useCalc((x) => x.state.pet);
   const mutate = useCalc((x) => x.mutate);
   useEffect(() => {
     if (!idx || !ready) return;
@@ -70,7 +71,7 @@ export function useDerivedStatsSync(): void {
       setDerivedStats(s, next);
       setDerivedSkills(s, skills);
     });
-  }, [idx, ready, gear, charms, picks, classId, mutate]);
+  }, [idx, ready, gear, charms, picks, classId, pet, mutate]);
 }
 
 function sameStats(a: Record<string, number> | undefined, b: Record<string, number>): boolean {

@@ -84,7 +84,7 @@ const PARAM_BY_BONUS = new Map<number, string>(CHARACTER_PARAMS.flatMap((p) => (
 /** Приумножение здоровья (29) — % к здоровью */
 const PERCENT_BONUS: Record<number, string> = { 29: "hp" };
 
-export type ParamSource = "manual" | "gear" | "set" | "talent" | "tree" | "book" | "guild" | "buff" | "power";
+export type ParamSource = "manual" | "gear" | "set" | "talent" | "tree" | "book" | "guild" | "buff" | "pet" | "power";
 
 export interface ParamLine {
   param: string;
@@ -106,6 +106,7 @@ export const SOURCE_LABEL: Record<ParamSource, string> = {
   book: "Учебники",
   guild: "Навыки гильдии",
   buff: "Бафы",
+  pet: "Питомец",
   power: "Расчёт силы",
 };
 
@@ -203,7 +204,7 @@ export function derivedStatsOf(lines: ParamLine[]): Record<string, number> {
   const out: Record<string, number> = {};
   const add = (k: string, v: number) => (out[k] = Math.round(((out[k] ?? 0) + v) * 100) / 100);
   for (const l of lines) {
-    if (l.source !== "gear" && l.source !== "set" && l.source !== "tree") continue;
+    if (l.source !== "gear" && l.source !== "set" && l.source !== "tree" && l.source !== "pet") continue;
     if (l.param === "physPower" || l.param === "magicPower") {
       if (l.multiplier) add(l.param === "physPower" ? "physPowerPercent" : "magicPowerPercent", l.value);
       continue;
