@@ -209,6 +209,9 @@ async function main() {
     await page.getByRole("tab", { name: "Оптимизатор" }).click();
     await page.getByRole("radio", { name: "1 мин" }).click();
     await page.getByLabel("Подбирать прокачку").uncheck();
+    await page.getByText("в среднем бьёт в 1,06 раза сильнее").waitFor();
+    await page.getByRole("radio", { name: "Рейд 33 ур." }).click();
+    await page.getByText("в среднем бьёт в 1,3 раза сильнее").waitFor();
     await page.getByLabel("Учитывать отряд").check();
     const addClass = page.getByLabel("Добавить класс в отряд");
     await addClass.selectOption("druid");
@@ -225,6 +228,8 @@ async function main() {
     const sourceDpm = await dpm(page.locator("article[data-variant=source]"));
     const bestDpm = await dpm(best);
     assert.ok(bestDpm > sourceDpm && sourceDpm > 0, `вариант ${bestDpm} лучше исходной ${sourceDpm}`);
+    await best.getByText("Что изменится в параметрах").waitFor();
+    await page.getByText("В этом бою урона не прибавляют").waitFor();
     if (process.env.E2E_SHOTS) await page.screenshot({ path: process.env.E2E_SHOTS + "/optimizer.png", fullPage: true });
     await best.getByRole("button", { name: "Применить к сборке" }).click();
     await page.getByText("Сборка с тех пор изменилась").waitFor();

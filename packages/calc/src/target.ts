@@ -27,8 +27,23 @@ export const FEROCITY_CAP = 50;
 /** База множителя крита: по монстрам ×2, по игрокам ×1.5 */
 export const CRIT_BASE = { pve: 2, pvp: 1.5 };
 
-/** Измеренная защита двух рейдовых боссов в записях ddmeter: ≈74.1% магической (физическая не измерена) */
-export const MEASURED_BOSS_DEFENCE = 18600;
+/**
+ * Защита рейдовых боссов в % по записям ddmeter, 29 декабря 2026 — 1 января 2027. Измерена через «Пронзающую атаку»:
+ * она защиту не учитывает, поэтому отношение пронзившего удара к обычному (тот же игрок, навык, крит и те же секунды
+ * боя, 41 тыс. прямых ударов) показывает, сколько защиты остаётся после пробивания. Среднее: ×1.06 в рейде 34 уровня, ×1.30 в
+ * рейде 33. Остаток сложен с 46% — средним пробиванием бьющих: оно оценено по двум персонажам, чьё окно известно,
+ * и даёт защиту боссов рейда 33 уровня 69% — столько же, сколько выходит у одного из них напрямую.
+ * Число на каждого босса: у разных она разная, поэтому лишнее пробивание теряет пользу постепенно.
+ */
+export const RAID_BOSSES: Record<string, { name: string; pierce: number; magic: number[]; physical: number[] }> = {
+  raid34: {
+    name: "Рейд 34 ур.",
+    pierce: 1.06,
+    magic: [46, 47, 49, 50, 51, 52, 54, 54, 55, 55, 56, 62],
+    physical: [46, 48, 48, 48, 49, 50, 50, 51, 53, 55, 56, 56, 56],
+  },
+  raid33: { name: "Рейд 33 ур.", pierce: 1.3, magic: [63, 70, 74], physical: [57, 68, 68, 71, 71, 72, 73] },
+};
 
 export const isPlayerTarget = (targetId: string | undefined) => targetId === PLAYER_TARGET;
 
@@ -115,6 +130,13 @@ export function getDefenceInfo(state: CalcState, type: DamageType, penetration: 
       .filter((a) => a.debuff.defence && (!a.debuff.defenceType || a.debuff.defenceType === type))
       .reduce((sum, a) => sum + (a.debuff.defence![a.level] ?? 0) + derivedEffect(state, a.debuff.id, ["defence"]), 0),
   );
+  const bosses = state.raidBosses && !isPlayerTarget(state.targetId) ? RAID_BOSSES[state.raidBosses]?.[type] : undefined;
+  if (bosses) {
+    const list = bosses.map((p) => defencePercent(defenceFromPercent(p) * (1 - reduction / 100)));
+    const mean = (f: (p: number) => number) => list.reduce((s, p) => s + f(p), 0) / list.length;
+    const percent = mean((p) => p);
+    return { type, defence: defenceFromPercent(percent), reduction, percent, penetration, multiplier: 1 - mean((p) => Math.max(0, p - penetration)) / 100 };
+  }
   const defence = raw * (1 - reduction / 100);
   const percent = defencePercent(defence);
   return { type, defence, reduction, percent, penetration, multiplier: percent > 0 ? 1 - Math.max(0, percent - penetration) / 100 : 1 };

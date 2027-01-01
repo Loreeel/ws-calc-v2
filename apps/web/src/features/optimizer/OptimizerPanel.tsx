@@ -5,7 +5,7 @@
  */
 import { useState, type ReactNode } from "react";
 import {
-  GEAR_SLOTS, GUILD_SKILLS, guildSkillLevel, levelsOf, manualLevelSkills, petById, pickEnchantOf, ROTATION_SKILLS, SKILL_ARGS, skillPointsAt, spentPoints, WS_CLASSES, WS_POTION_OPTIONS,
+  CHARACTER_PARAMS, GEAR_SLOTS, GUILD_SKILLS, guildSkillLevel, levelsOf, manualLevelSkills, petById, pickEnchantOf, RAID_BOSSES, ROTATION_SKILLS, SKILL_ARGS, skillPointsAt, spentPoints, WS_CLASSES, WS_POTION_OPTIONS,
   type BuildVariant, type CalcState, type EquipmentIndex, type GearPick,
 } from "@wscalc/calc";
 import { GameIcon } from "@/components/GameIcon";
@@ -20,6 +20,8 @@ import { applyVariant, manualLevels, toggled, useOptimizer } from "./store";
 
 const fmt = (n: number) => Math.round(n).toLocaleString("ru-RU");
 const round1 = (n: number) => Math.round(n * 10) / 10;
+const BOSSES = [...Object.entries(RAID_BOSSES).map(([id, b]) => ({ id, label: b.name })), { id: "build", label: "Из блока «Цель»" }];
+const PLACES = [{ id: "land", label: "Обычная земля" }, { id: "water", label: "Под водой" }, { id: "sand", label: "Пески Альмахада" }];
 const DURATIONS = [["60", "1 мин"], ["180", "3 мин"], ["300", "5 мин"]] as const;
 
 /** Что из бафов сборки участвует в расчёте — словами */
@@ -75,7 +77,18 @@ function FightSettings() {
         <Field label="Перезарядка дополнительно, %">{(id) => <NumberField id={id} value={fight.extra.cooldown} onChange={(v) => extra({ cooldown: v })} />}</Field>
         <Field label="Скорость атаки дополнительно, %">{(id) => <NumberField id={id} value={fight.extra.attackSpeed} onChange={(v) => extra({ attackSpeed: v })} />}</Field>
       </div>
-      <Check label="Бой под водой" hint="Действует «Гнев глубин»." checked={fight.underwater} onChange={(v) => patch({ underwater: v })} />
+      <ChoiceRow label="Защита цели" items={BOSSES} value={fight.boss} onChange={(b) => patch({ boss: b as typeof fight.boss })} />
+      <span className="text-xs text-muted-foreground">
+        {fight.boss === "build"
+          ? "Защита берётся из блока «Цель»."
+          : `По записям рейдов: пронзающая атака там в среднем бьёт в ${RAID_BOSSES[fight.boss]!.pierce.toLocaleString("ru-RU")} раза сильнее обычной. Для вашей пробивной способности множитель считается отдельно, он в «Подробнее».`}
+      </span>
+      <ChoiceRow label="Где бой" items={PLACES} value={fight.place} onChange={(p) => patch({ place: p as typeof fight.place })} />
+      {fight.place === "sand" && (
+        <Field label="Устойчивость монстра, %" className="max-w-56" hint="«Истощающий зной» снижает её, но не ниже нуля. Сколько её у боссов песков, в записях пока не измерено; при 0 зной урона не прибавляет.">
+          {(id) => <NumberField id={id} min={0} max={60} value={fight.resilience} onChange={(v) => patch({ resilience: Math.min(60, Math.max(0, v)) })} />}
+        </Field>
+      )}
     </section>
   );
 }
@@ -187,6 +200,7 @@ function VariantCard({ v, source, idx, classId, children }: { v: BuildVariant; s
   const skills = ROTATION_SKILLS[classId ?? ""] ?? [];
   const calcSkills = WS_CLASSES.find((c) => c.id === classId)?.skills ?? [];
   const nameOf = (id: string) => (id === "auto" ? "Автоатаки" : id === "pet" ? "Питомцы" : skills.find((s) => s.skill === id)?.name ?? calcSkills.find((s) => s.id === id)?.name ?? id);
+  const shifts = CHARACTER_PARAMS.map((p) => ({ p, d: (v.totals[p.id] ?? 0) - (source.totals[p.id] ?? 0) })).filter(({ p, d }) => Math.abs(d) >= (p.percent ? 0.1 : 1));
   const order = v.plan.policy.order.filter((g) => v.plan.result.casts[g]);
   return (
     <article aria-label={v.title} data-variant={v.id} className="surface flex flex-col gap-3 p-3">
@@ -221,6 +235,19 @@ function VariantCard({ v, source, idx, classId, children }: { v: BuildVariant; s
             );
           })}
         </ul>
+      )}
+
+      {shifts.length > 0 && (
+        <div className="flex flex-col gap-1 text-sm">
+          <span className="text-xs text-muted-foreground">Что изменится в параметрах</span>
+          <ul className="flex flex-wrap gap-x-4 gap-y-1">
+            {shifts.map(({ p, d }) => (
+              <li key={p.id} className="whitespace-nowrap">
+                {p.name} <span className={`tabular-nums ${d < 0 ? "text-destructive" : "text-primary"}`}>{d > 0 ? "+" : "−"}{p.percent ? `${round1(Math.abs(d))}%` : fmt(Math.abs(d))}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
 
       <div className="flex flex-col gap-1 text-sm">
@@ -263,8 +290,11 @@ function VariantCard({ v, source, idx, classId, children }: { v: BuildVariant; s
               ["Перезарядка навыков", `${round1(v.params.cooldown)}%`],
               ["Пробивная способность", `${round1(v.params.penetration)}%${v.params.penetration > v.params.penetrationCap ? ` (предел ${v.params.penetrationCap}%)` : ""}`],
               ["Точность", `${round1(v.params.accuracy)}%${v.params.accuracyBuffed > v.params.accuracy ? ` (с навыками ${round1(v.params.accuracyBuffed)}%)` : ""}`],
-              ["Пронзающая атака", `${round1(v.params.piercing)}%`],
+              ["Пронзающая атака", `${round1(v.params.piercing)}%, удар ×${v.params.pierceGain.toFixed(2)}`],
+              ["Скорость атаки", `${round1(v.params.attackSpeed)}%`],
               ["Ярость", `${round1(v.params.rage)}%`],
+              ["Содействие", `${round1(v.params.assistance)}%`],
+              ["Подчинение", `${round1(v.params.subjugation)}%`],
             ] as const).map(([k, x]) => (
               <div key={k} className="flex justify-between gap-2"><span>{k}</span><span className="tabular-nums">{x}</span></div>
             ))}
@@ -293,7 +323,7 @@ export function OptimizerPanel() {
   const { result, progress } = o;
   const classId = o.computedFor?.classId ?? state.classId;
   const buffs = includedBuffs(state);
-  const noDefence = !state.targetStats.physDef && !state.targetStats.magicDef;
+  const noDefence = o.fight.boss === "build" && !state.targetStats.physDef && !state.targetStats.magicDef;
   const stale = result && o.computedFor !== state;
 
   if (loadError) return <Hint>Справочник экипировки не загрузился: {loadError}</Hint>;
@@ -307,7 +337,7 @@ export function OptimizerPanel() {
       </Hint>
       <div className="surface flex flex-col gap-1 p-3 text-sm">
         <span>Из сборки учтено: {buffs.length ? buffs.join(", ") : "бафов и расходников нет"}.</span>
-        {noDefence && <span className="text-muted-foreground">У цели не задана защита, поэтому «Пробивная способность» ничего не даёт. Для рейдового босса задайте её в блоке «Цель».</span>}
+        {noDefence && <span className="text-muted-foreground">У цели не задана защита, поэтому «Пробивная способность» ничего не даёт. Для рейдового босса выберите рейд ниже.</span>}
       </div>
       <FightSettings />
       <SquadSettings state={state} />
@@ -352,13 +382,19 @@ export function OptimizerPanel() {
 
           <SectionTitle>Что сейчас прибавляет больше урона</SectionTitle>
           <ul className="surface grid gap-x-6 gap-y-1 p-3 text-sm sm:grid-cols-2">
-            {result.weights.map((w) => (
+            {result.weights.filter((w) => w.gain > 0).map((w) => (
               <li key={w.param} className="flex justify-between gap-2">
                 <span>{w.name} +{w.step}{w.percent ? "%" : ""}</span>
                 <span className="tabular-nums">+{round1(w.gain)}%</span>
               </li>
             ))}
           </ul>
+          {result.weights.some((w) => !w.gain) && (
+            <Hint>
+              В этом бою урона не прибавляют: {result.weights.filter((w) => !w.gain).map((w) => w.name).join(", ")}. Причина — предел
+              параметра, место боя, цель или то, что у сборки нет навыков, которые от него зависят.
+            </Hint>
+          )}
           <Hint>
             Не учтено: энергия, реликвии со срабатыванием, штраф второй руки, активные навыки серий и промахи из-за движения.
             Где взять вещь, в базе игры не указано: недоступные отмечайте «нет в доступе». Разница меньше 1–2% в пределах точности модели.

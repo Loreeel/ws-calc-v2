@@ -64,7 +64,7 @@ describe("стаки и переключатели", () => {
     assert.equal(r2(getCritDamageMultiplier(s) - crit), 0.3);
     assert.equal(getEffectiveStats(s).attackSpeed, 12);
     const params = characterParams(characterParamLines(s, []));
-    assert.equal(params.find((p) => p.def.id === "crit")!.value, 10);
+    assert.equal(params.find((p) => p.def.id === "crit")!.value, 15, "5% есть у персонажа без вещей");
     setTalentInput(s, "priest_divine_help", 0);
     assert.equal(getCritDamageMultiplier(s), crit, "выключен — не действует ни одна часть");
     assert.equal(getEffectiveStats(s).attackSpeed, 0);
@@ -129,6 +129,6 @@ describe("параметры персонажа", () => {
     setGuildSkill(s, 25, 3);
     const params = characterParams(characterParamLines(s, []));
     const v = (id: string) => params.find((p) => p.def.id === id)!.value;
-    assert.deepEqual([v("penetrationPower"), v("crit"), v("reliability"), v("resistance")], [6, 6, 6, 6]);
+    assert.deepEqual([v("penetrationPower"), v("crit"), v("reliability"), v("resistance")], [6, 11, 6, 6], "к криту — 5% персонажа");
   });
 });

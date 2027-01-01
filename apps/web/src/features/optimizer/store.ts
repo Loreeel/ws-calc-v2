@@ -48,7 +48,7 @@ function loadSquad() {
 }
 
 export const useOptimizer = create<OptimizerStore>()((set, get) => ({
-  fight: { ...DEFAULT_FIGHT, squad: loadSquad() },
+  fight: { ...DEFAULT_FIGHT, boss: "raid34", squad: loadSquad() },
   keepWeapon: true,
   greatCrystals: false,
   trainSkills: true,

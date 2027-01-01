@@ -9,10 +9,10 @@ import {
   charmLevels, classGear, DAMAGE_BONUS, enchantFits, enchantValue, fitsSlot, GEAR_SLOTS, hasGreat, isTwoHanded, isWeapon, itemLevel, itemSub, itemType,
   MAX_UPGRADE, pickBonuses, pickEnchantOf, setGearPick, withEnchant, type EquipmentIndex, type GearPick, type ItemRow,
 } from "../equipment";
-import { CHARACTER_PARAMS, derivedStatsOf, gearParamLines, type ParamLine } from "../params";
+import { characterParamLines, characterParams, CHARACTER_PARAMS, derivedStatsOf, gearParamLines, type ParamLine } from "../params";
 import { petParamLines } from "../pet";
 import type { CalcState } from "../state";
-import { Fight, levelsOf, type FightOptions, type Policy, type SkillLevels } from "./fight";
+import { applyLevels, Fight, levelsOf, type FightOptions, type Policy, type SkillLevels } from "./fight";
 import { bestPoints, bestRotation, type PointsOptions, type RotationPlan } from "./rotation";
 
 export interface SearchOptions {
@@ -38,11 +38,13 @@ export interface BuildVariant {
   levels: SkillLevels;
   plan: RotationPlan;
   params: Fight["params"];
+  /** Все параметры персонажа, как в окне игры: id → значение */
+  totals: Record<string, number>;
   /** Ячейки, где предмет или кристалл другой, чем в исходной сборке */
   changed: number[];
 }
 
-/** Сколько урона в минуту добавляет небольшая прибавка к параметру */
+/** Сколько урона в минуту добавляет небольшая прибавка к параметру; 0 — в этом бою ничего не даёт */
 export interface StatWeight {
   param: string;
   name: string;
@@ -90,8 +92,15 @@ const sameSet = (a: Gear, b: Gear) => ALL_SLOTS.map((s) => a[s]?.item ?? 0).join
 /** Величины, по которым оценивается польза параметра: id, шаг */
 const WEIGHT_STEPS: [string, number][] = [
   ["power", 50], ["crit", 2], ["critDamagePower", 4], ["skillPower", 2], ["penetrationPower", 2], ["cooldown", 5], ["attackSpeed", 5],
-  ["piercing", 3], ["rage", 4], ["accuracy", 2], ["autoAttackPower", 5],
+  ["piercing", 3], ["rage", 4], ["accuracy", 2], ["autoAttackPower", 5], ["assistance", 5], ["subjugation", 5],
+  ["depthsWrath", 5], ["exhaustingHeat", 5], ["sandCooldown", 5],
 ];
+/**
+ * Перезарядка и скорость атаки действуют ступенями: навык и автоатака попадают в бой только между применениями
+ * (записи: при скорости атаки 0–40% посох бьёт раз в 3.2 сек., то есть через навык, при 50% — раз в 1.6).
+ * Малая прибавка может не дать ничего, поэтому ищется ближайшая, которая даёт.
+ */
+const THRESHOLD_STEPS: Record<string, number[]> = { cooldown: [5, 10, 20, 30, 40], attackSpeed: [5, 10, 20, 30, 40], sandCooldown: [5, 10, 20, 30, 40] };
 
 /**
  * Предметы базы, которых в игре не бывает: «Очень хороший посох» (+500 000 магической силы), «Тестовый топор» и
@@ -124,6 +133,8 @@ class Search {
   private weights = new Map<number, number>();
   /** Порядки навыков, с которыми сравнивается экипировка: под разную перезарядку лучший порядок разный */
   private policies: Policy[];
+  /** Порядки для этой же сборки с большей перезарядкой */
+  private seeds: Policy[] = [];
   levels: SkillLevels;
   private readonly pool = new Map<number, ItemRow[]>();
   private readonly own: Gear;
@@ -138,6 +149,8 @@ class Search {
   ) {
     this.levels = levels;
     this.policies = [policy];
+    this.seeds = this.seedPolicies();
+    this.policies.push(...this.seeds);
     this.own = { ...source.gear };
     const gear = classGear(idx.data, source.classId);
     const level = source.stats.level || 34;
@@ -145,6 +158,12 @@ class Search {
     for (const slot of ALL_SLOTS) {
       this.pool.set(slot, idx.data.items.filter((r) => itemLevel(r) <= level && itemLevel(r) >= level - LEVEL_RANGE && !excluded.has(r[0]) && fitsSlot(r, slot, gear)));
     }
+  }
+
+  private seedPolicies(): Policy[] {
+    const { fight } = this.options;
+    const { state, lines } = withGear(this.source, { ...this.source.gear }, this.treeLines, this.idx);
+    return [20, 40].map((more) => bestRotation(new Fight(state, this.levels, lines, this.idx, { ...fight, extra: { ...fight.extra, cooldown: fight.extra.cooldown + more } }), this.policy).policy);
   }
 
   get policy(): Policy {
@@ -182,15 +201,27 @@ class Search {
       const step = d.percent ? 3 : 50;
       const gain = damage(d.type, d.percent ? "percent" : "fixed", step);
       this.weights.set(Number(b), gain / step);
-      if (!d.percent && gain > base * 1e-5) out.push({ param: d.type === "magic" ? "magicPower" : "physPower", name: d.type === "magic" ? "Магическая сила" : "Физическая сила", step, percent: false, gain: (gain / base) * 100 });
+      if (!d.percent) out.push({ param: d.type === "magic" ? "magicPower" : "physPower", name: d.type === "magic" ? "Магическая сила" : "Физическая сила", step, percent: false, gain: (gain / base) * 100 });
     }
-    for (const [param, step] of WEIGHT_STEPS) {
+    // С другой перезарядкой лучший порядок навыков другой: при прежнем она выглядела бы бесполезной
+    const best = (s: CalcState, l: ParamLine[]) => bestRotation(new Fight(s, this.levels, l, this.idx, this.options.fight), this.policy).result.total;
+    let bestBase: number | null = null;
+    for (const [param, small] of WEIGHT_STEPS) {
+      const retimed = param === "cooldown" || (param === "sandCooldown" && this.options.fight.place === "sand");
       const def = CHARACTER_PARAMS.find((p) => p.id === param);
       if (!def) continue;
-      const more = [...lines, { param, value: step, label: "", source: "set" as const }];
-      const gain = run({ ...state, derivedStats: derivedStatsOf(more) }, more) - base;
+      let step = small, gain = 0;
+      for (const size of THRESHOLD_STEPS[param] ?? [small]) {
+        const more = [...lines, { param, value: size, label: "", source: "set" as const }];
+        const next: CalcState = { ...state, derivedStats: derivedStatsOf(more) };
+        const g = (retimed ? best(next, more) : run(next, more)) - (retimed ? (bestBase ??= best(state, lines)) : base);
+        step = size;
+        gain = g;
+        if (g > base * 0.003) break;
+      }
+      if (gain <= base * 1e-5) step = small;
       for (const b of def.bonuses ?? []) this.weights.set(b, Math.max(0, gain / step));
-      if (gain > base * 1e-5) out.push({ param, name: def.name, step, percent: def.percent, gain: (gain / base) * 100 });
+      out.push({ param, name: def.name, step, percent: def.percent, gain: gain > base * 1e-5 ? (gain / base) * 100 : 0 });
     }
     return out.sort((a, b) => b.gain - a.gain);
   }
@@ -392,6 +423,8 @@ class Search {
   retune(levels: SkillLevels, policy: Policy): void {
     this.levels = levels;
     this.policies = [policy];
+    this.seeds = this.seedPolicies();
+    this.policies.push(...this.seeds);
     this.memo.clear();
   }
 
@@ -400,7 +433,7 @@ class Search {
     const { policy } = this.replan(gear);
     const key = (p: Policy) => `${p.hold}:${p.order.join()}`;
     if (this.policies.some((p) => key(p) === key(policy))) return;
-    this.policies = [this.policies[0]!, ...this.policies.slice(1).slice(-2), policy];
+    this.policies = [this.policies[0]!, ...this.seeds, ...this.policies.slice(1 + this.seeds.length).slice(-2), policy];
     this.memo.clear();
   }
 
@@ -446,7 +479,12 @@ export function searchBuilds(source: CalcState, treeLines: ParamLine[], idx: Equ
   const plan = bestRotation(first);
   const search = new Search(source, treeLines, idx, options, levels, plan.policy);
   const changedOf = (g: Gear) => ALL_SLOTS.filter((s) => slotKey(g[s]) !== slotKey(own[s]));
-  const original: BuildVariant = { id: "source", title: "Ваша сборка", gear: own, levels, plan, params: first.params, changed: [] };
+  const totalsOf = (gear: Gear, l: SkillLevels) => {
+    const built = withGear(source, gear, treeLines, idx);
+    applyLevels(built.state, l);
+    return Object.fromEntries(characterParams(characterParamLines(built.state, built.lines)).map((p) => [p.def.id, p.value]));
+  };
+  const original: BuildVariant = { id: "source", title: "Ваша сборка", gear: own, levels, plan, params: first.params, totals: totalsOf(own, levels), changed: [] };
   const weights = search.weigh(own);
 
   const tune = (gear: Gear, from: SkillLevels, policy: Policy) => {
@@ -457,7 +495,7 @@ export function searchBuilds(source: CalcState, treeLines: ParamLine[], idx: Equ
   if (options.points) {
     step("Прокачка навыков");
     const p = tune(own, levels, plan.policy);
-    retrained = { id: "points", title: "Та же экипировка, другая прокачка", gear: own, levels: p.levels, plan: p, params: first.params, changed: [] };
+    retrained = { id: "points", title: "Та же экипировка, другая прокачка", gear: own, levels: p.levels, plan: p, params: first.params, totals: totalsOf(own, p.levels), changed: [] };
     search.retune(p.levels, p.policy);
   }
 
@@ -506,7 +544,7 @@ export function searchBuilds(source: CalcState, treeLines: ParamLine[], idx: Equ
 
   const variants = found.map((f): BuildVariant => {
     const p = options.points ? tune(f.gear, search.levels, search.policy) : { levels: search.levels, ...search.replan(f.gear) };
-    return { ...f, levels: p.levels, plan: { policy: p.policy, result: p.result }, params: search.fight(f.gear, p.levels).params, changed: changedOf(f.gear) };
+    return { ...f, levels: p.levels, plan: { policy: p.policy, result: p.result }, params: search.fight(f.gear, p.levels).params, totals: totalsOf(f.gear, p.levels), changed: changedOf(f.gear) };
   });
   variants.sort((a, b) => b.plan.result.total - a.plan.result.total);
   // После подбора прокачки первым может оказаться другой вариант

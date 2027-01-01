@@ -3,7 +3,7 @@ import fs from "node:fs";
 import { test } from "node:test";
 import {
   addSkillRelic, bestPoints, bestRotation, buildDefaultState, DEFAULT_FIGHT, Fight, getCritDamageMultiplier, getEffectiveStats, getSkillDamageBreakdown, getTarget,
-  indexEquipment, itemLevel, itemSub, levelsOf, mergeWithDefaults, ROTATION_SKILLS, searchBuilds, selectClass, setGearPick, SKILL_ARGS, skillPointsAt, spentPoints, unrealItems,
+  indexEquipment, getDefenceInfo, RAID_BOSSES, type FightOptions, type ParamLine, itemLevel, itemSub, levelsOf, mergeWithDefaults, ROTATION_SKILLS, searchBuilds, selectClass, setGearPick, SKILL_ARGS, skillPointsAt, spentPoints, unrealItems,
   WS_CLASSES, WS_TALENTS, WS_TARGET_DEBUFFS, type CalcState, type EquipmentIndex, type SearchOptions,
 } from "../src";
 
@@ -70,7 +70,7 @@ test("один навык: урон = применения × удар × кри
   const r = fight.run({ order: [203], hold: 0 });
   const skill = WS_CLASSES.find((c) => c.id === "warden")!.skills.find((x) => x.id === "warden_powerful_strike")!;
   const hit = getSkillDamageBreakdown(skill, getEffectiveStats(s), getTarget(s.targetId), { level: 1, relics: [] }, s).final;
-  const expected = r.casts[203]! * hit * (1 + 0.2 * (getCritDamageMultiplier(s, skill.id) - 1));
+  const expected = r.casts[203]! * hit * (1 + 0.25 * (getCritDamageMultiplier(s, skill.id) - 1)); // 20% + 5% персонажа
   assert.ok(Math.abs(r.bySource.warden_powerful_strike! - expected) < 1e-6 * expected);
   const cooldown = SKILL_ARGS[203]!.cooldown / 1.5;
   assert.ok(r.casts[203]! <= 60 / cooldown + 1 && r.casts[203]! > 60 / (cooldown + 1.7), String(r.casts[203]));
@@ -108,6 +108,49 @@ test("вещей разработчиков нет среди предлагае
   assert.ok(unreal.size < 60, String(unreal.size));
 });
 
+const total = (s: CalcState, o: Partial<FightOptions> = {}, lines: ParamLine[] = []) => {
+  const fight = new Fight(s, levelsOf(s), lines, null, { ...DEFAULT_FIGHT, duration: 60, ...o });
+  return { ...fight.params, total: fight.run({ order: fight.skills.map((x) => x.game), hold: 0 }).total };
+};
+const line = (param: string, value: number): ParamLine => ({ param, value, label: "", source: "gear" });
+
+test("рейдовые боссы: польза «Пронзающей атаки» у среднего игрока — как в записях", () => {
+  for (const [id, raid] of Object.entries(RAID_BOSSES)) {
+    const s: CalcState = { ...build("mage"), raidBosses: id };
+    const gain = (["magic", "physical"] as const).reduce((sum, t) => sum + 1 / getDefenceInfo(s, t, 46).multiplier / 2, 0);
+    assert.ok(Math.abs(gain - raid.pierce) < 0.02, `${id}: ×${gain}`);
+  }
+  const s = build("mage");
+  assert.ok(!("raidBosses" in s), "в сборку не пишется");
+  const gainAt = (pen: number) => total({ ...s, stats: { ...s.stats, penetrationPower: pen } }, { boss: "raid34" }).pierceGain;
+  assert.ok(gainAt(20) > 1.4 && gainAt(50) > 1.01 && gainAt(50) < 1.06, `${gainAt(20)}, ${gainAt(50)}`);
+  assert.ok(total(s, { boss: "raid33" }, [line("piercing", 10)]).total > total(s, { boss: "raid33" }).total * 1.05);
+  assert.equal(total(s, {}, [line("piercing", 10)]).total, total(s).total, "без защиты пронзать нечего");
+});
+
+test("зной, подчинение, перезарядка в песках и учебники с условиями", () => {
+  const s = build("mage");
+  const sand = { place: "sand", resilience: 20 } as const;
+  const near = (a: number, b: number) => assert.ok(Math.abs(a / b - 1) < 1e-6, `${a} и ${b}`);
+  assert.ok(total(s, sand).total < total(s).total * 0.81);
+  near(total(s, sand, [line("exhaustingHeat", 30)]).total, total(s).total);
+  near(total(s, {}, [line("exhaustingHeat", 30)]).total, total(s).total);
+  assert.equal(total(s, sand, [line("sandCooldown", 20)]).cooldown, 20);
+  assert.equal(total(s, {}, [line("sandCooldown", 20)]).cooldown, 0);
+  assert.ok(total(s, {}, [line("subjugation", 50)]).total > total(s).total, "«Яростное пламя» держится на цели дольше");
+  const book = (id: number, o: Partial<FightOptions> = {}, conditions: number[] = []) => total({ ...s, books: { [id]: 1 }, bookConditions: conditions }, o);
+  const base = total(s).total;
+  assert.ok(book(824, { enemies: 3 }, []).total > base && book(824).total === base, "«Критическая мощь» — с трёх противников");
+  const half = book(892).total;
+  assert.ok(half > base);
+  near(book(892, {}, [892]).total, half);
+  assert.equal(book(711, { enemies: 3 }).cooldown, 10);
+  near(book(888).assistance, 7.5);
+  assert.equal(book(468).crit, 8, "учебник на крит считается один раз");
+  assert.equal(book(408).rage, 6);
+  assert.equal(book(823).subjugation, 15);
+});
+
 const freeze = <T>(x: T): T => {
   if (x && typeof x === "object" && !Object.isFrozen(x)) {
     Object.freeze(x);
@@ -131,7 +174,9 @@ test("подбор экипировки: лучше исходной, с огр�
   const r = searchBuilds(s, [], idx, options, (p) => stages.push(p.stage));
   assert.ok(stages.length >= 5);
   assert.ok(r.variants.length >= 2);
-  assert.ok(r.weights.some((w) => w.param === "penetrationPower"), "у цели есть защита — пробивание полезно");
+  assert.ok(r.weights.some((w) => w.param === "penetrationPower" && w.gain > 0), "у цели есть защита — пробивание полезно");
+  assert.ok(r.weights.some((w) => w.param === "depthsWrath" && w.gain === 0), "на земле «Гнев глубин» бесполезен — так и показано");
+  assert.ok(r.source.totals.crit! >= 5 && r.source.totals.magicDef! > 0, "все параметры — для сравнения вариантов");
   for (const v of r.variants) {
     assert.ok(v.plan.result.total >= r.source.plan.result.total, v.title);
     assert.ok(!v.changed.includes(0), "закреплённая ячейка");
