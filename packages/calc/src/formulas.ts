@@ -85,10 +85,23 @@ function effectNames(eff: TalentEffect): string[] {
   return [eff.stat, ...(eff.alsoStats ?? [])].filter((x): x is string => !!x).map((x) => x.replace(/^(phys|magic)PowerPercent$/, "$1Power"));
 }
 
+type ActiveTalentEffect = { t: Talent; eff: TalentEffect; level: number };
+
+/** Состояния, которые больше не изменятся: таланты для них считаются один раз (freezeTalents) */
+const frozenTalents = new WeakMap<CalcState, ActiveTalentEffect[]>();
+
+/** Обещание, что state больше не меняется: модель боя спрашивает урон одного состояния сотни раз */
+export function freezeTalents(state: CalcState): void {
+  frozenTalents.delete(state);
+  frozenTalents.set(state, activeTalentEffects(state));
+}
+
 /** Выбранные таланты текущего класса с их уровнем и эффектом (в порядке state.talents). */
-function activeTalentEffects(state: CalcState): { t: Talent; eff: TalentEffect; level: number }[] {
+function activeTalentEffects(state: CalcState): ActiveTalentEffect[] {
+  const frozen = frozenTalents.get(state);
+  if (frozen) return frozen;
   const classTalents = classTalentsOf(state);
-  const out: { t: Talent; eff: TalentEffect; level: number }[] = [];
+  const out: ActiveTalentEffect[] = [];
   Object.keys(state.talents).forEach((talentId) => {
     const level = state.talents[talentId];
     if (!level) return;

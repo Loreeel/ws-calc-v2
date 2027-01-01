@@ -36,8 +36,17 @@ export const gameBook = (id: number): GameBook | undefined => bookById.get(id);
 const tail = (s: string) => s.trim().replace(/\.$/, "").trim();
 const pct = (x: number | undefined) => Math.round((x ?? 0) * 10000) / 100;
 
+const effectMemo = new Map<GameBook, Map<number, BookEffect | null>>();
+
 /** Эффект учебника на уровне level, если он влияет на расчёт */
 export function bookEffect(book: GameBook, level = 1): BookEffect | null {
+  const memo = effectMemo.get(book) ?? new Map<number, BookEffect | null>();
+  effectMemo.set(book, memo);
+  if (!memo.has(level)) memo.set(level, parseBookEffect(book, level));
+  return memo.get(level)!;
+}
+
+function parseBookEffect(book: GameBook, level: number): BookEffect | null {
   const v = book.levels[Math.min(Math.max(level, 1), book.levels.length) - 1] ?? [];
   const desc = book.desc.replace(/\s+/g, " ").replace(/\.\s*Эффект.*$/, ".");
   const per = /^Увеличивает параметр "([^"]+)" у персонажа на %1 за каждые %2 параметра "([^"]+)"/.exec(desc);
