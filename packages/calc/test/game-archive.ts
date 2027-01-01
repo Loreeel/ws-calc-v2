@@ -1,30 +1,16 @@
 /**
- * Числа навыков из архива игры (skills.csd) для тестов-сверок. Архив: WARSPEAR_PAK или
- * ../ws-dd-counter/game-files/warspear.pak; если его нет — тесты со сверкой пропускаются (skipArchive).
+ * Числа навыков из архива игры для тестов-сверок: tools/data/skill-values.json (tools/skill-values.mjs).
  */
-import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 const root = path.resolve(import.meta.dirname, "../../..");
-export const pakPath = process.env.WARSPEAR_PAK ?? path.join(root, "../ws-dd-counter/game-files/warspear.pak");
-export const skipArchive = fs.existsSync(pakPath) ? false : `нет архива игры: ${pakPath}`;
 
 /** id навыка → %1…%10 по уровням */
 export async function skillLevels(): Promise<Map<number, number[][]>> {
-  const { openPak, records } = await import(pathToFileURL(path.join(root, "tools/pak.mjs")).href);
-  const pak = openPak(pakPath);
-  const b = pak.file("skills.csd");
-  const levels = new Map<number, number[][]>();
-  for (const r of records(b, b[0], "skills.csd") as Buffer[]) {
-    if (r.length < 140 || r[121] !== 10) continue;
-    let o = 132;
-    const count = r[o++]!;
-    const lv: number[][] = [];
-    for (let i = 0; i < count; i++, o += 41) lv.push(Array.from({ length: 10 }, (_, k) => r.readFloatLE(o + 1 + k * 4)));
-    levels.set(r.readUInt32LE(0), lv);
-  }
-  return levels;
+  const { readSkillValues } = await import(pathToFileURL(path.join(root, "tools/skill-values.mjs")).href);
+  const values = readSkillValues() as Map<number, { levels: number[][] }>;
+  return new Map([...values].map(([id, v]) => [id, v.levels]));
 }
 
 /** Есть ли %N, равный ряду by на всех уровнях (scale: 100 — проценты) */

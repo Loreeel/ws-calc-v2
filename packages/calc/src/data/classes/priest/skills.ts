@@ -65,10 +65,11 @@ export const WS_PRIEST_SKILLS: Skill[] = [
   },
   {
     id: "priest_elusive_threat", name: "Неуловимая угроза", type: "magic", maxLevel: 4, damageDelivery: "periodic",
-    note: "Урон — при каждом перемещении цели под эффектом. Пробивная способность урона +6/7/9/12% не учтена (нет модели защиты цели).",
+    note: "Урон — при каждом перемещении цели под эффектом. Пробивная способность урона выше на 6/7/9/12%.",
     damageFormula: {
       baseByLevel: { 1: 0, 2: 0, 3: 0, 4: 0 },
-      percentByLevel: { 1: 70, 2: 75, 3: 85, 4: 100 }
+      percentByLevel: { 1: 70, 2: 75, 3: 85, 4: 100 },
+      penetrationByLevel: { 1: 6, 2: 7, 3: 9, 4: 12 }
     }
   }
 ];

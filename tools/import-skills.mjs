@@ -14,7 +14,8 @@
  *
  * Форматы (архив 2026-10-22; разобраны в ../ws-dd-counter, docs/character.md и docs/skills-and-effects.md):
  *   skills.csd `08 | len | тело`: +0 id, +4 название, +12 иконка, +116 u8 макс. уровень, +117 u32 описание эффекта,
- *     +121 u8 n (10), n байт типов чисел (1 — проценты), u8 число уровней, по уровню `n | n × f32` — %1…%n.
+ *     +121 u8 n (10), n байт типов чисел (1 — проценты), u8 число уровней, по уровню `n | n × f32` — %1…%n
+ *     (с архива 2026-12-24 n = 0: числа — из tools/data/skill-values.json, см. tools/skill-values.mjs).
  *   skill_book_items.csd: по 40 байт, +32 u32 навык, +36 u32 класс (0 — внеклассовый учебник).
  *   skill_amplifier_items.csd (реликвии): +0 id, +10 название, +14 u16 иконка.
  *   skill_amplifier_bonuses.csd: +4 u32 реликвия, +8 u8 8, +9 8 × f32 — %1…%8, +41 u8 8, +42 8 байт типов
@@ -33,6 +34,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { openPak, pngBytes, records } from "./pak.mjs";
+import { parseSkillValues, readSkillValues } from "./skill-values.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const pakPath = path.resolve(process.argv[2] ?? process.env.WARSPEAR_PAK ?? path.join(root, "../ws-dd-counter/game-files/warspear.pak"));
@@ -92,24 +94,19 @@ for (const r of table("skills.csd")) skills.set(r.readUInt32LE(0), r);
 const skillName = (id) => ru.get(skills.get(id)?.readUInt32LE(4));
 const skillIcon = (id) => skills.get(id)?.readUInt32LE(12);
 
+// Числа по уровням: из архива, а где их нет (с 2026-12-24 — нигде) — последние известные (tools/data/skill-values.json)
+const savedValues = readSkillValues();
+
 /** Уровни навыка: описание эффекта и числа %1…%n по уровням */
 function skillLevels(r) {
-  if (r.length < 140) return null;
-  const n = r[121];
-  if (n !== 10) return null;
-  const percent = [...r.subarray(122, 122 + n)].map((x) => (x === 1 ? 1 : 0));
-  let o = 122 + n;
-  const count = r[o++];
-  const levels = [];
-  for (let i = 0; i < count; i++) {
-    if (r[o] !== n) return null;
-    o++;
-    const v = [];
-    for (let k = 0; k < n; k++, o += 4) v.push(round(r.readFloatLE(o)));
+  const values = parseSkillValues(r) ?? savedValues.get(r.readUInt32LE(0));
+  if (!values) return null;
+  const levels = values.levels.map((level) => {
+    const v = [...level];
     while (v.length && v[v.length - 1] === 0) v.pop();
-    levels.push(v);
-  }
-  return { max: r[116], desc: clean(ru.get(r.readUInt32LE(117))), percent, levels };
+    return v;
+  });
+  return { max: r[116], desc: clean(ru.get(r.readUInt32LE(117))), percent: values.percent, levels };
 }
 
 const usedSkills = new Set();
@@ -186,7 +183,15 @@ const talentValues = fs.existsSync(valuesFile) ? JSON.parse(fs.readFileSync(valu
 const staleFile = path.join(root, "tools/data/talent-values-stale.json");
 const stale = new Set(fs.existsSync(staleFile) ? JSON.parse(fs.readFileSync(staleFile, "utf8")).talents : []);
 // (число рангов из них по-прежнему годится для максимального ранга ячеек)
-const maxRank = (talent, kind, x, y) => ranks.talents[talent] ?? (kind === "class" ? ranks.classTreePositions[`${x}:${y}`] : undefined) ?? 3;
+// Числа с форума разработчиков (tools/data/talent-values-forum.json) — где записей персонажей нет: узел помечается forum
+const forumValues = JSON.parse(fs.readFileSync(path.join(root, "tools/data/talent-values-forum.json"), "utf8")).talents;
+const recorded = (id) => (talentValues[id] && !stale.has(id) ? talentValues[id] : null);
+/** Известный максимальный ранг: ddmeter видит только изученные ранги, поэтому «1» форум может поднять (одно число — 1 ранг) */
+const knownRank = (id) => {
+  const forum = recorded(id) ? 0 : (forumValues[id]?.ranks.length ?? 0);
+  return ranks.talents[id] > 1 ? ranks.talents[id] : Math.max(ranks.talents[id] ?? 0, forum) || undefined;
+};
+const maxRank = (talent, kind, x, y) => knownRank(talent) ?? (kind === "class" ? ranks.classTreePositions[`${x}:${y}`] : undefined) ?? 3;
 
 /** Узел дерева по таланту игры (без положения) */
 function talentNode(id, max) {
@@ -199,7 +204,11 @@ function talentNode(id, max) {
     description: t.desc.replace(/\s+/g, " "),
     icon: t.icon,
     max,
-    ...(talentValues[id] && !stale.has(id) ? { values: talentValues[id] } : {}),
+    ...(recorded(id)
+      ? { values: recorded(id) }
+      : forumValues[id]
+        ? { values: { percent: forumValues[id].percent, ranks: forumValues[id].ranks }, forum: forumValues[id].source }
+        : {}),
     ...(t.kind === 3 || t.kind === 4 ? { frame: t.kind === 3 ? "major" : "skill" } : {}),
   };
 }
@@ -269,7 +278,7 @@ const classSlots = {};
     for (const { cls, talent } of entries) {
       if (!cls || !talents.has(talent)) continue;
       // Ранги: из записи персонажа (talent-ranks.json), иначе по числу рангов в пакете 255, иначе ранг ячейки, иначе 3
-      const max = ranks.talents[talent] ?? talentValues[talent]?.ranks.length ?? slotMax[slot] ?? 3;
+      const max = knownRank(talent) ?? talentValues[talent]?.ranks.length ?? slotMax[slot] ?? 3;
       (classSlots[cls] ??= {})[slot] = talentNode(talent, max);
     }
   }

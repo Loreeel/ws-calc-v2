@@ -26,6 +26,8 @@ export interface GameNode {
   description: string;
   /** Числа описания по рангам из записи персонажа (пакет 255): percent — доли, ranks — %1… × 10000 */
   values?: { percent: boolean[]; ranks: number[][] };
+  /** Числа взяты с форума игры (версия обновления), а не из записи персонажа; 0 в них — «числа нет» */
+  forum?: string;
   icon: number | null;
   /** Максимальный ранг (в архиве нет — из записи персонажа, см. tools/data/talent-ranks.json) */
   max?: number;
@@ -113,6 +115,7 @@ const COMMON_NODES: Record<number, string> = {
   52: "power_attack_rank1", 150: "power_attack_rank2", 463: "power_attack_rank3",
   // «Силовая атака: III ранг» в каждой ветке — 4-й ранг калькулятора (значения те же)
   464: "power_attack_rank4", 528: "power_attack_rank4", 535: "power_attack_rank4",
+  480: "steady_piercing", 481: "instant_piercing",
   51: "long_death", 53: "moment_of_power", 478: "predator_frenzy_1", 479: "predator_frenzy_2",
 };
 /** Общие деревья: "<дерево>:<талант>" → талант калькулятора */
@@ -129,11 +132,13 @@ const COMMON_TREE_NODES: Record<string, string> = {
  * "<дерево гильдии>:<талант игры>" → талант калькулятора. 49 Авантюристы, 50 Ассасины, 52 Маги.
  * Таланты калькулятора «Гильдия Альмахада: …» у Мага — Ассасины (branch guild_assassins).
  */
+const everyGuild = (nodeId: number, talent: string): Record<string, string> =>
+  Object.fromEntries(GUILD_TREES.map((g) => [`${g.treeId}:${nodeId}`, talent]));
+
 const GUILD_SLOT_NODES: Record<string, Record<string, string>> = {
   mage: {
     "49:930": "guild_of_almahada_elemental_power", "50:930": "guild_of_almahada_elemental_power", "52:930": "guild_of_almahada_elemental_power",
     "49:1025": "mage_overload_plus_adventurers_guild", "50:1025": "mage_overload_plus_almahada_guild", "52:1025": "mage_overload_plus_mages_guild",
-    "49:1026": "mage_raging_flame_plus_adventurers_guild", "50:1026": "mage_raging_flame_plus_almahada_guild", "52:1026": "mage_raging_flame_plus_mages_guild",
     "49:1027": "mage_fireball_plus_adventurers_guild_ranked",
     "52:1169": "mage_stone_shards_plus_mages_guild_ranked",
   },
@@ -144,12 +149,9 @@ const GUILD_SLOT_NODES: Record<string, Record<string, string>> = {
   seeker: {
     "49:1007": "seeker_slash_plus_guild", "50:1007": "seeker_slash_plus_guild", "52:1007": "seeker_slash_plus_guild",
     "49:1009": "seeker_dangerous_strike_crit_adventurers_guild",
-    "50:1011": "seeker_crushing_blow_plus_assassins_guild",
   },
   ranger: {
     "49:1073": "ranger_powerful_shot_plus_adventurers_guild", "50:1073": "ranger_powerful_shot_plus_assassins_guild", "52:1073": "ranger_powerful_shot_plus_adventurers_guild",
-    "49:1076": "ranger_arrow_rain_plus_adventurers_guild", "52:1076": "ranger_arrow_rain_plus_adventurers_guild",
-    "50:1078": "ranger_vengeful_shot_plus_assassins_guild",
   },
   druid: {
     "49:1085": "druid_whirlwind_plus_almahada_guild", "50:1085": "druid_whirlwind_plus_almahada_guild", "52:1085": "druid_whirlwind_plus_almahada_guild",
@@ -161,6 +163,14 @@ const GUILD_SLOT_NODES: Record<string, Record<string, string>> = {
     "49:1080": "warden_powerful_strike_plus_adventurers_guild", "50:1080": "warden_powerful_strike_plus_assassins_guild", "52:1080": "warden_powerful_strike_plus_mages_guild",
     "52:1154": "warden_powerful_lunge_plus_mages_guild",
   },
+  barbarian: { "49:937": "barbarian_sworn_enemy" },
+  rogue: { "49:940": "rogue_quick_kill" },
+  shaman: { ...everyGuild(941, "shaman_heavens_fury"), "52:1107": "shaman_healers_wrath" },
+  hunter: { ...everyGuild(944, "hunter_strike_first"), "49:945": "hunter_armor_piercing_arrows", "52:1108": "hunter_contempt" },
+  chieftain: { ...everyGuild(947, "chieftain_proportionality"), "49:948": "chieftain_predatory_wrath" },
+  death_knight: { "49:914": "death_knight_screaming_harvest" },
+  necromancer: { ...everyGuild(916, "necromancer_bonds_of_damned"), "49:917": "necromancer_ruthless_extermination" },
+  reaper: everyGuild(910, "reaper_bloodbath"),
 };
 
 /**
@@ -216,7 +226,6 @@ const CLASS_NODES: Record<string, { branches: Record<number, string>; talents: R
     talents: {
       "23:744": "ranger_powerful_shot_plus_massive_barrage",
       "23:745": "ranger_arrow_rain_plus_massive_barrage",
-      "23:747": "ranger_vengeful_shot_plus_massive_barrage",
     },
   },
   // Друид (дерево 27): Щедрость леса 0–2, Разгневанный источник 3–5, Разреженные небеса 6–8
@@ -236,7 +245,6 @@ const CLASS_NODES: Record<string, { branches: Record<number, string>; talents: R
     talents: {
       "18:756": "warden_powerful_strike_plus_guardian_axe",
       "18:253": "warden_powerful_lunge_plus_minor",
-      "18:759": "warden_powerful_lunge_plus_guardian_axe",
       "18:199": "warden_inner_harmony",
     },
   },
@@ -256,12 +264,28 @@ const CLASS_NODES: Record<string, { branches: Record<number, string>; talents: R
       // Стальной смерч
       "21:659": "seeker_inner_rage_plus",
       // Беспощадность
-      "21:660": "seeker_hardening_plus",
       "21:663": "seeker_bloodlust_plus_ruthlessness",
       // Праведная ярость
       "21:667": "seeker_slash_plus_righteous_fury",
     },
   },
+  // Классы Легиона: ключевые таланты веток. Узлы «Навык +» считает features/params/skill-plus.ts
+  barbarian: { branches: {}, talents: { "19:366": "barbarian_execution" } },
+  rogue: { branches: {}, talents: { "15:380": "rogue_blade_echo", "15:382": "rogue_technique_series" } },
+  shaman: { branches: {}, talents: { "28:171": "shaman_static_discharge" } },
+  hunter: { branches: {}, talents: {} },
+  chieftain: {
+    branches: {},
+    talents: { "12:177": "chieftain_fauna_fury", "12:98": "chieftain_ground_tremor", "12:386": "chieftain_resonating_strikes", "12:387": "chieftain_consonance" },
+  },
+  death_knight: { branches: {}, talents: { "20:185": "death_knight_deadly_howl", "20:344": "death_knight_dark_baptism" } },
+  necromancer: {
+    branches: {},
+    talents: { "29:186": "necromancer_pestilence", "29:362": "necromancer_unleashed_power", "29:360": "necromancer_undead_wrath" },
+  },
+  warlock: { branches: {}, talents: { "25:181": "warlock_darkness_scar", "25:347": "warlock_acid_tread" } },
+  charmer: { branches: {}, talents: { "31:189": "charmer_face_of_death", "31:191": "charmer_dark_embrace", "31:339": "charmer_pack_power" } },
+  reaper: { branches: {}, talents: { "40:353": "reaper_tearing_malice" } },
 };
 
 // ---------- Загрузка деревьев ----------
@@ -379,7 +403,7 @@ export function nodeText(node: GameNode, rank: number): string {
   const at = node.values?.ranks[Math.min(Math.max(rank, 1), node.values.ranks.length) - 1];
   return node.description.replace(/%(\d+)/g, (_, n: string) => {
     const i = Number(n) - 1;
-    if (!at) return "X";
+    if (!at || (node.forum && !at[i])) return "X";
     const v = (at[i] ?? 0) / 10000;
     return node.values!.percent[i] ? `${Math.round(v * 10000) / 100}%` : String(Math.round(v * 100) / 100);
   });

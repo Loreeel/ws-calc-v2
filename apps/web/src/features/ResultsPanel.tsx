@@ -26,7 +26,7 @@ import {
   type SkillConfig,
   type Target,
 } from "@wscalc/calc";
-import { FormulaTooltip, Hint, NumberField, PixelCheckbox, PixelSelect, SectionTitle, Stepper } from "@/components/form";
+import { FormulaTooltip, Hint, InfoHint, NumberField, PixelCheckbox, PixelSelect, SectionTitle, Stepper } from "@/components/form";
 import {
   critDamage,
   critSkillDamageTooltip,
@@ -77,6 +77,7 @@ function relicEffect(relic: Relic, ref?: SkillRelicRef): string {
   if (relic.variableByGroupSize) return `урон +${relic.variableByGroupSize[ref?.groupSize || 1] || 0}%`;
   if (relic.damageBonusPercent) return `урон +${relic.damageBonusPercent * (ref?.stacks ?? 1)}%`;
   if (relic.critDamagePercent) return `крит. урон +${relic.critDamagePercent}%`;
+  if (relic.penetrationPercent) return `пробивание +${relic.penetrationPercent}%`;
   if (relic.powerBuff) return `${relic.powerBuff.type === "magic" ? "маг." : "физ."} сила +${relic.powerBuff.percent}%`;
   return "";
 }
@@ -174,6 +175,7 @@ function SkillCard({ skill, state, eff, target }: { skill: Skill; state: CalcSta
         <span className="flex min-w-0 items-center gap-2">
           <GameIcon id={getGameData(state.classId)?.skillIcons[skill.id]} className="rounded-md" />
           <span className="font-medium text-sm leading-tight">{skill.name}</span>
+          {skill.note && <InfoHint text={skill.note} />}
         </span>
         {!isMirror && (
           <span className="flex shrink-0 items-baseline gap-2 tabular-nums">
@@ -195,6 +197,14 @@ function SkillCard({ skill, state, eff, target }: { skill: Skill; state: CalcSta
           </FormulaTooltip>
         </div>
       )}
+
+      {b.pierced != null && b.pierced > 0 && (
+        <div className="flex items-baseline justify-between gap-2 text-xs" title="Пронзающая атака игнорирует защиту цели">
+          <span className="text-muted-foreground">Пронзающий удар:</span>
+          <span className="text-sm font-bold tabular-nums">{Math.round(b.pierced)}</span>
+        </div>
+      )}
+      {b.pvpUnknown && <div className="text-xs text-rarity-legendary/80 italic">PvP-процентов этого навыка нет в данных: посчитан по числам для монстров.</div>}
 
       {b.mirrors?.map((m) => {
         // Скилл-специфичный крит (напр. Пироманьяк) фантому не передаётся — общий множитель
@@ -237,6 +247,24 @@ function SkillCard({ skill, state, eff, target }: { skill: Skill; state: CalcSta
                   const c = skillConfigOf(s, skill.id);
                   s.skillsConfig[skill.id] = { ...c, targetMissingHp: Math.min(Math.max(v || 0, 0), 100) };
                   if (!s.skillsConfig[skill.id]!.targetMissingHp) delete s.skillsConfig[skill.id]!.targetMissingHp;
+                })
+              }
+            />
+          </label>
+        )}
+        {skill.damageFormula?.manualBonus && (
+          <label className="flex items-center gap-1 text-xs text-muted-foreground" title={skill.damageFormula.manualBonus.hint}>
+            {skill.damageFormula.manualBonus.label}
+            <NumberField
+              className="h-8 w-16"
+              aria-label={`${skill.name}: ${skill.damageFormula.manualBonus.label}`}
+              min={0}
+              value={cfg.manualBonus ?? 0}
+              onChange={(v) =>
+                mutate((s) => {
+                  const next = { ...skillConfigOf(s, skill.id), manualBonus: Math.max(v || 0, 0) };
+                  if (!next.manualBonus) delete (next as SkillConfig).manualBonus;
+                  s.skillsConfig[skill.id] = next;
                 })
               }
             />

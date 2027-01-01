@@ -10,6 +10,16 @@ import { WS_RANGER_TALENTS } from "./classes/ranger/talents";
 import { WS_DRUID_TALENTS } from "./classes/druid/talents";
 import { WS_WARDEN_TALENTS } from "./classes/warden/talents";
 import { WS_BEASTMASTER_TALENTS } from "./classes/beastmaster/talents";
+import { WS_BARBARIAN_TALENTS } from "./classes/barbarian/talents";
+import { WS_ROGUE_TALENTS } from "./classes/rogue/talents";
+import { WS_SHAMAN_TALENTS } from "./classes/shaman/talents";
+import { WS_HUNTER_TALENTS } from "./classes/hunter/talents";
+import { WS_CHIEFTAIN_TALENTS } from "./classes/chieftain/talents";
+import { WS_NECROMANCER_TALENTS } from "./classes/necromancer/talents";
+import { WS_WARLOCK_TALENTS } from "./classes/warlock/talents";
+import { WS_DEATH_KNIGHT_TALENTS } from "./classes/death_knight/talents";
+import { WS_CHARMER_TALENTS } from "./classes/charmer/talents";
+import { WS_REAPER_TALENTS } from "./classes/reaper/talents";
 
 /*
  * Таланты в Warspear Online НЕ являются единым деревом на класс — каждая ветка
@@ -88,14 +98,14 @@ export const WS_TALENTS: Record<string, Talent[]> = {
   druid: WS_CLASS_TALENTS("druid", WS_DRUID_TALENTS),
   warden: WS_CLASS_TALENTS("warden", WS_WARDEN_TALENTS),
   beastmaster: WS_CLASS_TALENTS("beastmaster", WS_BEASTMASTER_TALENTS),
-  barbarian: WS_CLASS_TALENTS("barbarian"),
-  rogue: WS_CLASS_TALENTS("rogue"),
-  shaman: WS_CLASS_TALENTS("shaman"),
-  hunter: WS_CLASS_TALENTS("hunter"),
-  chieftain: WS_CLASS_TALENTS("chieftain"),
-  necromancer: WS_CLASS_TALENTS("necromancer"),
-  warlock: WS_CLASS_TALENTS("warlock"),
-  death_knight: WS_CLASS_TALENTS("death_knight"),
-  charmer: WS_CLASS_TALENTS("charmer"),
-  reaper: WS_CLASS_TALENTS("reaper")
+  barbarian: WS_CLASS_TALENTS("barbarian", WS_BARBARIAN_TALENTS),
+  rogue: WS_CLASS_TALENTS("rogue", WS_ROGUE_TALENTS),
+  shaman: WS_CLASS_TALENTS("shaman", WS_SHAMAN_TALENTS),
+  hunter: WS_CLASS_TALENTS("hunter", WS_HUNTER_TALENTS),
+  chieftain: WS_CLASS_TALENTS("chieftain", WS_CHIEFTAIN_TALENTS),
+  necromancer: WS_CLASS_TALENTS("necromancer", WS_NECROMANCER_TALENTS),
+  warlock: WS_CLASS_TALENTS("warlock", WS_WARLOCK_TALENTS),
+  death_knight: WS_CLASS_TALENTS("death_knight", WS_DEATH_KNIGHT_TALENTS),
+  charmer: WS_CLASS_TALENTS("charmer", WS_CHARMER_TALENTS),
+  reaper: WS_CLASS_TALENTS("reaper", WS_REAPER_TALENTS)
 };

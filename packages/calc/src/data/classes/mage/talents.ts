@@ -32,9 +32,9 @@ export const WS_MAGE_TALENTS: Talent[] = [
     maxLevel: 1,
     branch: "pyromancy",
     exclusiveGroup: "mage_school",
-    description: "«Ледяная стрела» больше не накладывает «Обледенение»; параметр «Сила навыков» влияет на её урон эффективнее (число приходит с талантом, в архиве его нет). С этим талантом «Пироманьяк» работает, а «Аура огня» накладывает «Горение» от «Огненного шара», «Яростного пламени» и «Ледяной стрелы» чаще.",
-    note: "13.7.2: прежде — урон «Ледяной стрелы» +15% от ДД. Теперь — усиление «Силы навыков» для неё; число неизвестно до записи персонажа с этим талантом, в расчёте не учитывается.",
-    effect: null
+    description: "«Ледяная стрела» больше не накладывает «Обледенение»; параметр «Сила навыков» действует на её урон на 75% сильнее. С этим талантом «Пироманьяк» работает, а «Аура огня» накладывает «Горение» от «Огненного шара», «Яростного пламени» и «Ледяной стрелы» чаще.",
+    note: "13.7: прежде — урон «Ледяной стрелы» +15% от ДД. Теперь «Сила навыков» для неё умножается на 1.75 (число с форума игры).",
+    effect: { type: "skillPowerEffectPercent", skills: ["mage_ice_arrow"], valueByLevel: { 1: 75 } }
   },
   {
     id: "mage_pyromaniac",
@@ -189,46 +189,6 @@ export const WS_MAGE_TALENTS: Talent[] = [
     branch: "guild_assassins",
     description: "Увеличивает множитель от % ДД у «Перегрузки» на 1.5% / 3% (по уровням 1-2).",
     effect: { type: "skillPowerScalingBonus", skills: ["mage_overload"], baseValue: 1.5, valuePerLevel: 1.5 }
-  },
-  {
-    id: "mage_raging_flame_plus_pyro",
-    name: "Пиромантия: Яростное пламя +",
-    category: "talents_minor",
-    maxLevel: 1,
-    branch: "pyromancy",
-    description: "Увеличивает множитель от % ДД у «Яростного пламени» на 2%.",
-    note: "13.7.2: прежде усиливал «Испепеление», теперь — силу навыка от магической силы. 2% — число из записи до обновления.",
-    effect: { type: "skillPowerScalingBonus", skills: ["mage_raging_flame"], valuePerLevel: 2 }
-  },
-  {
-    id: "mage_raging_flame_plus_adventurers_guild",
-    name: "Гильдия Авантюристов: Яростное пламя +",
-    category: "talents_minor",
-    maxLevel: 2,
-    branch: "guild_adventurers",
-    description: "Увеличивает шанс «Горения» от «Яростного пламени» (эффект «Ауры огня»); на урон самого навыка не влияет.",
-    note: "13.7.2: прежде — множитель от % ДД «Яростного пламени» +4% / 8%.",
-    effect: null
-  },
-  {
-    id: "mage_raging_flame_plus_mages_guild",
-    name: "Гильдия Магов: Яростное пламя +",
-    category: "talents_minor",
-    maxLevel: 2,
-    branch: "guild_mages",
-    description: "Увеличивает шанс «Горения» от «Яростного пламени» (эффект «Ауры огня»); на урон самого навыка не влияет.",
-    note: "13.7.2: прежде — множитель от % ДД «Яростного пламени» +4% / 8%.",
-    effect: null
-  },
-  {
-    id: "mage_raging_flame_plus_almahada_guild",
-    name: "Гильдия Альмахада: Яростное пламя +",
-    category: "talents_minor",
-    maxLevel: 2,
-    branch: "guild_assassins",
-    description: "Увеличивает шанс «Горения» от «Яростного пламени» (эффект «Ауры огня»); на урон самого навыка не влияет.",
-    note: "13.7.2: прежде — множитель от % ДД «Яростного пламени» +4% / 8%.",
-    effect: null
   },
   {
     id: "mage_fire_aura_plus_pyro",

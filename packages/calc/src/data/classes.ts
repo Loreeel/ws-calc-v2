@@ -1,5 +1,4 @@
 import type { ClassDef, Faction, Union } from "../types";
-import { WS_STUB_SKILLS } from "./classes/_stub-skills";
 import { WS_PALADIN_SKILLS } from "./classes/paladin/skills";
 import { WS_MAGE_SKILLS } from "./classes/mage/skills";
 import { WS_PRIEST_SKILLS } from "./classes/priest/skills";
@@ -10,19 +9,22 @@ import { WS_RANGER_SKILLS } from "./classes/ranger/skills";
 import { WS_DRUID_SKILLS } from "./classes/druid/skills";
 import { WS_WARDEN_SKILLS } from "./classes/warden/skills";
 import { WS_BEASTMASTER_SKILLS } from "./classes/beastmaster/skills";
+import { WS_BARBARIAN_SKILLS } from "./classes/barbarian/skills";
+import { WS_ROGUE_SKILLS } from "./classes/rogue/skills";
+import { WS_SHAMAN_SKILLS } from "./classes/shaman/skills";
+import { WS_HUNTER_SKILLS } from "./classes/hunter/skills";
+import { WS_CHIEFTAIN_SKILLS } from "./classes/chieftain/skills";
+import { WS_NECROMANCER_SKILLS } from "./classes/necromancer/skills";
+import { WS_WARLOCK_SKILLS } from "./classes/warlock/skills";
+import { WS_DEATH_KNIGHT_SKILLS } from "./classes/death_knight/skills";
+import { WS_CHARMER_SKILLS } from "./classes/charmer/skills";
+import { WS_REAPER_SKILLS } from "./classes/reaper/skills";
 
 /*
- * Классы Warspear Online, патч 13.2 "Tales of Feastwood" (данные с официального форума).
+ * Классы Warspear Online. Навыки и таланты каждого — в data/classes/<id>/, здесь только список.
  *
- * Навыки и таланты КАЖДОГО класса вынесены в data/classes/<id>/skills.js и
- * data/classes/<id>/talents.js (см. подключение скриптов в index.html, которое должно
- * идти РАНЬШЕ этого файла) — здесь только сборка списка классов и ссылки на эти данные.
- * Для классов, у которых пока нет отдельной папки, скиллы — WS_STUB_SKILLS(id), таланты
- * пустые (WS_TALENTS[id] это подставит по умолчанию, см. data/talents.js).
- *
- * damageTypes: какие поля силы урона показывать на вкладке "Основная" для класса —
- * ["physical"], ["magic"] или оба сразу (класс комбинирует оба типа/использует тот,
- * что выше). Для классов без отдельного разбора стоит заглушка ["physical","magic"].
+ * damageTypes: какие поля силы урона показывать на вкладке «Основная» — ["physical"], ["magic"] или оба, если класс
+ * складывает обе силы или бьёт той, что преобладает.
  */
 
 export const WS_CLASSES: ClassDef[] = [
@@ -41,18 +43,18 @@ export const WS_CLASSES: ClassDef[] = [
   { id: "beastmaster", name: "Beastmaster (Ловчий)", union: "sentinels", faction: "firstborn", role: "дд с питомцем", damageTypes: ["physical", "magic"], skills: WS_BEASTMASTER_SKILLS },
 
   // --- Союз Legion / Фракция Mountain Clans ---
-  { id: "barbarian", name: "Barbarian (Варвар)", union: "legion", faction: "mountain_clans", role: "танк со щитом", damageTypes: ["physical", "magic"], skills: WS_STUB_SKILLS("barbarian") },
-  { id: "rogue", name: "Rogue (Разбойник)", union: "legion", faction: "mountain_clans", role: "дд, яды/скрытность", damageTypes: ["physical", "magic"], skills: WS_STUB_SKILLS("rogue") },
-  { id: "shaman", name: "Shaman (Шаман)", union: "legion", faction: "mountain_clans", role: "кастер, хил", damageTypes: ["physical", "magic"], skills: WS_STUB_SKILLS("shaman") },
-  { id: "hunter", name: "Hunter (Охотник)", union: "legion", faction: "mountain_clans", role: "дальний бой", damageTypes: ["physical", "magic"], skills: WS_STUB_SKILLS("hunter") },
-  { id: "chieftain", name: "Chieftain (Вождь)", union: "legion", faction: "mountain_clans", role: "саппорт/дд, тотемы", damageTypes: ["physical", "magic"], skills: WS_STUB_SKILLS("chieftain") },
+  { id: "barbarian", name: "Barbarian (Варвар)", union: "legion", faction: "mountain_clans", role: "танк со щитом", damageTypes: ["physical"], skills: WS_BARBARIAN_SKILLS },
+  { id: "rogue", name: "Rogue (Разбойник)", union: "legion", faction: "mountain_clans", role: "дд, яды/скрытность", damageTypes: ["physical"], skills: WS_ROGUE_SKILLS },
+  { id: "shaman", name: "Shaman (Шаман)", union: "legion", faction: "mountain_clans", role: "кастер, хил", damageTypes: ["magic"], skills: WS_SHAMAN_SKILLS },
+  { id: "hunter", name: "Hunter (Охотник)", union: "legion", faction: "mountain_clans", role: "дальний бой", damageTypes: ["physical"], skills: WS_HUNTER_SKILLS },
+  { id: "chieftain", name: "Chieftain (Вождь)", union: "legion", faction: "mountain_clans", role: "саппорт/дд, тотемы", damageTypes: ["physical", "magic"], skills: WS_CHIEFTAIN_SKILLS },
 
   // --- Союз Legion / Фракция Forsaken ---
-  { id: "necromancer", name: "Necromancer (Некромант)", union: "legion", faction: "forsaken", role: "кастер, призыв/урон", damageTypes: ["physical", "magic"], skills: WS_STUB_SKILLS("necromancer") },
-  { id: "warlock", name: "Warlock (Чернокнижник)", union: "legion", faction: "forsaken", role: "кастер, тёмная магия", damageTypes: ["physical", "magic"], skills: WS_STUB_SKILLS("warlock") },
-  { id: "death_knight", name: "Death Knight (Рыцарь смерти)", union: "legion", faction: "forsaken", role: "танк", damageTypes: ["physical", "magic"], skills: WS_STUB_SKILLS("death_knight") },
-  { id: "charmer", name: "Charmer (Заклинатель)", union: "legion", faction: "forsaken", role: "кастер-хил/саппорт", damageTypes: ["physical", "magic"], skills: WS_STUB_SKILLS("charmer") },
-  { id: "reaper", name: "Reaper (Жнец)", union: "legion", faction: "forsaken", role: "дд", damageTypes: ["physical", "magic"], skills: WS_STUB_SKILLS("reaper") }
+  { id: "necromancer", name: "Necromancer (Некромант)", union: "legion", faction: "forsaken", role: "кастер, призыв/урон", damageTypes: ["magic"], skills: WS_NECROMANCER_SKILLS },
+  { id: "warlock", name: "Warlock (Чернокнижник)", union: "legion", faction: "forsaken", role: "кастер, тёмная магия", damageTypes: ["magic"], skills: WS_WARLOCK_SKILLS },
+  { id: "death_knight", name: "Death Knight (Рыцарь смерти)", union: "legion", faction: "forsaken", role: "танк", damageTypes: ["physical", "magic"], skills: WS_DEATH_KNIGHT_SKILLS },
+  { id: "charmer", name: "Charmer (Заклинатель)", union: "legion", faction: "forsaken", role: "кастер-хил/саппорт", damageTypes: ["physical", "magic"], skills: WS_CHARMER_SKILLS },
+  { id: "reaper", name: "Reaper (Жнец)", union: "legion", faction: "forsaken", role: "дд", damageTypes: ["physical"], skills: WS_REAPER_SKILLS }
 ];
 
 export const WS_UNIONS: Union[] = [

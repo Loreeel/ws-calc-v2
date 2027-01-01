@@ -13,6 +13,7 @@ import { GameIcon } from "@/components/GameIcon";
 import { iconUrl, nodeKey, nodeText, type ClassGameData, type GameNode, type GameSubtree, type GameTree } from "@/data/game";
 import { cn } from "@/lib/utils";
 import { useCalc, useCalcState } from "@/state/store";
+import { isAutoNode } from "../params/skill-plus";
 import { currentArea, isCharmNode, isReachable, nodeState, selectArea, setNodeRank, type NodeState } from "./logic";
 
 /** Размеры окна игры: ячейка и промежуток */
@@ -82,6 +83,7 @@ function TreeNode({ data, tree, node, st, reachable, inactive }: {
   const branchName = st.area?.slot === "branch" ? data.binding.branches.find((b) => b.id === st.area!.id)?.name : null;
   const parents = node.pre.map((id) => tree.nodes.find((n) => n.id === id)?.name).filter(Boolean);
   const charm = isCharmNode(tree, node);
+  const auto = !st.talent && !charm && isAutoNode(data.classId, node);
 
   return (
     <Tooltip>
@@ -104,7 +106,7 @@ function TreeNode({ data, tree, node, st, reachable, inactive }: {
           </Slot>
           {/* Как в игре: зелёная точка — активный талант (крупные таланты, в игре их можно отключать) */}
           {node.frame === "major" && picked && !inactive && <span className="absolute top-[5px] left-[5px] size-[7px] rounded-full bg-[#3fd14a] ring-1 ring-black" />}
-          {(st.talent || charm) && <span className="absolute top-[5px] right-[5px] size-[6px] rotate-45 bg-primary ring-1 ring-black" title="Влияет на расчёт" />}
+          {(st.talent || charm || auto) && <span className="absolute top-[5px] right-[5px] size-[6px] rotate-45 bg-primary ring-1 ring-black" title="Влияет на расчёт" />}
           <span className="pointer-events-none absolute right-[5px] bottom-[3px] text-[11px] leading-none font-bold tabular-nums text-white [text-shadow:-1px_-1px_0_#000,1px_-1px_0_#000,-1px_1px_0_#000,1px_1px_0_#000]">
             {st.rank}/{st.max}
           </span>
@@ -119,7 +121,9 @@ function TreeNode({ data, tree, node, st, reachable, inactive }: {
         <div className="text-xs">{node.values ? nodeText(node, st.rank) : (st.talent?.description ?? nodeText(node, st.rank))}</div>
         {node.values && st.talent && <div className="text-xs opacity-70">В калькуляторе: {st.talent.description}</div>}
         {charm && <div className="text-xs opacity-70 italic">Учитывается в значениях чар на вкладке «Экипировка».</div>}
-        {!st.talent && !charm && <div className="text-xs opacity-70 italic">Не влияет на расчёт — отмечается только для сборки.</div>}
+        {node.forum && <div className="text-xs opacity-70">Числа с форума игры (обновление {node.forum}).</div>}
+        {!st.talent && !charm && auto && <div className="text-xs opacity-70 italic">Калькулятор сам прибавляет это к параметрам или навыку.</div>}
+        {!st.talent && !charm && !auto && <div className="text-xs opacity-70 italic">Не влияет на расчёт — отмечается только для сборки.</div>}
         {!reachable && parents.length > 0 && <div className="text-xs opacity-70">В игре нужен: {parents.join(" или ")}</div>}
       </TooltipContent>
     </Tooltip>

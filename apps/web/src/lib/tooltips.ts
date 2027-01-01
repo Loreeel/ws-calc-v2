@@ -3,11 +3,15 @@
  * формулировки те же, округление только для отображения.
  */
 import {
+  CRIT_BASE,
+  critTakenPercent,
   getBuffCritDamageBonusPercent,
   getCritDamageMultiplier,
   getDepthsWrathMultiplier,
   getPowerBreakdown,
+  getSkillRelicCritDamagePercent,
   getTalentCritDamageBonusPercent,
+  isPlayerTarget,
   type CalcState,
   type DamageType,
   type FormulaLine,
@@ -33,20 +37,26 @@ export function powerTooltip(state: CalcState, type: DamageType): string {
   return lines.join("\n");
 }
 
-/** Множитель крит. урона: 2 + (стат + бонусы талантов + бонусы бафов) / 100 */
+/** Множитель крит. урона: 2 (по игроку 1.5) + (стат + бонусы талантов + бонусы бафов) / 100 */
 export function critMultiplierTooltip(state: CalcState, skillId?: string): string {
   const statPercent = state.stats.critDamagePower || 0;
   const talentPercent = getTalentCritDamageBonusPercent(state, state.targetId, skillId);
   const buffPercent = getBuffCritDamageBonusPercent(state);
-  const total = statPercent + talentPercent + buffPercent;
+  const relicPercent = skillId ? getSkillRelicCritDamagePercent(state.skillsConfig[skillId]) : 0;
+  const takenPercent = critTakenPercent(state);
+  const total = statPercent + talentPercent + buffPercent + relicPercent + takenPercent;
+  const pvp = isPlayerTarget(state.targetId);
   const multiplier = getCritDamageMultiplier(state, skillId);
   return [
     "Критический урон (стат): " + formatPercent(statPercent),
     "Бонусы малых талантов" + (skillId ? " (в т.ч. адресные — напр. Пироманьяк)" : "") + ": " + formatPercent(talentPercent),
     "Бонусы бафов (Зелье/Группа): " + formatPercent(buffPercent),
+    ...(relicPercent ? ["Реликвии навыка: " + formatPercent(relicPercent)] : []),
+    ...(takenPercent ? ["Дебаффы цели (получаемый крит. урон): " + formatPercent(takenPercent)] : []),
     "Итого %: " + formatPercent(total),
     "",
-    `2 + ${round2(total)}/100 = ${round2(multiplier)}`,
+    `${pvp ? CRIT_BASE.pvp : CRIT_BASE.pve} + ${round2(total)}/100 = ${round2(multiplier)}`,
+    ...(pvp ? ["По игроку база крита 1.5 вместо 2 (руководство форума, не проверено)"] : []),
   ].join("\n");
 }
 

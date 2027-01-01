@@ -35,6 +35,8 @@ export interface SupportPart {
   power: DamageType;
   /** % от максимального здоровья персонажа (вводится на карточке) */
   percentMaxHp?: ByLevel;
+  /** % от недостающего здоровья персонажа (максимальное и недостающее вводятся на карточке) */
+  percentMissingHp?: ByLevel;
   /** Периодическое: каждые every сек.; duration — сколько длится (нет — навык постоянного действия) */
   every?: ByLevel;
   duration?: ByLevel;
@@ -163,6 +165,80 @@ export const SUPPORT_SKILLS: SupportSkill[] = [
     note: "Персонажу и союзникам в радиусе 3 ярдов (с 13.7.2 без «Защиты леса»).",
     parts: [{ kind: "heal", label: "Лечение за тик", percent: by([25, 30, 35, 40]), power: "magic", every: same(4, 1), duration: by([3, 4, 5, 6]) }],
   },
+  // Легион
+  {
+    id: "barbarian_battle_frenzy", gameId: 100, classId: "barbarian", name: "Боевое неистовство", maxLevel: 4,
+    note: "Периодическое лечение — только с экипированным щитом.",
+    parts: [
+      { kind: "heal", label: "Мгновенно", percentMaxHp: by([5, 6, 8, 10]), power: "physical" },
+      { kind: "heal", label: "Со щитом: за тик", percentMaxHp: by([1.5, 2, 3, 4]), power: "physical", every: same(4, 3), duration: by([12, 14, 16, 20]) },
+    ],
+  },
+  {
+    id: "shaman_healing_spirit", gameId: 28, classId: "shaman", name: "Дух лечения", maxLevel: 5,
+    parts: [
+      {
+        kind: "heal", label: "Лечение за тик", base: by([6, 11, 16, 21, 26]), percent: by([30, 35, 40, 45, 55]), power: "magic",
+        every: same(5, 3), duration: same(5, 15), crit: CRIT_HEAL,
+      },
+    ],
+  },
+  {
+    id: "shaman_ancestors_hand", gameId: 115, classId: "shaman", name: "Рука предков", maxLevel: 4,
+    note: "Щит на 8 / 10 / 12 / 14 сек. На союзника — «Защитное поле», на себя — «Защитный каскад» всей группе в радиусе 6 ярдов.",
+    parts: [
+      { kind: "shield", label: "На союзника", percent: by([130, 150, 170, 200]), power: "magic" },
+      { kind: "shield", label: "На себя и группу", percent: by([90, 105, 120, 140]), power: "magic" },
+    ],
+  },
+  {
+    id: "shaman_healing_totem", gameId: 169, classId: "shaman", name: "Исцеляющий тотем", maxLevel: 4,
+    note: "Всем союзникам в области (целей 3 / 4 / 5 / 6).",
+    parts: [{ kind: "heal", label: "Лечение за тик", percent: by([25, 30, 35, 45]), power: "magic", every: same(4, 2), duration: by([8, 10, 12, 14]) }],
+  },
+  {
+    id: "chieftain_bear_endurance", gameId: 601, classId: "chieftain", name: "Медвежья выносливость", maxLevel: 5,
+    parts: [{ kind: "heal", label: "Лечение", percent: by([80, 85, 95, 105, 115]), percentMissingHp: by([7, 8, 10, 12, 15]), power: "magic" }],
+  },
+  {
+    id: "death_knight_sharp_shadow", gameId: 128, classId: "death_knight", name: "Острая тень", maxLevel: 4,
+    note: "Только с экипированным щитом.",
+    parts: [{ kind: "heal", label: "Лечение", percentMaxHp: by([7, 9, 11, 14]), power: "physical" }],
+  },
+  {
+    id: "necromancer_ancient_seal", gameId: 77, classId: "necromancer", name: "Древняя печать", maxLevel: 5,
+    parts: [{ kind: "heal", label: "Лечение", base: by([30, 55, 80, 105, 130]), percent: by([115, 120, 130, 140, 155]), power: "magic", crit: CRIT_HEAL }],
+  },
+  {
+    id: "necromancer_bone_shield", gameId: 74, classId: "necromancer", name: "Костяной щит", maxLevel: 5,
+    note: "Щит на 6 / 8 / 10 / 12 / 14 сек.",
+    parts: [{ kind: "shield", label: "Щит", base: by([30, 60, 90, 120, 150]), percent: by([90, 100, 115, 130, 150]), power: "magic" }],
+  },
+  {
+    id: "necromancer_poison_shield", gameId: 96, classId: "necromancer", name: "Ядовитый щит", maxLevel: 4,
+    note: "Лечение больше на 1.5 / 2 / 2.5 / 3% маг. силы за каждую поражённую цель, но не более чем на 9 / 12 / 15 / 18%. Показано без целей.",
+    parts: [{ kind: "heal", label: "Лечение за тик", percent: by([12, 16, 20, 25]), power: "magic", every: same(4, 2), duration: same(4, 12) }],
+  },
+  {
+    id: "warlock_stone_body", gameId: 138, classId: "warlock", name: "Каменное тело", maxLevel: 4,
+    note: "Ещё 16 / 18 / 21 / 24% энергии за тик.",
+    parts: [{ kind: "heal", label: "Лечение за тик", percentMaxHp: by([9, 11, 13, 18]), power: "magic", every: same(4, 2), duration: same(4, 6) }],
+  },
+  {
+    id: "charmer_battle_healing", gameId: 194, classId: "charmer", name: "Боевое лечение", maxLevel: 5,
+    parts: [
+      { kind: "heal", label: "Мгновенно", percent: by([30, 40, 50, 65, 75]), power: "magic", crit: CRIT_HEAL },
+      {
+        kind: "heal", label: "Лечение за тик", base: by([8, 14, 20, 26, 32]), percent: by([15, 20, 25, 30, 35]), power: "magic",
+        every: same(5, 3), duration: same(5, 12), crit: CRIT_HEAL,
+      },
+    ],
+  },
+  {
+    id: "charmer_deadman_knowledge", gameId: 233, classId: "charmer", name: "Знания мертвеца", maxLevel: 4,
+    note: "После 5 применений классовых навыков — союзникам в радиусе 4 ярдов (целей 3 / 3 / 4 / 5).",
+    parts: [{ kind: "heal", label: "Лечение каждому", percent: by([21, 25, 30, 36]), percentMaxHp: by([3, 3.6, 4.3, 5]), power: "magic" }],
+  },
 ];
 
 export const supportSkillsFor = (classId: string | null) => SUPPORT_SKILLS.filter((s) => s.classId === classId);
@@ -195,12 +271,14 @@ export function getSupportBreakdown(
     const pct = (part.percent?.[level] ?? 0) + (extras.scaling ?? 0);
     const hpPct = part.percentMaxHp?.[level] ?? 0;
     const maxHp = inputs.maxHp || 0;
+    const missingHpPct = part.percentMissingHp?.[level] ?? 0;
+    const missingHp = (maxHp * Math.min(Math.max(inputs.missingHp || 0, 0), 100)) / 100;
     const missingPer = part.missingHpBonus?.per[level] ?? 0;
     const missingBonus = part.missingHpBonus ? Math.floor(Math.min(Math.max(inputs.missingHp || 0, 0), 100) / part.missingHpBonus.step) * missingPer : 0;
     const healPower = part.kind === "heal" ? (inputs.healPower || 0) + (extras.healPower ?? 0) : 0;
     const effect = extras.effect ?? 0;
 
-    const raw = fix + (power * pct) / 100 + (maxHp * hpPct) / 100;
+    const raw = fix + (power * pct) / 100 + (maxHp * hpPct) / 100 + (missingHp * missingHpPct) / 100;
     const value = raw * (1 + healPower / 100) * (1 + effect / 100) * (1 + missingBonus / 100);
 
     const lines: FormulaLine[] = [];
@@ -212,6 +290,7 @@ export function getSupportBreakdown(
       });
     }
     if (hpPct) lines.push({ label: `Макс. здоровье × ${hpPct}%`, value: `${r2(maxHp)} × ${hpPct}% = ${r2((maxHp * hpPct) / 100)}` });
+    if (missingHpPct) lines.push({ label: `Недостающее здоровье × ${missingHpPct}%`, value: `${r2(missingHp)} × ${missingHpPct}% = ${r2((missingHp * missingHpPct) / 100)}` });
     lines.push({ label: "База", value: r2(raw) });
     if (part.kind === "heal") lines.push({ label: "Сила лечения от навыков", value: `+${r2(healPower)}%` });
     if (effect) lines.push({ label: `Усиление навыка («${skill.name} +»)`, value: `+${r2(effect)}%` });

@@ -10,6 +10,7 @@ import { useCalcState } from "@/state/store";
 import { cn } from "@/lib/utils";
 import { useEquipment } from "../equipment/data";
 import { externalParamLines } from "./derived";
+import { skillPlusBonuses } from "./skill-plus";
 
 const GROUPS: [ParamDef["group"], string][] = [
   ["attack", "Атака"],
@@ -68,7 +69,7 @@ export function ParamsPanel() {
   const [all, setAll] = useState(false);
   const { totals, unknown } = useMemo(() => {
     const ext = externalParamLines(state, idx);
-    return { totals: characterParams(characterParamLines(state, ext.lines)), unknown: ext.unknown };
+    return { totals: characterParams(characterParamLines(state, ext.lines)), unknown: [...ext.unknown, ...skillPlusBonuses(state).unknown] };
   }, [state, idx, trees.ready]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (

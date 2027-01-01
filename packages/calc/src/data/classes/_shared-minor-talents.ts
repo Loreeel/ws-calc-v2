@@ -12,6 +12,9 @@ import type { Talent } from "../../types";
  * одновременно (в отличие от "statPercent", который бьёт по одному конкретному стату).
  */
 
+/** Классы, в деревьях которых есть «Непрерывное» и «Мгновенное пробивание» */
+const PIERCING_CLASSES = ["mage", "seeker", "blade_dancer", "ranger", "beastmaster", "rogue", "hunter", "chieftain", "warlock", "reaper"];
+
 export const WS_SHARED_MINOR_TALENTS: Talent[] = [
   {
     id: "power_attack_rank1",
@@ -108,6 +111,24 @@ export const WS_SHARED_MINOR_TALENTS: Talent[] = [
     maxLevel: 3,
     description: "Увеличивает критический урон навыков по монстрам класса «Минибосс/Рейдбосс» на 1% / 2% / 3% (по уровням 1-3).",
     effect: { type: "targetTypeCritDamagePercent", targetTypes: ["boss"], valuePerLevel: 1 }
+  },
+  {
+    id: "steady_piercing",
+    name: "Непрерывное пробивание",
+    category: "talents_minor",
+    maxLevel: 3,
+    classes: PIERCING_CLASSES,
+    description: "Пробивная способность навыков с периодическим уроном +0.25% / 0.5% / 0.75%.",
+    effect: { type: "deliveryPenetrationPercent", deliveryType: "periodic", baseValue: 0.25, valuePerLevel: 0.25 }
+  },
+  {
+    id: "instant_piercing",
+    name: "Мгновенное пробивание",
+    category: "talents_minor",
+    maxLevel: 3,
+    classes: PIERCING_CLASSES,
+    description: "Пробивная способность навыков с мгновенным уроном +0.25% / 0.5% / 0.75%.",
+    effect: { type: "deliveryPenetrationPercent", deliveryType: "instant", baseValue: 0.25, valuePerLevel: 0.25 }
   },
   {
     id: "predator_frenzy_1",

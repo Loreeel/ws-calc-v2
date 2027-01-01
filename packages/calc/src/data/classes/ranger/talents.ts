@@ -30,38 +30,12 @@ export const WS_RANGER_TALENTS: Talent[] = [
     effect: { type: "skillPowerScalingBonus", skills: ["ranger_powerful_shot"], baseValue: 2, valuePerLevel: 2 }
   },
   {
-    id: "ranger_arrow_rain_plus_adventurers_guild",
-    name: "Гильдия Авантюристов: Град стрел +",
-    category: "talents_minor",
-    maxLevel: 1,
-    description: "Увеличивает множитель от % ДД у «Града стрел» на 9%.",
-    effect: { type: "skillPowerScalingBonus", skills: ["ranger_arrow_rain"], valuePerLevel: 9 }
-  },
-  {
     id: "ranger_arrow_rain_plus_massive_barrage",
     name: "Массивный обстрел: Град стрел +",
     category: "talents_minor",
     maxLevel: 1,
     description: "Увеличивает множитель от % ДД у «Града стрел» на 9%.",
     effect: { type: "skillPowerScalingBonus", skills: ["ranger_arrow_rain"], valuePerLevel: 9 }
-  },
-  {
-    id: "ranger_vengeful_shot_plus_assassins_guild",
-    name: "Гильдия Ассасинов: Мстительный выстрел +",
-    category: "talents_minor",
-    maxLevel: 2,
-    description: "Увеличивает множитель от % ДД периодического урона «Мстительного выстрела» на 1.5% / 3% (по уровням 1-2).",
-    note: "13.7.2: в игре теперь «сила эффекта от физической силы» (в тексте игры — «Горение», у навыка это «Кровотечение»). Числа — из записи до обновления.",
-    effect: { type: "skillPowerScalingBonus", skills: ["ranger_vengeful_shot"], part: "secondary", baseValue: 1.5, valuePerLevel: 1.5 }
-  },
-  {
-    id: "ranger_vengeful_shot_plus_massive_barrage",
-    name: "Массивный обстрел: Мстительный выстрел +",
-    category: "talents_minor",
-    maxLevel: 3,
-    description: "Увеличивает множитель от % ДД «Мстительного выстрела» (удара и кровотечения) на 1% / 2% / 3% (по уровням 1-3).",
-    note: "13.7.2: прежде усиливал только кровотечение, теперь в игре — «прирост силы навыка». Числа — из записи до обновления.",
-    effect: { type: "skillPowerScalingBonus", skills: ["ranger_vengeful_shot"], baseValue: 1, valuePerLevel: 1 }
   },
   {
     id: "ranger_aimed_shooting",

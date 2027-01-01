@@ -7,11 +7,11 @@
  *  - «… урон от навыка на %3-%4 в зависимости от количества членов группы» — от %3 (один) до %4 (четверо),
  *    равными шагами: «Объединённая атака» 6/8/10/12% (так же, как было заведено в калькуляторе);
  *  - «Увеличивает силу критического урона навыка на %1» — к множителю крита этого навыка;
+ *  - «Увеличивает пробивную способность навыка на %1» — к пробиванию этого навыка, если у цели задана защита;
  *  - «(С шансом %9) увеличивает физическую / магическую силу персонажа на %1 на %10 сек. (при уклонении…)» — % к силе
  *    персонажа для всех навыков, если у реликвии отмечено срабатывание (SkillRelicRef.active).
  * Остальные выбираются и показываются с описанием, на расчёт не влияют. На будущее — что им нужно:
  *  - «шанс нанести критический удар навыком» (внезапной силы, объединённого истребления) — модель шанса крита;
- *  - «пробивную способность навыка» (игнорирования защиты) — модель защиты цели;
  *  - «%1 урона от навыка всем противникам в радиусе» (массовой кары) — расчёт по нескольким целям;
  *  - контроль, защита, восстановление, бафы группы — не урон навыка.
  * Старые реликвии калькулятора (data/relics.ts) остаются для старых сборок.
@@ -55,6 +55,7 @@ function toRelic(r: GameRelic): Relic {
     relic.variableByGroupSize = { 1: a, 2: a + (b - a) / 3, 3: a + (2 * (b - a)) / 3, 4: b };
     for (const k of [2, 3] as const) relic.variableByGroupSize[k] = Math.round(relic.variableByGroupSize[k]! * 100) / 100;
   } else if (/^Увеличивает силу критического урона навыка на %1\.?$/.test(desc)) relic.critDamagePercent = pct(r.p[0]);
+  else if (/^Увеличивает пробивную способность навыка на %1\.?$/.test(desc)) relic.penetrationPercent = pct(r.p[0]);
   else {
     const power = /^(С шансом %9 )?увеличивает (физическую|магическую) силу персонажа на %1 на %10 сек\.?(.*)$/i.exec(desc);
     if (power) {
@@ -74,7 +75,7 @@ const byId = new Map<string, Relic>([...WS_RELICS, ...GAME_RELIC_DEFS].map((r) =
 export const relicById = (id: string): Relic | undefined => byId.get(id);
 
 /** Влияет ли реликвия на расчёт урона */
-export const relicAffectsDamage = (r: Relic) => !!(r.damageBonusPercent || r.variableByGroupSize || r.critDamagePercent || r.powerBuff);
+export const relicAffectsDamage = (r: Relic) => !!(r.damageBonusPercent || r.variableByGroupSize || r.critDamagePercent || r.powerBuff || r.penetrationPercent);
 
 /** Реликвии из игры, которые подходят навыку калькулятора (сначала влияющие на урон) */
 export function relicsForSkill(skillId: string): Relic[] {

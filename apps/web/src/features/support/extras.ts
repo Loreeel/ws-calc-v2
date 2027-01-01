@@ -18,7 +18,7 @@ const CRIT_HEAL = /^Увеличивает силу критического л�
 function firstValue(node: GameNode, rank: number): number | null {
   const ranks = node.values?.ranks;
   const raw = ranks?.[Math.min(Math.max(rank, 1), ranks.length) - 1]?.[0];
-  if (raw == null) return null;
+  if (raw == null || (node.forum && !raw)) return null;
   return node.values!.percent[0] ? raw / 100 : raw / 10000;
 }
 

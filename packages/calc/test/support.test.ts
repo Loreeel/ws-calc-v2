@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { applyCharacter, buildDefaultState, getSupportBreakdown, indexEquipment, SUPPORT_SKILLS, supportSkillsFor, WS_CLASSES, type SupportSkill } from "../src/index";
-import { matchesSome, skillLevels, skipArchive } from "./game-archive";
+import { matchesSome, skillLevels } from "./game-archive";
 
 const skill = (id: string) => SUPPORT_SKILLS.find((s) => s.id === id)!;
 const eff = { magicPower: 1000, physPower: 500 };
@@ -42,6 +42,11 @@ describe("лечение и щиты", () => {
     assert.equal(bd!.value, 9000);
   });
 
+  it("«Медвежья выносливость»: от магической силы и от недостающего здоровья", () => {
+    const [bear] = getSupportBreakdown(skill("chieftain_bear_endurance"), eff, { level: 5, relics: [] }, { maxHp: 10000, missingHp: 40 });
+    assert.equal(bear!.value, 1150 + 600);
+  });
+
   it("периодическое: за тик и за всё время; прибавки «Навык +»", () => {
     const [dew] = getSupportBreakdown(skill("druid_healing_dew"), eff, { level: 1, relics: [] }, {}, { scaling: 3, effect: 10 });
     assert.equal(dew!.value, (6 + 1000 * 0.33) * 1.1);
@@ -66,7 +71,7 @@ describe("лечение и щиты", () => {
   });
 });
 
-describe("лечение и щиты: числа как в архиве игры", { skip: skipArchive }, () => {
+describe("лечение и щиты: числа как в архиве игры", () => {
   it("каждый ряд по уровням — один из %N навыка", async () => {
     const levels = await skillLevels();
     const check = (s: SupportSkill, name: string, by: Record<number, number> | undefined, scale: number) => {
@@ -80,6 +85,7 @@ describe("лечение и щиты: числа как в архиве игры
         check(s, "base", p.base, 1);
         check(s, "percent", p.percent, 100);
         check(s, "percentMaxHp", p.percentMaxHp, 100);
+        check(s, "percentMissingHp", p.percentMissingHp, 100);
         check(s, "every", p.every, 1);
         check(s, "duration", p.duration, 1);
         check(s, "missingHp", p.missingHpBonus?.per, 100);

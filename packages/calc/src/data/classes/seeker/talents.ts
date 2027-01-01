@@ -83,15 +83,6 @@ export const WS_SEEKER_TALENTS: Talent[] = [
     effect: { type: "statPercent", stat: "autoAttackPower", valueByLevel: { 1: 13, 2: 15, 3: 18, 4: 21, 5: 25 } }
   },
   {
-    id: "seeker_hardening_plus",
-    name: "Беспощадность: Ожесточение +",
-    maxLevel: 1,
-    branch: "seeker_ruthlessness",
-    description: "Усиливает прибавку физической силы от «Ожесточения» (двуручное оружие) на 10%: 20% → 22% на 5 уровне.",
-    note: "10% — по прежнему калькулятору, где «Ожесточение» с двуручным давало 22% (= 20% навыка × 1.1). В архиве игры числа таланта нет.",
-    effect: { type: "talentEffectPercent", talent: "seeker_hardening_2h_skill", valuePerLevel: 10 }
-  },
-  {
     id: "seeker_solar_might",
     name: "Солнечная мощь",
     category: "skills",
@@ -133,14 +124,6 @@ export const WS_SEEKER_TALENTS: Talent[] = [
     maxLevel: 2,
     description: "Увеличивает множитель от % ДД мгновенного урона «Рассекания» (не кровотечения) на 4.5% / 9% (по уровням 1-2).",
     effect: { type: "skillPowerScalingBonus", skills: ["seeker_slash"], part: "primary", baseValue: 4.5, valuePerLevel: 4.5 }
-  },
-  {
-    id: "seeker_crushing_blow_plus_assassins_guild",
-    name: "Гильдия Ассасинов: Дробящий удар +",
-    category: "talents_minor",
-    maxLevel: 2,
-    description: "Увеличивает множитель от % ДД у «Дробящего удара» на 1.5% / 3% (по уровням 1-2).",
-    effect: { type: "skillPowerScalingBonus", skills: ["seeker_crushing_blow"], baseValue: 1.5, valuePerLevel: 1.5 }
   },
   {
     id: "seeker_bloodlust_plus_ruthlessness",
