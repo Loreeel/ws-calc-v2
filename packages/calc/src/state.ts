@@ -111,6 +111,8 @@ export interface CalcState {
   buffInputs: BuffInputs;
   targetId: string;
   targetStats: TargetStats;
+  /** Защита по замерам боссов рейда (RAID_BOSSES) вместо targetStats. Ставит только модель боя, в сборку не пишется */
+  raidBosses?: string;
   /** Дебаффы на цели, повышающие входящий урон (напр. Яростное пламя у Мага) */
   targetDebuffs: Record<string, TargetDebuffState>;
   skillsConfig: Record<string, SkillConfig>;

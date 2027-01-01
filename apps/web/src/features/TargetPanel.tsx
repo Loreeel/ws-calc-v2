@@ -11,7 +11,7 @@ import {
   getTargetDebuffDamageBonusPercent,
   groupDebuffsFor,
   isPlayerTarget,
-  MEASURED_BOSS_DEFENCE,
+  RAID_BOSSES,
   RESILIENCE_CAP,
   setGroupDebuff,
   WS_CLASSES,
@@ -115,9 +115,10 @@ export function TargetPanel() {
 
   const setStat = useCalc((x) => x.setStat);
   const pvp = isPlayerTarget(state.targetId);
-  const setMeasuredBoss = () => {
-    setTargetStat("magicDef", MEASURED_BOSS_DEFENCE);
-    setTargetStat("physDef", MEASURED_BOSS_DEFENCE);
+  const setRaidBoss = (raid: (typeof RAID_BOSSES)[string]) => {
+    const mean = (list: number[]) => defenceFromPercent(list.reduce((a, b) => a + b, 0) / list.length);
+    setTargetStat("magicDef", mean(raid.magic));
+    setTargetStat("physDef", mean(raid.physical));
   };
 
   const skills = WS_CLASSES.find((c) => c.id === state.classId)?.skills ?? [];
@@ -131,9 +132,13 @@ export function TargetPanel() {
         <SectionTitle
           aside={
             !pvp && (
-              <Button size="xs" variant="secondary" title="Измерено по записям боёв: 74% магической защиты у двух рейдовых боссов. Физическая не измерена и принята такой же" onClick={setMeasuredBoss}>
-                Как у рейдового босса
-              </Button>
+              <div className="flex flex-wrap gap-1.5">
+                {Object.entries(RAID_BOSSES).map(([id, raid]) => (
+                  <Button key={id} size="xs" variant="secondary" title="Средняя защита боссов по записям рейдов" onClick={() => setRaidBoss(raid)}>
+                    {raid.name}
+                  </Button>
+                ))}
+              </div>
             )
           }
         >

@@ -6,13 +6,12 @@
  *    из игры (описание «Увеличивает параметр "…" у персонажа на %1», treeNodeParamLines);
  *  - внеклассовые учебники, навыки гильдии, бафы;
  *  - ручная прибавка — поля вкладки «Основная» (state.stats).
- * Базы персонажа (что даёт класс и уровень без вещей) в архиве игры нет: она в итог не входит, и окно игры
- * обычно показывает больше (у Мага №105 — Критический удар +15.75, см. ../ws-dd-counter, docs/character.md).
+ *  - база персонажа (BASE_PARAMS): в архиве игры её нет, числа — разница окна игры и этого расчёта.
  *
  * Урон считается по-прежнему formulas.ts. Прибавки экипировки (кроме урона — он в сетке ДД) и узлов без привязки
  * сайт записывает в state.derivedStats (derivedStatsOf), и getEffectiveStats прибавляет их к полям «Основной».
  */
-import { activeBookEffects } from "./books";
+import { activeBookEffects, bookParamEffects } from "./books";
 import { GUILD_SKILLS, guildSkillValue } from "./guild";
 import { DAMAGE_BONUS, pickBonuses, setBonusLines, type EquipmentIndex } from "./equipment";
 import { getBuffStatBonusPercent, getPowerBreakdown, getTalentStatEntries } from "./formulas";
@@ -44,6 +43,7 @@ export const CHARACTER_PARAMS: ParamDef[] = [
   { id: "accuracy", name: "Точность", percent: true, group: "attack", bonuses: [16, 47], stat: "accuracy", cap: 50 },
   { id: "attackSpeed", name: "Скорость атаки", percent: true, group: "attack", bonuses: [19], stat: "attackSpeed", cap: 70 },
   { id: "cooldown", name: "Перезарядка навыков", percent: true, group: "attack", bonuses: [39, 100] },
+  { id: "sandCooldown", name: "Перезарядка навыков в песках", percent: true, group: "attack", bonuses: [106] },
   { id: "autoAttackPower", name: "Сила атаки", percent: true, group: "attack", bonuses: [68, 77], stat: "autoAttackPower" },
   { id: "ferocity", name: "Свирепость", percent: true, group: "attack", bonuses: [4], stat: "ferocity", cap: 50 },
   { id: "rage", name: "Ярость", percent: true, group: "attack", bonuses: [32], stat: "rage" },
@@ -84,7 +84,13 @@ const PARAM_BY_BONUS = new Map<number, string>(CHARACTER_PARAMS.flatMap((p) => (
 /** Приумножение здоровья (29) — % к здоровью */
 const PERCENT_BONUS: Record<number, string> = { 29: "hp" };
 
-export type ParamSource = "manual" | "gear" | "set" | "talent" | "tree" | "book" | "guild" | "buff" | "pet" | "power";
+/**
+ * Что есть у персонажа без вещей, %. Крит, уклонение и устойчивость — разница между окном игры и этим расчётом у Мага
+ * 34 уровня (остальные атакующие параметры сошлись); устойчивость 5% видна и у Друида без вещей с ней.
+ */
+export const BASE_PARAMS: Record<string, number> = { crit: 5, dodge: 5, resilience: 5 };
+
+export type ParamSource = "base" | "manual" | "gear" | "set" | "talent" | "tree" | "book" | "guild" | "buff" | "pet" | "power";
 
 export interface ParamLine {
   param: string;
@@ -98,6 +104,7 @@ export interface ParamLine {
 }
 
 export const SOURCE_LABEL: Record<ParamSource, string> = {
+  base: "Персонаж",
   manual: "Вручную («Основная»)",
   gear: "Экипировка",
   set: "Серии предметов",
@@ -244,6 +251,7 @@ export interface ParamTotal {
  */
 export function characterParamLines(state: CalcState, external: ParamLine[]): ParamLine[] {
   const lines: ParamLine[] = [];
+  for (const [param, value] of Object.entries(BASE_PARAMS)) lines.push({ param, value, label: "Есть у персонажа без вещей", source: "base" });
   for (const def of CHARACTER_PARAMS) {
     const manual = def.stat ? state.stats[def.stat] || 0 : 0;
     if (manual) lines.push({ param: def.id, value: manual, label: "Поле на вкладке «Основная»", source: "manual" });
@@ -265,6 +273,10 @@ export function characterParamLines(state: CalcState, external: ParamLine[]): Pa
       : effect.value;
     if (value) lines.push({ param, value, label: book.name, source: "book" });
   }
+  for (const { book, name, value, per } of bookParamEffects(state)) {
+    const param = PARAM_BY_GAME_NAME[name];
+    if (param && !per) lines.push({ param, value, label: book.name, source: "book" });
+  }
   for (const skill of GUILD_SKILLS) {
     const value = guildSkillValue(state, skill);
     if (!value) continue;
@@ -277,6 +289,9 @@ export function characterParamLines(state: CalcState, external: ParamLine[]): Pa
   // Сила посчитана целиком (source "power", с прибавками derivedStats): строки деревьев по ней — только для разбора
   return [...lines, ...external];
 }
+
+/** «Перезарядка навыков в песках» — действует только на территории Альмахада */
+export const sandCooldown = (lines: ParamLine[]) => lines.reduce((s, l) => (l.param === "sandCooldown" ? s + l.value : s), 0);
 
 /** Итог по каждому параметру. Физ./маг. сила — из getPowerBreakdown (строки «power»), прочие строки по ним — разбор */
 export function characterParams(lines: ParamLine[]): ParamTotal[] {

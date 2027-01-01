@@ -87,6 +87,26 @@ export function activeBookEffects(state: CalcState): { book: GameBook; effect: B
   return out;
 }
 
+/**
+ * Учебники на параметры, которых нет в BOOK_STATS (Критический удар, Ярость, Кража здоровья, Истощающий зной…):
+ * действующие всегда или с отметкой «условие выполнено». name — параметр, как он назван в игре.
+ */
+export function bookParamEffects(state: CalcState): { book: GameBook; name: string; value: number; per?: { name: string; step: number } }[] {
+  const out: { book: GameBook; name: string; value: number; per?: { name: string; step: number } }[] = [];
+  for (const [id, level] of Object.entries(state.books ?? {})) {
+    const book = bookById.get(Number(id));
+    if (!book || level <= 0 || bookEffect(book, level)) continue;
+    const desc = book.desc.replace(/\s+/g, " ").replace(/\.\s*Эффект.*$/, ".");
+    const m = /^Увеличивает (?:параметр "([^"]+)" у персонажа|скорость перезарядки навыков персонажа) на %1(.*)$/.exec(desc);
+    if (!m) continue;
+    const v = book.levels[Math.min(level, book.levels.length) - 1] ?? [];
+    const per = / за каждые %2 параметра "([^"]+)" персонажа$/.exec(` ${tail(m[2]!)}`);
+    if (!per && tail(m[2]!) && !state.bookConditions?.includes(book.id)) continue;
+    out.push({ book, name: m[1] ?? "Перезарядка навыков", value: pct(v[0]), ...(per ? { per: { name: per[1]!, step: pct(v[1]) } } : {}) });
+  }
+  return out;
+}
+
 /** Сумма учебников по характеристике (без «за каждые N пунктов») */
 export function bookStatBonus(state: CalcState, stat: string): number {
   return activeBookEffects(state).reduce((sum, { effect }) => sum + (effect.target === stat && !effect.per ? effect.value : 0), 0);

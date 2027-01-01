@@ -14,15 +14,17 @@ import { SKILL_GAME_IDS, TALENT_GAME_SKILL_WEAPON, type WeaponSpec } from "../da
 import { WS_TALENTS } from "../data/talents";
 import { isTwoHanded, isWeapon, itemSub, type EquipmentIndex } from "../equipment";
 import { freezeTalents, getCritDamageMultiplier, getEffectiveStats, getSkillDamageBreakdown, getTarget, type EffectiveStats } from "../formulas";
-import { characterParamLines, characterParams, type ParamLine } from "../params";
+import { characterParamLines, characterParams, sandCooldown, type ParamLine } from "../params";
 import { relicById } from "../relics";
-import { gameBook } from "../books";
+import { bookParamEffects, gameBook } from "../books";
 import { petTimedEffects, type GainTarget } from "../pet";
 import { squadEffects, type Squad } from "../squad";
 import type { CalcState } from "../state";
-import { activeDebuffs, getDefenceInfo } from "../target";
+import { activeDebuffs, getDefenceInfo, isPlayerTarget, RESILIENCE_CAP } from "../target";
 import type { Skill, Talent } from "../types";
 import { ROTATION_PROCS, ROTATION_SKILLS, SET_SKILLS, WEAPON_INTERVAL, type Buff, type Effect, type GearNeed, type Num, type Part, type RotationSkill, type StatBonus } from "./rotation-data";
+
+export type FightPlace = "land" | "water" | "sand";
 
 export interface FightOptions {
   /** Длительность боя, сек. */
@@ -35,8 +37,12 @@ export interface FightOptions {
   dodge: number;
   /** Прибавки вручную (питомцы, то, чего калькулятор не знает), пункты */
   extra: { crit: number; cooldown: number; attackSpeed: number };
-  /** Бой под водой: действует «Гнев глубин» */
-  underwater: boolean;
+  /** Где бой: под водой действует «Гнев глубин», в песках Альмахада — «Истощающий зной» и «Перезарядка навыков в песках» */
+  place: FightPlace;
+  /** Защита цели: из сборки («Цель») или по замерам боссов рейда (RAID_BOSSES) */
+  boss: "build" | "raid34" | "raid33";
+  /** «Устойчивость» монстра в песках, %: её снижает «Истощающий зной» */
+  resilience: number;
   /** Противников в бою и здоровье группы, %: от них зависят групповые учебники */
   enemies: number;
   groupHp: number;
@@ -50,7 +56,9 @@ export const DEFAULT_FIGHT: FightOptions = {
   petDps: 0,
   dodge: 0,
   extra: { crit: 0, cooldown: 0, attackSpeed: 0 },
-  underwater: false,
+  place: "land",
+  boss: "build",
+  resilience: 0,
   enemies: 1,
   groupHp: 100,
   squad: null,
@@ -201,7 +209,7 @@ export class Fight {
   readonly options: FightOptions;
   readonly skills: Ready[] = [];
   /** Итоговые параметры без временных баффов (для показа) */
-  readonly params: { crit: number; critCap: number; cooldown: number; attackSpeed: number; accuracy: number; /** С навыками, которые дают точность */ accuracyBuffed: number; penetration: number; penetrationCap: number; piercing: number; rage: number; interval: number };
+  readonly params: { crit: number; critCap: number; cooldown: number; attackSpeed: number; accuracy: number; /** С навыками, которые дают точность */ accuracyBuffed: number; penetration: number; penetrationCap: number; piercing: number; /** Во сколько раз пронзившая автоатака сильнее обычной */ pierceGain: number; rage: number; assistance: number; subjugation: number; interval: number };
 
   private readonly state: CalcState;
   private readonly skillById: Map<string, Skill>;
@@ -222,6 +230,10 @@ export class Fight {
   private readonly will: boolean;
   /** «Содействие»: во сколько раз дольше бафы на персонаже */
   private readonly longer: number;
+  /** «Подчинение»: во сколько раз дольше дебафы на цели (периодический урон оно не удлиняет) */
+  private readonly weaker: number;
+  /** Множитель от «Устойчивости» монстра в песках */
+  private readonly resisted: number;
   /** Отряд и питомцы: множитель всего урона; с шансом крита; урон критов; перезарядка с шансом крита; реликвии */
   private readonly boost = { damage: 1, damageByCrit: 0, critHits: 0, cooldownByCrit: 0, baseDamage: 0, skillCrit: 0 };
   /** Бафф «Сокрушительной воли» и стихий — биты после баффов навыков */
@@ -281,7 +293,9 @@ export class Fight {
     this.will = willStacks && talentDefs.some((t) => t.id === WILL.talent);
     delete state.talents[WILL.talent];
 
-    if (!options.underwater) {
+    state.bookConditions = fightConditions(state, options.enemies);
+    if (options.boss !== "build" && !isPlayerTarget(state.targetId)) state.raidBosses = options.boss;
+    if (options.place !== "water") {
       delete state.derivedStats!.depthsWrath;
       state.stats = { ...state.stats, depthsWrath: 0 };
     }
@@ -293,7 +307,7 @@ export class Fight {
 
     // ---- Параметры вне формул: шанс крита, перезарядка, пронзающая атака, ярость ----
     const totals = Object.fromEntries(characterParams(characterParamLines(state, lines)).map((p) => [p.def.id, p.value]));
-    const books = alwaysOnBooks(state);
+    if (options.place === "sand") totals.cooldown = (totals.cooldown ?? 0) + sandCooldown(lines);
     const talentCrit = willStacks ? WILL.critPerStack * WILL.stacks : 0;
     // ---- Питомцы, отряд и групповые учебники: прибавки, средние по времени ----
     const gain: Partial<Record<GainTarget, number>> = {};
@@ -304,7 +318,8 @@ export class Fight {
       (id) => nodeRank(state, id) > 0,
     );
     for (const g of squad.gains) plus(g.target, g.value);
-    const ownAssistance = totals.assistance ?? 0;
+    const assisted = state.books?.[ASSISTANCE_BOOK.id] ? Math.min(ASSISTANCE_BOOK.max, ASSISTANCE_BOOK.cast * Math.floor(ASSISTANCE_BOOK.duration / options.pace)) : 0;
+    const ownAssistance = (totals.assistance ?? 0) + assisted;
     let noRage = 1;
     for (const e of petTimedEffects(state.pet, squad.pets, ownAssistance)) {
       for (const g of e.gives) {
@@ -313,6 +328,19 @@ export class Fight {
       }
     }
     this.longer = 1 + (ownAssistance + (gain.assistance ?? 0)) / 100;
+    // Учебники от крита: при постоянных атаках срабатывают, как только прошёл перерыв
+    for (const [id, target] of Object.entries(CRIT_BOOKS)) {
+      if (!state.books?.[Number(id)]) continue;
+      const [value = 0, time = 0, every = 1] = gameBook(Number(id))!.levels[0]!;
+      const v = value * 100 * Math.min(1, (time * this.longer) / every);
+      if (target === "subjugation") totals.subjugation = (totals.subjugation ?? 0) + v;
+      else plus(target, v);
+    }
+    for (const { name, value, per } of bookParamEffects(state)) {
+      if (per?.name === "Критический удар" && name === "Сила критического урона") plus("critDamagePower", value * Math.floor((totals.crit ?? 0) / per.step));
+      if (per?.name === "Свирепость" && name === "Подчинение") totals.subjugation = (totals.subjugation ?? 0) + value * Math.floor((totals.ferocity ?? 0) / per.step);
+    }
+    this.weaker = 1 + (totals.subjugation ?? 0) / 100;
     for (const k of ["physPower", "magicPower"] as const) {
       const v = (gain.power ?? 0) + (gain[k] ?? 0);
       if (v) state.derivedStats![`${k}Percent`] = (state.derivedStats![`${k}Percent`] ?? 0) + v;
@@ -328,7 +356,7 @@ export class Fight {
       cooldownByCrit: (gain.cooldownByCrit ?? 0) / 100, baseDamage: squad.baseDamage / 100, skillCrit: squad.skillCrit / 100,
     };
 
-    const ragePercent = (totals.rage ?? 0) + (books.rage ?? 0);
+    const ragePercent = totals.rage ?? 0;
     // Доля времени под «Яростью»: срабатывает от атаки с шансом ragePercent, за время эффекта — атаки навыками и автоатаки
     const attacks = (RAGE.duration * this.longer) / options.pace;
     const rageUptime = Math.min(1, 1 - noRage * (1 - Math.min(1, ragePercent / 100)) ** attacks);
@@ -337,12 +365,18 @@ export class Fight {
     if (ragePower) {
       for (const k of ["physPowerPercent", "magicPowerPercent"]) state.derivedStats![k] = (state.derivedStats![k] ?? 0) + ragePower;
     }
+    const raging = (stat: "attackSpeed" | "piercing" | "cooldown") =>
+      Object.entries(RAGE_BOOKS).reduce((s, [id, k]) => (k === stat && state.books?.[Number(id)] ? s + gameBook(Number(id))!.levels[0]![0]! * 100 * rageUptime : s), 0);
+    // Учебники на параметры, которые читают формулы: в окне они есть (characterParams), в getEffectiveStats — нет
+    const fromBooks = (name: string) => bookParamEffects(state).reduce((s, b) => (b.name === name && !b.per ? s + b.value : s), 0);
     state.stats = {
       ...state.stats,
-      accuracy: (state.stats.accuracy || 0) + (books.accuracy ?? 0),
-      attackSpeed: (state.stats.attackSpeed || 0) + (books.attackSpeed ?? 0) + options.extra.attackSpeed,
-      autoAttackPower: (state.stats.autoAttackPower || 0) + (books.autoAttackPower ?? 0),
+      accuracy: (state.stats.accuracy || 0) + fromBooks("Точность"),
+      attackSpeed: (state.stats.attackSpeed || 0) + fromBooks("Скорость атаки") + options.extra.attackSpeed,
+      autoAttackPower: (state.stats.autoAttackPower || 0) + fromBooks("Сила атаки"),
     };
+    // «Истощающий зной» снижает «Устойчивость» монстров Альмахада, но не ниже нуля; на крит она действует ещё раз
+    this.resisted = options.place === "sand" ? 1 - Math.max(0, Math.min(RESILIENCE_CAP, options.resilience) - (totals.exhaustingHeat ?? 0)) / 100 : 1;
 
     // ---- Навыки ----
     const passive: Partial<Record<StatBonus["stat"], number>> = {};
@@ -404,17 +438,23 @@ export class Fight {
     this.penCap = PENETRATION_CAP + PENETRATION_CAP_NODES.reduce((s, n) => s + nodeRank(state, n) * PENETRATION_CAP_STEP, 0);
     this.critCap = CRIT_CAP + CRIT_CAP_NODES.reduce((s, n) => s + nodeRank(state, n) * CRIT_CAP_STEP, 0);
     this.baseStats = {
-      crit: (totals.crit ?? 0) + (books.crit ?? 0) + talentCrit + (passive.crit ?? 0) + options.extra.crit,
-      cooldown: (totals.cooldown ?? 0) + (books.cooldown ?? 0) + (passive.cooldown ?? 0) + nature + options.extra.cooldown + (state.books?.[946] ? 10 * rageUptime : 0),
-      attackSpeed: (eff.attackSpeed || 0) + (state.books?.[410] ? 10 * rageUptime : 0),
-      piercing: Math.min(100, (totals.piercing ?? 0) + (books.piercing ?? 0) + (state.books?.[808] ? 6 * rageUptime : 0)),
+      crit: (totals.crit ?? 0) + talentCrit + (passive.crit ?? 0) + options.extra.crit,
+      cooldown: (totals.cooldown ?? 0) + (passive.cooldown ?? 0) + nature + options.extra.cooldown + raging("cooldown"),
+      attackSpeed: (eff.attackSpeed || 0) + raging("attackSpeed"),
+      piercing: Math.min(100, (totals.piercing ?? 0) + raging("piercing")),
     };
     this.willBit = 1 << this.buffs.length;
     const interval = this.autoInterval(0);
     this.params = {
       crit: this.baseStats.crit, critCap: this.critCap, cooldown: this.baseStats.cooldown, attackSpeed: this.baseStats.attackSpeed,
-      accuracy: eff.accuracy || 0, accuracyBuffed: this.under(this.willBit - 1, 0).stats.accuracy || 0, penetration: eff.penetrationPower || 0, penetrationCap: this.penCap, piercing: this.baseStats.piercing, rage: ragePercent, interval,
+      accuracy: eff.accuracy || 0, accuracyBuffed: this.under(this.willBit - 1, 0).stats.accuracy || 0, penetration: eff.penetrationPower || 0, penetrationCap: this.penCap, piercing: this.baseStats.piercing,
+      pierceGain: 1 / (getDefenceInfo(this.under(0, 0).state, this.magicAuto(eff) ? "magic" : "physical", this.under(0, 0).stats.penetrationPower || 0).multiplier || 1),
+      rage: ragePercent, assistance: (this.longer - 1) * 100, subjugation: totals.subjugation ?? 0, interval,
     };
+  }
+
+  private magicAuto(stats: EffectiveStats): boolean {
+    return this.weapons ? this.weapons.magicAuto : (stats.magicPower || 0) > (stats.physPower || 0);
   }
 
   private hasGear(need: GearNeed): boolean {
@@ -471,7 +511,7 @@ export class Fight {
         this.addStats(ready.stats, b.stats, s.game, level);
         if (b.autoHit) ready.autoHit = { key: this.key(s.skill!, b.autoHit), skill: s.skill! };
         if (b.procHit) ready.procHit = { key: this.key(s.skill!, b.procHit.part), chance: this.num(b.procHit.chance, s.game, level) / 100, skill: s.skill! };
-        out.push({ do: "buff", dur: this.num(e.dur, s.game, level) * (b.debuff ? 1 : this.longer), id: this.buffs.length });
+        out.push({ do: "buff", dur: this.num(e.dur, s.game, level) * (b.debuff ? this.weaker : this.longer), id: this.buffs.length });
         this.buffs.push(ready);
       }
     }
@@ -565,7 +605,7 @@ export class Fight {
     const crit = this.critChance(mask, hp, mirrorOf ? undefined : skill.id);
     const base = SKILL_GAME_IDS[source.id] && !SKILL_ARGS[SKILL_GAME_IDS[source.id]!]?.expert ? 1 + this.boost.baseDamage : 1;
     const multiplier = (getCritDamageMultiplier(u.state, mirrorOf ? undefined : skill.id) + this.boost.skillCrit) * (1 + this.boost.critHits);
-    const value = (final * (1 - p) + pierced * p) * (1 + crit * (multiplier - 1)) * u.hitChance * base * this.boosted(u.crit);
+    const value = (final * (1 - p) + pierced * p) * (1 + crit * (multiplier * this.resisted - 1)) * this.resisted * u.hitChance * base * this.boosted(u.crit);
     this.table.set(memo, value);
     return value;
   }
@@ -580,14 +620,14 @@ export class Fight {
     const known = this.table.get(memo);
     if (known != null) return known;
     const u = this.under(mask, hp);
-    const magic = this.weapons ? this.weapons.magicAuto : (u.stats.magicPower || 0) > (u.stats.physPower || 0);
+    const magic = this.magicAuto(u.stats);
     const power = (magic ? u.stats.magicPower : u.stats.physPower) || 0;
     const taken = activeDebuffs(u.state).reduce((s, d) => s + (d.debuff.damageTaken?.[d.level] ?? 0), 0);
     const defence = getDefenceInfo(u.state, magic ? "magic" : "physical", u.stats.penetrationPower || 0).multiplier;
     const p = this.baseStats.piercing / 100;
     // «Необратимый гнев»: каждая пятая автоатака критическая
     const crit = this.state.talents.leather_unyielding_rage ? 0.2 + 0.8 * u.crit : u.crit;
-    const value = power * (1 + (u.stats.autoAttackPower || 0) / 100) * (1 + taken / 100) * (defence * (1 - p) + p) * (1 + crit * (getCritDamageMultiplier(u.state) * (1 + this.boost.critHits) - 1)) * u.hitChance * this.boosted(u.crit);
+    const value = power * (1 + (u.stats.autoAttackPower || 0) / 100) * (1 + taken / 100) * (defence * (1 - p) + p) * (1 + crit * (getCritDamageMultiplier(u.state) * (1 + this.boost.critHits) * this.resisted - 1)) * this.resisted * u.hitChance * this.boosted(u.crit);
     this.table.set(memo, value);
     return value;
   }
@@ -849,24 +889,17 @@ function hpInputs(defs: Talent[], state: CalcState, hp: number, pyromaniac: bool
   return out;
 }
 
-/** Учебники с постоянной прибавкой к параметрам, которых нет в формулах урона (books.ts, BOOK_STATS) */
-const BOOK_PARAM: Record<string, string> = {
-  "Критический удар": "crit", Точность: "accuracy", "Сила атаки": "autoAttackPower", "Скорость атаки": "attackSpeed",
-  "Перезарядка навыков": "cooldown", "Пронзающая атака": "piercing", Ярость: "rage",
-};
-function alwaysOnBooks(state: CalcState): Record<string, number> {
-  const out: Record<string, number> = {};
-  for (const [id, level] of Object.entries(state.books ?? {})) {
-    const book = gameBook(Number(id));
-    if (!book || !level) continue;
-    const desc = book.desc.replace(/\s+/g, " ");
-    const m = /^Увеличивает (?:параметр "([^"]+)" у персонажа|скорость перезарядки навыков персонажа) на %1(.*)$/.exec(desc);
-    if (!m) continue;
-    const param = m[1] ? BOOK_PARAM[m[1]] : "cooldown";
-    const condition = m[2]!.replace(/\./g, "").trim();
-    if (!param || (condition && (/ за кажд|под эффектом/.test(condition) || !state.bookConditions?.includes(book.id)))) continue;
-    const v = (book.levels[Math.min(level, book.levels.length) - 1]?.[0] ?? 0) * 100;
-    out[param] = (out[param] ?? 0) + v;
-  }
-  return out;
+/** Учебники, которые срабатывают от крита: «на %2 сек. при нанесении критического урона, не чаще 1 раза в %3 сек.» */
+const CRIT_BOOKS: Record<number, "critDamagePower" | "skillPower" | "power" | "subjugation"> = { 826: "critDamagePower", 892: "skillPower", 928: "power", 827: "subjugation" };
+/** «…в бою с тремя и более противниками» */
+const CROWD_BOOKS = [543, 711, 824, 825, 891];
+/** Действуют «под эффектом «Ярость»»: прибавка × доля времени под ней */
+const RAGE_BOOKS: Record<number, "attackSpeed" | "piercing" | "cooldown"> = { 410: "attackSpeed", 808: "piercing", 946: "cooldown" };
+/** «Интенсивное содействие»: +1.5% за навык на 10 сек., но не больше 7.5% — в бою держится на пределе */
+const ASSISTANCE_BOOK = { id: 888, cast: 1.5, duration: 10, max: 7.5 };
+
+/** Условия своих учебников по обстановке боя: толпа — по числу противников, остальное модель усредняет сама */
+function fightConditions(state: CalcState, enemies: number): number[] {
+  const own = (state.bookConditions ?? []).filter((id) => !(id in CRIT_BOOKS) && !(id in RAGE_BOOKS) && id !== ASSISTANCE_BOOK.id);
+  return enemies >= 3 ? [...new Set([...own, ...CROWD_BOOKS])] : own;
 }
