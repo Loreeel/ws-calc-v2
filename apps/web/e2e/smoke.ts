@@ -199,10 +199,25 @@ async function main() {
     if (process.env.E2E_SHOTS) await page.screenshot({ path: process.env.E2E_SHOTS + "/guide.png" });
     console.log("✔ вкладка «Описания»: числа по уровню, таланты, поиск по классам");
 
+    // --- Питомец: постоянная прибавка видна в «Параметрах» ---
+    await page.getByRole("tab", { name: "Бафы" }).click();
+    await page.getByLabel("Свой питомец").selectOption({ label: "Зелёный Дракон" });
+    if (process.env.E2E_SHOTS) await page.screenshot({ path: process.env.E2E_SHOTS + "/pet.png", fullPage: true });
+    assert.ok((await page.getByText("Считается везде.").count()) > 0);
+
     // --- Оптимизатор: подбор идёт в отдельном потоке, вариант переносится в сборку ---
     await page.getByRole("tab", { name: "Оптимизатор" }).click();
     await page.getByRole("radio", { name: "1 мин" }).click();
     await page.getByLabel("Подбирать прокачку").uncheck();
+    await page.getByLabel("Учитывать отряд").check();
+    const addClass = page.getByLabel("Добавить класс в отряд");
+    await addClass.selectOption("druid");
+    const member = page.getByRole("article", { name: /соотрядник/ });
+    if (process.env.E2E_SHOTS) await page.screenshot({ path: process.env.E2E_SHOTS + "/squad.png", fullPage: true });
+    await member.getByText("перезарядка +20%").waitFor();
+    await member.getByLabel(": Живительный поток + (ветка)").check();
+    await member.getByText("перезарядка +22%").waitFor();
+    if (process.env.E2E_SHOTS) await page.screenshot({ path: process.env.E2E_SHOTS + "/squad.png", fullPage: true });
     await page.getByRole("button", { name: "Подобрать", exact: true }).click();
     const best = page.locator("article[data-variant]").nth(1);
     await best.waitFor({ timeout: 180_000 });

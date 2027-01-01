@@ -5,7 +5,7 @@
  */
 import { useState, type ReactNode } from "react";
 import {
-  GEAR_SLOTS, GUILD_SKILLS, guildSkillLevel, levelsOf, manualLevelSkills, pickEnchantOf, ROTATION_SKILLS, SKILL_ARGS, skillPointsAt, spentPoints, WS_CLASSES, WS_POTION_OPTIONS,
+  GEAR_SLOTS, GUILD_SKILLS, guildSkillLevel, levelsOf, manualLevelSkills, petById, pickEnchantOf, ROTATION_SKILLS, SKILL_ARGS, skillPointsAt, spentPoints, WS_CLASSES, WS_POTION_OPTIONS,
   type BuildVariant, type CalcState, type EquipmentIndex, type GearPick,
 } from "@wscalc/calc";
 import { GameIcon } from "@/components/GameIcon";
@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { useGameTrees } from "@/data/game";
 import { useCalc, useCalcState } from "@/state/store";
 import { useEquipment } from "../equipment/data";
+import { SquadSettings } from "./SquadSettings";
 import { applyVariant, manualLevels, toggled, useOptimizer } from "./store";
 
 const fmt = (n: number) => Math.round(n).toLocaleString("ru-RU");
@@ -33,6 +34,8 @@ function includedBuffs(s: CalcState): string[] {
   if (b.battle.active) out.push("битва");
   const group = Object.values(b.groupBuffs).filter(Boolean).length;
   if (group) out.push(`бафы группы: ${group}`);
+  const pet = petById(s.pet);
+  if (pet) out.push(`питомец ${pet.name}`);
   const books = Object.keys(s.books ?? {}).length;
   if (books) out.push(`учебники: ${books}`);
   return out;
@@ -60,17 +63,17 @@ function FightSettings() {
         <Field label="Темп, сек. на навык" hint="Время от одного применения до следующего. Предел игры около 1.5 сек., в записях боёв выходит 1.6–1.65.">
           {(id) => <NumberField id={id} min={1} max={5} step={0.05} value={fight.pace} onChange={(v) => patch({ pace: Math.min(5, Math.max(1, v)) })} />}
         </Field>
-        <Field label="Урон питомцев в сек." hint="Питомцев в калькуляторе нет. Средний урон питомца в секунду из ddmeter: прибавляется к итогу, на выбор вещей не влияет.">
+        <Field label="Урон питомцев в сек." hint="Сколько питомец бьёт сам: средний урон в секунду из ddmeter. Прибавляется к итогу, на выбор вещей не влияет. Бафы питомца считаются отдельно: он выбирается на вкладке «Бафы».">
           {(id) => <NumberField id={id} min={0} value={fight.petDps} onChange={(v) => patch({ petDps: Math.max(0, v) })} />}
         </Field>
         <Field label="Уклонение цели, %" hint="Сколько ударов цель избегает без «Точности». При 0 точность урона не прибавляет.">
           {(id) => <NumberField id={id} min={0} max={100} value={fight.dodge} onChange={(v) => patch({ dodge: Math.min(100, Math.max(0, v)) })} />}
         </Field>
-        <Field label="Крит от питомцев и др., %" hint="Прибавка к «Критическому удару», которой нет в сборке: питомцы, еда.">
+        <Field label="Крит дополнительно, %" hint="Прибавка к «Критическому удару», которой нет ни в сборке, ни в отряде: еда и прочее.">
           {(id) => <NumberField id={id} value={fight.extra.crit} onChange={(v) => extra({ crit: v })} />}
         </Field>
-        <Field label="Перезарядка от них же, %">{(id) => <NumberField id={id} value={fight.extra.cooldown} onChange={(v) => extra({ cooldown: v })} />}</Field>
-        <Field label="Скорость атаки от них же, %">{(id) => <NumberField id={id} value={fight.extra.attackSpeed} onChange={(v) => extra({ attackSpeed: v })} />}</Field>
+        <Field label="Перезарядка дополнительно, %">{(id) => <NumberField id={id} value={fight.extra.cooldown} onChange={(v) => extra({ cooldown: v })} />}</Field>
+        <Field label="Скорость атаки дополнительно, %">{(id) => <NumberField id={id} value={fight.extra.attackSpeed} onChange={(v) => extra({ attackSpeed: v })} />}</Field>
       </div>
       <Check label="Бой под водой" hint="Действует «Гнев глубин»." checked={fight.underwater} onChange={(v) => patch({ underwater: v })} />
     </section>
@@ -258,8 +261,8 @@ function VariantCard({ v, source, idx, classId, children }: { v: BuildVariant; s
             {([
               ["Критический удар", `${round1(v.params.crit)}%${v.params.crit > v.params.critCap ? ` (предел ${v.params.critCap}%)` : ""}`],
               ["Перезарядка навыков", `${round1(v.params.cooldown)}%`],
-              ["Пробивная способность", `${round1(v.params.penetration)}%`],
-              ["Точность", `${round1(v.params.accuracy)}%`],
+              ["Пробивная способность", `${round1(v.params.penetration)}%${v.params.penetration > v.params.penetrationCap ? ` (предел ${v.params.penetrationCap}%)` : ""}`],
+              ["Точность", `${round1(v.params.accuracy)}%${v.params.accuracyBuffed > v.params.accuracy ? ` (с навыками ${round1(v.params.accuracyBuffed)}%)` : ""}`],
               ["Пронзающая атака", `${round1(v.params.piercing)}%`],
               ["Ярость", `${round1(v.params.rage)}%`],
             ] as const).map(([k, x]) => (
@@ -300,13 +303,14 @@ export function OptimizerPanel() {
     <div className="flex flex-col gap-6">
       <Hint>
         Считает урон сборки в минуту по одной цели и подбирает вещи, кристаллы, прокачку и порядок навыков, с которыми он выше.
-        Бафы, расходники, гильдия, замок и учебники остаются как в сборке: чего не отмечено, то не предлагается.
+        Бафы, расходники, гильдия, замок, учебники и питомец остаются как в сборке: чего не отмечено, то не предлагается.
       </Hint>
       <div className="surface flex flex-col gap-1 p-3 text-sm">
         <span>Из сборки учтено: {buffs.length ? buffs.join(", ") : "бафов и расходников нет"}.</span>
         {noDefence && <span className="text-muted-foreground">У цели не задана защита, поэтому «Пробивная способность» ничего не даёт. Для рейдового босса задайте её в блоке «Цель».</span>}
       </div>
       <FightSettings />
+      <SquadSettings state={state} />
       <SkillSettings state={state} />
       <GearSettings state={state} idx={idx} />
 

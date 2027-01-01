@@ -10,6 +10,7 @@ import {
   MAX_UPGRADE, pickBonuses, pickEnchantOf, setGearPick, withEnchant, type EquipmentIndex, type GearPick, type ItemRow,
 } from "../equipment";
 import { CHARACTER_PARAMS, derivedStatsOf, gearParamLines, type ParamLine } from "../params";
+import { petParamLines } from "../pet";
 import type { CalcState } from "../state";
 import { Fight, levelsOf, type FightOptions, type Policy, type SkillLevels } from "./fight";
 import { bestPoints, bestRotation, type PointsOptions, type RotationPlan } from "./rotation";
@@ -77,7 +78,7 @@ export function withGear(source: CalcState, gear: Gear, treeLines: ParamLine[], 
     const next = gear[slot] ?? null, cur = source.gear?.[slot] ?? null;
     if (next !== cur) setGearPick(state, slot, next, idx);
   }
-  const lines = [...gearParamLines(state, idx), ...treeLines];
+  const lines = [...gearParamLines(state, idx), ...treeLines, ...petParamLines(state)];
   state.derivedStats = derivedStatsOf(lines);
   return { state, lines };
 }
@@ -440,7 +441,7 @@ export function searchBuilds(source: CalcState, treeLines: ParamLine[], idx: Equ
   const levels = levelsOf(source, options.levels);
 
   step("Порядок навыков для вашей сборки");
-  const { state, lines } = { state: source, lines: [...gearParamLines(source, idx), ...treeLines] };
+  const { state, lines } = withGear(source, own, treeLines, idx);
   const first = new Fight(state, levels, lines, idx, options.fight);
   const plan = bestRotation(first);
   const search = new Search(source, treeLines, idx, options, levels, plan.policy);

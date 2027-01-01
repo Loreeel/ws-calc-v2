@@ -10,13 +10,15 @@
  */
 import { SKILL_ARGS } from "../data/skill-args";
 import { WS_CLASSES } from "../data/classes";
-import { TALENT_GAME_SKILL_WEAPON, type WeaponSpec } from "../data/game-ids";
+import { SKILL_GAME_IDS, TALENT_GAME_SKILL_WEAPON, type WeaponSpec } from "../data/game-ids";
 import { WS_TALENTS } from "../data/talents";
 import { isTwoHanded, isWeapon, itemSub, type EquipmentIndex } from "../equipment";
 import { freezeTalents, getCritDamageMultiplier, getEffectiveStats, getSkillDamageBreakdown, getTarget, type EffectiveStats } from "../formulas";
 import { characterParamLines, characterParams, type ParamLine } from "../params";
 import { relicById } from "../relics";
 import { gameBook } from "../books";
+import { petTimedEffects, type GainTarget } from "../pet";
+import { squadEffects, type Squad } from "../squad";
 import type { CalcState } from "../state";
 import { activeDebuffs, getDefenceInfo } from "../target";
 import type { Skill, Talent } from "../types";
@@ -35,6 +37,11 @@ export interface FightOptions {
   extra: { crit: number; cooldown: number; attackSpeed: number };
   /** Бой под водой: действует «Гнев глубин» */
   underwater: boolean;
+  /** Противников в бою и здоровье группы, %: от них зависят групповые учебники */
+  enemies: number;
+  groupHp: number;
+  /** Отряд: усиления от других игроков группы (squad.ts) */
+  squad: Squad | null;
 }
 
 export const DEFAULT_FIGHT: FightOptions = {
@@ -44,6 +51,9 @@ export const DEFAULT_FIGHT: FightOptions = {
   dodge: 0,
   extra: { crit: 0, cooldown: 0, attackSpeed: 0 },
   underwater: false,
+  enemies: 1,
+  groupHp: 100,
+  squad: null,
 };
 
 /** Уровни навыков: id навыка игры → уровень */
@@ -191,7 +201,7 @@ export class Fight {
   readonly options: FightOptions;
   readonly skills: Ready[] = [];
   /** Итоговые параметры без временных баффов (для показа) */
-  readonly params: { crit: number; critCap: number; cooldown: number; attackSpeed: number; accuracy: number; penetration: number; piercing: number; rage: number; interval: number };
+  readonly params: { crit: number; critCap: number; cooldown: number; attackSpeed: number; accuracy: number; /** С навыками, которые дают точность */ accuracyBuffed: number; penetration: number; penetrationCap: number; piercing: number; rage: number; interval: number };
 
   private readonly state: CalcState;
   private readonly skillById: Map<string, Skill>;
@@ -203,12 +213,17 @@ export class Fight {
   private readonly hpInputs: Record<string, number>[] = [];
   private readonly hpOf: number[] = [];
   private readonly critCap: number;
+  private readonly penCap: number;
   private readonly baseStats: { crit: number; cooldown: number; attackSpeed: number; piercing: number };
   private readonly weapons: Weapons | null;
   private readonly elemental: boolean;
   private readonly pyromaniac: boolean;
   private readonly boulder: boolean;
   private readonly will: boolean;
+  /** «Содействие»: во сколько раз дольше бафы на персонаже */
+  private readonly longer: number;
+  /** Отряд и питомцы: множитель всего урона; с шансом крита; урон критов; перезарядка с шансом крита; реликвии */
+  private readonly boost = { damage: 1, damageByCrit: 0, critHits: 0, cooldownByCrit: 0, baseDamage: 0, skillCrit: 0 };
   /** Бафф «Сокрушительной воли» и стихий — биты после баффов навыков */
   private readonly willBit: number;
   private dotCount = 0;
@@ -280,10 +295,44 @@ export class Fight {
     const totals = Object.fromEntries(characterParams(characterParamLines(state, lines)).map((p) => [p.def.id, p.value]));
     const books = alwaysOnBooks(state);
     const talentCrit = willStacks ? WILL.critPerStack * WILL.stacks : 0;
+    // ---- Питомцы, отряд и групповые учебники: прибавки, средние по времени ----
+    const gain: Partial<Record<GainTarget, number>> = {};
+    const plus = (target: GainTarget, v: number) => (gain[target] = (gain[target] ?? 0) + v);
+    const squad = squadEffects(
+      state, options.squad,
+      { penetration: getEffectiveStats(state).penetrationPower || 0, cooldown: totals.cooldown ?? 0, enemies: options.enemies, groupHp: options.groupHp },
+      (id) => nodeRank(state, id) > 0,
+    );
+    for (const g of squad.gains) plus(g.target, g.value);
+    const ownAssistance = totals.assistance ?? 0;
+    let noRage = 1;
+    for (const e of petTimedEffects(state.pet, squad.pets, ownAssistance)) {
+      for (const g of e.gives) {
+        if (g.target === "rageTime") noRage *= 1 - e.uptime;
+        else plus(g.target, g.value * e.uptime);
+      }
+    }
+    this.longer = 1 + (ownAssistance + (gain.assistance ?? 0)) / 100;
+    for (const k of ["physPower", "magicPower"] as const) {
+      const v = (gain.power ?? 0) + (gain[k] ?? 0);
+      if (v) state.derivedStats![`${k}Percent`] = (state.derivedStats![`${k}Percent`] ?? 0) + v;
+    }
+    state.stats = { ...state.stats };
+    for (const k of ["accuracy", "attackSpeed", "autoAttackPower", "critDamagePower", "skillPower", "penetrationPower"] as const) {
+      if (gain[k]) state.stats[k] = (state.stats[k] || 0) + gain[k]!;
+    }
+    for (const k of ["crit", "cooldown", "rage", "piercing"] as const) if (gain[k]) totals[k] = (totals[k] ?? 0) + gain[k]!;
+    for (const [id, level] of Object.entries(squad.debuffs)) state.groupDebuffs![id] = Math.max(state.groupDebuffs![id] ?? 0, level);
+    this.boost = {
+      damage: 1 + (gain.damage ?? 0) / 100, damageByCrit: (gain.damageByCrit ?? 0) / 100, critHits: (gain.critHits ?? 0) / 100,
+      cooldownByCrit: (gain.cooldownByCrit ?? 0) / 100, baseDamage: squad.baseDamage / 100, skillCrit: squad.skillCrit / 100,
+    };
+
     const ragePercent = (totals.rage ?? 0) + (books.rage ?? 0);
-    // Доля времени под «Яростью»: срабатывает от атаки с шансом ragePercent, за 10 сек. — атаки навыками и автоатаки
-    const attacks = RAGE.duration / options.pace;
-    const rageUptime = Math.min(1, 1 - (1 - Math.min(1, ragePercent / 100)) ** attacks);
+    // Доля времени под «Яростью»: срабатывает от атаки с шансом ragePercent, за время эффекта — атаки навыками и автоатаки
+    const attacks = (RAGE.duration * this.longer) / options.pace;
+    const rageUptime = Math.min(1, 1 - noRage * (1 - Math.min(1, ragePercent / 100)) ** attacks);
+    if (squad.raging) totals.piercing = (totals.piercing ?? 0) + squad.size * rageUptime;
     const ragePower = RAGE.power * Math.max(rageUptime, state.books?.[637] ? 0.5 : 0);
     if (ragePower) {
       for (const k of ["physPowerPercent", "magicPowerPercent"]) state.derivedStats![k] = (state.derivedStats![k] ?? 0) + ragePower;
@@ -309,8 +358,12 @@ export class Fight {
       // Свой дебафф и свои баффы включает ротация
       for (const b of buffsOf(s)) {
         if (b.debuff) {
-          if (state.targetDebuffs[b.debuff]) state.targetDebuffs[b.debuff] = { active: false, level };
-          delete state.groupDebuffs![b.debuff];
+          // Тот же дебафф от соотрядника того же класса висит всегда
+          const ally = squad.debuffs[b.debuff] ?? 0;
+          if (ally && this.skillById.get(b.debuff)?.debuffDamageTakenByLevel) state.targetDebuffs[b.debuff] = { active: true, level: ally };
+          else if (state.targetDebuffs[b.debuff]) state.targetDebuffs[b.debuff] = { active: false, level };
+          if (ally) state.groupDebuffs![b.debuff] = ally;
+          else delete state.groupDebuffs![b.debuff];
         }
         if (b !== s.passive) for (const t of b.talents ?? []) delete state.talents[t];
         else for (const t of b.talents ?? []) if (!TALENT_GAME_SKILL_WEAPON[t]) state.talents[t] = level;
@@ -348,6 +401,7 @@ export class Fight {
     }
 
     const eff = getEffectiveStats(state);
+    this.penCap = PENETRATION_CAP + PENETRATION_CAP_NODES.reduce((s, n) => s + nodeRank(state, n) * PENETRATION_CAP_STEP, 0);
     this.critCap = CRIT_CAP + CRIT_CAP_NODES.reduce((s, n) => s + nodeRank(state, n) * CRIT_CAP_STEP, 0);
     this.baseStats = {
       crit: (totals.crit ?? 0) + (books.crit ?? 0) + talentCrit + (passive.crit ?? 0) + options.extra.crit,
@@ -359,7 +413,7 @@ export class Fight {
     const interval = this.autoInterval(0);
     this.params = {
       crit: this.baseStats.crit, critCap: this.critCap, cooldown: this.baseStats.cooldown, attackSpeed: this.baseStats.attackSpeed,
-      accuracy: eff.accuracy || 0, penetration: eff.penetrationPower || 0, piercing: this.baseStats.piercing, rage: ragePercent, interval,
+      accuracy: eff.accuracy || 0, accuracyBuffed: this.under(this.willBit - 1, 0).stats.accuracy || 0, penetration: eff.penetrationPower || 0, penetrationCap: this.penCap, piercing: this.baseStats.piercing, rage: ragePercent, interval,
     };
   }
 
@@ -417,7 +471,7 @@ export class Fight {
         this.addStats(ready.stats, b.stats, s.game, level);
         if (b.autoHit) ready.autoHit = { key: this.key(s.skill!, b.autoHit), skill: s.skill! };
         if (b.procHit) ready.procHit = { key: this.key(s.skill!, b.procHit.part), chance: this.num(b.procHit.chance, s.game, level) / 100, skill: s.skill! };
-        out.push({ do: "buff", dur: this.num(e.dur, s.game, level), id: this.buffs.length });
+        out.push({ do: "buff", dur: this.num(e.dur, s.game, level) * (b.debuff ? 1 : this.longer), id: this.buffs.length });
         this.buffs.push(ready);
       }
     }
@@ -442,8 +496,9 @@ export class Fight {
         for (const t of b.talents) state.talents[t] = b.level;
         if (b.debuff) {
           const own = this.skillById.get(b.debuff)?.debuffDamageTakenByLevel;
-          if (own) state.targetDebuffs[b.debuff] = { active: true, level: b.level };
-          else state.groupDebuffs![b.debuff] = b.level;
+          const ally = base.targetDebuffs[b.debuff];
+          if (own) state.targetDebuffs[b.debuff] = { active: true, level: Math.max(b.level, ally?.active ? ally.level : 0) };
+          else state.groupDebuffs![b.debuff] = Math.max(b.level, base.groupDebuffs![b.debuff] ?? 0);
         }
         for (const [k, v] of Object.entries(b.stats) as [StatBonus["stat"], number][]) stats[k] = (stats[k] ?? 0) + v;
       });
@@ -455,8 +510,7 @@ export class Fight {
     }
     freezeTalents(state);
     const eff = getEffectiveStats(state);
-    const penCap = PENETRATION_CAP + PENETRATION_CAP_NODES.reduce((s, n) => s + nodeRank(state, n) * PENETRATION_CAP_STEP, 0);
-    eff.penetrationPower = Math.min(penCap, eff.penetrationPower || 0);
+    eff.penetrationPower = Math.min(this.penCap, eff.penetrationPower || 0);
     const accuracy = Math.min(ACCURACY_CAP, eff.accuracy || 0);
     r = {
       state,
@@ -509,9 +563,16 @@ export class Fight {
     const final = piece?.final ?? 0, pierced = piece?.pierced ?? final;
     const p = this.baseStats.piercing / 100;
     const crit = this.critChance(mask, hp, mirrorOf ? undefined : skill.id);
-    const value = (final * (1 - p) + pierced * p) * (1 + crit * (getCritDamageMultiplier(u.state, mirrorOf ? undefined : skill.id) - 1)) * u.hitChance;
+    const base = SKILL_GAME_IDS[source.id] && !SKILL_ARGS[SKILL_GAME_IDS[source.id]!]?.expert ? 1 + this.boost.baseDamage : 1;
+    const multiplier = (getCritDamageMultiplier(u.state, mirrorOf ? undefined : skill.id) + this.boost.skillCrit) * (1 + this.boost.critHits);
+    const value = (final * (1 - p) + pierced * p) * (1 + crit * (multiplier - 1)) * u.hitChance * base * this.boosted(u.crit);
     this.table.set(memo, value);
     return value;
+  }
+
+  /** Множитель всего урона от отряда; «Праведность» и «Узы проклятых» — с шансом крита */
+  private boosted(crit: number): number {
+    return this.boost.damage * (1 + this.boost.damageByCrit * crit);
   }
 
   private autoDamage(mask: number, hp: number): number {
@@ -526,7 +587,7 @@ export class Fight {
     const p = this.baseStats.piercing / 100;
     // «Необратимый гнев»: каждая пятая автоатака критическая
     const crit = this.state.talents.leather_unyielding_rage ? 0.2 + 0.8 * u.crit : u.crit;
-    const value = power * (1 + (u.stats.autoAttackPower || 0) / 100) * (1 + taken / 100) * (defence * (1 - p) + p) * (1 + crit * (getCritDamageMultiplier(u.state) - 1)) * u.hitChance;
+    const value = power * (1 + (u.stats.autoAttackPower || 0) / 100) * (1 + taken / 100) * (defence * (1 - p) + p) * (1 + crit * (getCritDamageMultiplier(u.state) * (1 + this.boost.critHits) - 1)) * u.hitChance * this.boosted(u.crit);
     this.table.set(memo, value);
     return value;
   }
@@ -571,7 +632,6 @@ export class Fight {
     const teachings = this.skills.some((s) => s.def.stuns) && this.skillById.get("templar_haradan_teachings") ? this.key("templar_haradan_teachings", "primary") : -1;
 
     let t = 0, autoReady = 0, charge = 0, overloaded = false;
-    let auraLeft = 0, auraAt = 0, overloadEnd = 0;
     let fire = -1, nature = -1, arcane = -1, full = -1;
     let willEnd = -1, willNext = 0, noCrit = 1;
     let pending: ReadyEffect[] = [];
@@ -592,11 +652,11 @@ export class Fight {
     };
     const element = (e: RotationSkill["element"], at: number) => {
       if (!this.elemental || !e || at < full) return;
-      if (e.includes("fire") && this.fireOnly(e)) fire = at + ELEMENTAL.partTime;
-      if (e.includes("nature")) nature = at + ELEMENTAL.partTime;
-      if (e.includes("arcane")) arcane = at + ELEMENTAL.partTime;
+      if (e.includes("fire") && this.fireOnly(e)) fire = at + ELEMENTAL.partTime * this.longer;
+      if (e.includes("nature")) nature = at + ELEMENTAL.partTime * this.longer;
+      if (e.includes("arcane")) arcane = at + ELEMENTAL.partTime * this.longer;
       if (at < fire && at < nature && at < arcane) {
-        full = at + ELEMENTAL.fullTime;
+        full = at + ELEMENTAL.fullTime * this.longer;
         fire = nature = arcane = -1;
       }
     };
@@ -605,24 +665,21 @@ export class Fight {
       noCrit *= 1 - chance;
       // Срабатывает, когда крит стал вероятнее, чем нет
       if (noCrit <= 0.5) {
-        willEnd = at + WILL.duration;
+        willEnd = at + WILL.duration * this.longer;
         willNext = at + WILL.every;
         noCrit = 1;
       }
     };
     /** Мгновенный удар: сам урон и срабатывания от него */
     const strike = (at: number, skill: string | null, mask: number, hp: number) => {
-      if (aura >= 0 && skill) {
+      if (aura >= 0) {
+        // «Горение» накладывает любой мгновенный удар, в том числе автоатака. Каждое наложение тикает само по себе,
+        // прежнее не обновляется (записи: ../ws-dd-counter, docs/effect-audit-13.7.md)
         const fiery = skill === "mage_fireball" || skill === "mage_raging_flame" || (skill === "mage_ice_arrow" && this.boulder);
         const p = Math.min(1, auraChance + (fiery ? auraExtra : 0)) * this.under(mask, hp).hitChance;
-        const left = Math.max(0, auraLeft - (at - auraAt));
-        const gain = p * (Math.min(6, duration - at) - left);
-        if (gain > 0) {
-          add("mage_fire_aura", (gain / 2) * this.damage(aura, mask, hp, 0) * synth(at, ["fire"]));
-          auraLeft = left + gain;
-          auraAt = at;
-          element(["fire"], at);
-        }
+        const ticks = Math.min(3, Math.floor((duration - at) / 2));
+        if (ticks > 0) add("mage_fire_aura", p * ticks * this.damage(aura, mask, hp, 0) * synth(at, ["fire"]));
+        if (fiery) element(["fire"], at);
       }
       for (const p of procs) {
         if (p.from || (p.during && !this.skills.some((s) => s.game === p.during && s.effects.some((e) => e.do === "buff" && buffEnd[e.id]! > at)))) continue;
@@ -701,10 +758,9 @@ export class Fight {
       }
       if (overloaded && overload >= 0) {
         overloaded = false;
-        const end = Math.min(duration, at + 8);
-        const ticks = Math.max(0, end - Math.max(at, overloadEnd)) / 2;
+        // Наложения независимы, как у «Ауры огня»
+        const ticks = Math.min(4, Math.floor((duration - at) / 2));
         add("mage_overload", ticks * this.damage(overload, mask, hp, 0) * synth(at, ["nature"]));
-        overloadEnd = at + 8;
         element(["nature"], at);
       }
       autoReady = at + this.autoInterval(mask);
@@ -744,7 +800,7 @@ export class Fight {
         continue;
       }
       const mask = maskAt(t);
-      ready[pick.index] = t + (pick.def.fixedCooldown ? pick.cooldown : pick.cooldown / (1 + this.bonusOf(mask, "cooldown") / 100));
+      ready[pick.index] = t + (pick.def.fixedCooldown ? pick.cooldown : (pick.cooldown * (1 - this.boost.cooldownByCrit * this.under(mask, hpAt(t)).crit)) / (1 + this.bonusOf(mask, "cooldown") / 100));
       casts[pick.game] = (casts[pick.game] ?? 0) + 1;
       if (record) timeline.push({ t: Math.round(t * 10) / 10, game: pick.game });
       apply(pick.effects, t, pick);

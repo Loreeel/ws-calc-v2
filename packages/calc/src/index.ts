@@ -15,6 +15,8 @@ export * from "./books";
 export * from "./relics";
 export * from "./guild";
 export * from "./params";
+export * from "./pet";
+export * from "./squad";
 export * from "./support";
 export * from "./target";
 export { WS_TARGET_DEBUFFS, type TargetDebuff } from "./data/target-debuffs";

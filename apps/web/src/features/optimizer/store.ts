@@ -4,7 +4,7 @@
  */
 import { create } from "zustand";
 import {
-  applyLevels, DEFAULT_FIGHT, levelsOf, manualLevelSkills, setGearPick, spentPoints,
+  applyLevels, DEFAULT_FIGHT, DEFAULT_SQUAD, levelsOf, manualLevelSkills, normalizeSquad, setGearPick, spentPoints,
   type BuildVariant, type CalcState, type EquipmentIndex, type FightOptions, type SearchProgress, type SearchResult, type SkillLevels,
 } from "@wscalc/calc";
 import { treeParamLines } from "../params/derived";
@@ -37,8 +37,18 @@ let worker: Worker | null = null;
 const toggle = (list: number[], id: number) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
 export const toggled = toggle;
 
+/** Отряд запоминается между посещениями, отдельно от сборок */
+const SQUAD_KEY = "ws_calc_squad";
+function loadSquad() {
+  try {
+    return normalizeSquad(JSON.parse(localStorage.getItem(SQUAD_KEY) ?? "null"));
+  } catch {
+    return DEFAULT_SQUAD;
+  }
+}
+
 export const useOptimizer = create<OptimizerStore>()((set, get) => ({
-  fight: DEFAULT_FIGHT,
+  fight: { ...DEFAULT_FIGHT, squad: loadSquad() },
   keepWeapon: true,
   greatCrystals: false,
   trainSkills: true,
@@ -51,7 +61,16 @@ export const useOptimizer = create<OptimizerStore>()((set, get) => ({
   error: null,
   result: null,
   computedFor: null,
-  set: (patch) => set(patch),
+  set: (patch) => {
+    if (patch.fight && patch.fight.squad !== get().fight.squad) {
+      try {
+        localStorage.setItem(SQUAD_KEY, JSON.stringify(patch.fight.squad));
+      } catch {
+        /* хранилище недоступно: отряд живёт до закрытия страницы */
+      }
+    }
+    set(patch);
+  },
   start: (state, idx) => {
     get().stop();
     const o = get();
@@ -71,7 +90,7 @@ export const useOptimizer = create<OptimizerStore>()((set, get) => ({
       treeLines: treeParamLines(state).lines,
       data: idx.data,
       options: {
-        fight: o.fight,
+        fight: { ...o.fight, squad: normalizeSquad(o.fight.squad, state.classId) },
         keepWeapon: o.keepWeapon,
         greatCrystals: o.greatCrystals,
         lockedSlots: o.lockedSlots,
